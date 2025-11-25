@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('partner_types', function (Blueprint $table) {
-            $table->id();
+            $table->id('partner_type_id');
             $table->unsignedBigInteger('master_category_id');
             $table->string('type');
             $table->timestamps();
-            $table->foreign('master_category_id')->references('id')->on('master_categorys');
+            $table->foreign('master_category_id')->references('master_category_id')->on('master_categorys');
         });
     }
 

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('applications', function (Blueprint $table) {
-            $table->id();
+            $table->id('application_id');
             $table->unsignedBigInteger('workflow_id');
             $table->unsignedBigInteger('partner_id');
             $table->unsignedBigInteger('product_id');
@@ -21,10 +21,10 @@ return new class extends Migration
             $table->enum('status', ['at_halt', 'in_progress', 'discontinued', 'completed']);
             $table->date('started_date')->nullable();
             $table->timestamps();
-            $table->foreign('workflow_id')->references('id')->on('workflows');
-            $table->foreign('partner_id')->references('id')->on('partners');
-            $table->foreign('product_id')->references('id')->on('products');
-            $table->foreign('client_id')->references('id')->on('clients');
+            $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
+            $table->foreign('partner_id')->references('partner_id')->on('partners');
+            $table->foreign('product_id')->references('product_id')->on('products');
+            $table->foreign('client_id')->references('client_id')->on('clients');
         });
     }
 

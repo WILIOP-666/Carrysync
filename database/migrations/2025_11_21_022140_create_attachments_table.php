@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('attachments', function (Blueprint $table) {
-            $table->id();
+            $table->id('attachment_id');
             $table->string('url');
             $table->unsignedBigInteger('users_id');
             $table->unsignedBigInteger('task_id')->nullable();
@@ -21,10 +21,10 @@ return new class extends Migration
             $table->unsignedBigInteger('stages_id')->nullable();
             $table->timestamps();
             $table->foreign('users_id')->references('id')->on('users');
-            $table->foreign('task_id')->references('id')->on('tasks');
-            $table->foreign('application_id')->references('id')->on('applications');
-            $table->foreign('workflow_id')->references('id')->on('workflows');
-            $table->foreign('stages_id')->references('id')->on('workflow_stages');
+            $table->foreign('task_id')->references('task_id')->on('tasks');
+            $table->foreign('application_id')->references('application_id')->on('applications');
+            $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
+            $table->foreign('stages_id')->references('workflow_stage_id')->on('workflow_stages');
         });
     }
 

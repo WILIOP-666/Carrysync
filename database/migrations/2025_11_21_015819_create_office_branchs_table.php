@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('companys', function (Blueprint $table) {
-            $table->id();
+        Schema::create('office_branches', function (Blueprint $table) {
+            $table->id('office_branch_id');
             $table->string('company_name');
             $table->string('website')->nullable();
             $table->enum('branch_type', ['head_office','branch_office']);
@@ -42,6 +42,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('companys');
+        Schema::dropIfExists('office_branches');
     }
 };

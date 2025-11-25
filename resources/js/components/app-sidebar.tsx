@@ -16,9 +16,11 @@ import { type NavItem, NavGroup } from '@/types';
 import { Link } from '@inertiajs/react';
 import {
     BookOpen, Folder, LayoutGrid, Newspaper, Building2, PackageSearch, FileUser,
-    Quote, CircleDollarSign, UsersRound, ClipboardCheck, ChartPie, AlarmClockCheck, FileChartColumn
+    Quote, CircleDollarSign, UsersRound, ClipboardCheck, ChartPie, AlarmClockCheck, FileChartColumn, Workflow
 } from 'lucide-react';
 import AppLogo from './app-logo';
+import products from '@/routes/products';
+import workflows from '@/routes/workflows';
 
 const mainNavItems: (NavItem | NavGroup)[] = [
     {
@@ -48,8 +50,13 @@ const mainNavItems: (NavItem | NavGroup)[] = [
     },
     {
         title: 'Products',
-        href: '#',
+        href: products.index().url,
         icon: PackageSearch,
+    },
+    {
+        title: 'Workflow',
+        href: workflows.index().url,
+        icon: Workflow,
     },
     {
         title: 'Applications',

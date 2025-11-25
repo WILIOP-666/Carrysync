@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('composed_emails', function (Blueprint $table) {
-            $table->id();
+            $table->id('composed_email_id');
             $table->unsignedBigInteger('application_id')->nullable();
             $table->unsignedBigInteger('workflow_id')->nullable();
             $table->unsignedBigInteger('stages_id')->nullable();
@@ -21,9 +21,9 @@ return new class extends Migration
             $table->string('subject');
             $table->text('description')->nullable();
             $table->timestamps();
-            $table->foreign('application_id')->references('id')->on('applications');
-            $table->foreign('workflow_id')->references('id')->on('workflows');
-            $table->foreign('stages_id')->references('id')->on('workflow_stages');
+            $table->foreign('application_id')->references('application_id')->on('applications');
+            $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
+            $table->foreign('stages_id')->references('workflow_stage_id')->on('workflow_stages');
             $table->foreign('assignee_id')->references('id')->on('users');
         });
     }

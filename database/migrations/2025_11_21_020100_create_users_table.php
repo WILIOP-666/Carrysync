@@ -17,9 +17,10 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('role')->default('user');
+            $table->unsignedBigInteger('role_id');
             $table->unsignedBigInteger('office_branch_id')->nullable();
-            $table->foreign('office_branch_id')->references('id')->on('companys');
+            $table->foreign('office_branch_id')->references('office_branch_id')->on('office_branches');
+            $table->foreign('role_id')->references('role_id')->on('roles');
             $table->rememberToken();
             $table->timestamps();
         });

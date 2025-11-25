@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('products', function (Blueprint $table) {
-            $table->id();
+            $table->id('product_id');
             $table->string('name');
             $table->enum('sync', ['auto_synced','not_synced']);
             $table->unsignedBigInteger('partner_id');
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->tinyInteger('enrolled')->nullable();
             $table->tinyInteger('in_progress')->nullable();
             $table->timestamps();
-            $table->foreign('partner_id')->references('id')->on('partners');
+            $table->foreign('partner_id')->references('partner_id')->on('partners');
         });
     }
 

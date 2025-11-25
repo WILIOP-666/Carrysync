@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Workflow;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class WorkflowController extends Controller
 {
@@ -12,7 +13,9 @@ class WorkflowController extends Controller
      */
     public function index()
     {
-        //
+        return Inertia::render('Workflow/Index', [
+            'workflows' => Workflow::select('workflow_id', 'workflow_name', 'is_active')->get(),
+        ]);
     }
 
     /**
@@ -20,7 +23,7 @@ class WorkflowController extends Controller
      */
     public function create()
     {
-        //
+        return Inertia::render('Workflow/Create', []);
     }
 
     /**

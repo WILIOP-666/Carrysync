@@ -12,15 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('workflow_stages', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
+            $table->id('workflow_stage_id');
+            $table->string('stages_name');
             $table->unsignedBigInteger('partner_id');
             $table->unsignedBigInteger('workflow_id')->nullable();
             $table->boolean('is_win_stage')->default(false);
+            $table->boolean('is_active')->default(true);
             $table->integer('stage_order');
             $table->timestamps();
-            $table->foreign('partner_id')->references('id')->on('partners');
-            $table->foreign('workflow_id')->references('id')->on('workflows');
+            $table->foreign('partner_id')->references('partner_id')->on('partners');
+            $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
         });
     }
 
