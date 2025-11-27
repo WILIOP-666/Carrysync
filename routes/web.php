@@ -33,9 +33,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('workflows')->controller(WorkflowController::class)->name('workflows.')->group(function(){
         Route::get('/', 'index')->name('index');
+        Route::patch('/{workflow}/toggle-status', 'toggleStatus')->name('toggle-status');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{workflow}/edit', 'edit')->name('edit');
+        Route::put('/{workflow}', 'update')->name('update');
     });
 
 });

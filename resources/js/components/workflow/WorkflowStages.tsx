@@ -17,7 +17,6 @@ import SortableStageItem from './SortableStageItem';
 export interface WorkflowStage {
     id: number;
     workflow_name: string;
-    partner_id: number | null;
     is_win_stage: boolean;
     order: number;
 }
@@ -46,7 +45,6 @@ export default function WorkflowStages({
         const newStage: WorkflowStage = {
             id: stages.length ? Math.max(...stages.map((s) => s.id)) + 1 : 1,
             workflow_name: '',
-            partner_id: null,
             is_win_stage: false,
             order: stages.length,
         };

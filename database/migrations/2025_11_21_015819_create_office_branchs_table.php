@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('office_branches', function (Blueprint $table) {
             $table->id('office_branch_id');
-            $table->string('company_name');
+            $table->string('office_name');
             $table->string('website')->nullable();
             $table->enum('branch_type', ['head_office','branch_office']);
             $table->string('registered_business_name')->nullable();

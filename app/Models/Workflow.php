@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Workflow extends Model
 {
+    protected $table = 'workflows';
+    protected $primaryKey = 'workflow_id';
     protected $fillable = [
        'workflow_name',
         'description',
@@ -14,6 +16,11 @@ class Workflow extends Model
     ];
 
     public function stages() {
-        return $this->hasMany(WorkflowStage::class, 'workflow_id');
+        return $this->hasMany(WorkflowStages::class, 'workflow_id');
+    }
+
+    public function offices()
+    {
+        return $this->belongsToMany(OfficeBranch::class, 'workflow_offices', 'workflow_id', 'office_branch_id');
     }
 }

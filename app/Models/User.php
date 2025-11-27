@@ -62,6 +62,9 @@ class User extends Authenticatable
         return $this->hasMany(Client::class, 'assignee_id');
     }
 
+    public function documentType() {
+        return $this->hasMany(DocumentType::class, 'user_id');
+    }
 
     public function tasks() {
         return $this->hasMany(Task::class, 'assignnee_id');
