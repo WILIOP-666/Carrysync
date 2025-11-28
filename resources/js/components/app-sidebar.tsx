@@ -1,3 +1,4 @@
+import { footerNavItems, mainNavItems } from '@/components/nav-config';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -10,9 +11,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard} from '@/routes';
-import  partners  from '@/routes/partners';
-import { type NavItem, NavGroup } from '@/types';
+import { dashboard } from '@/routes';
 import { Link } from '@inertiajs/react';
 import {
     BookOpen, Folder, LayoutGrid, Newspaper, Building2, PackageSearch, FileUser,
@@ -157,6 +156,7 @@ const footerNavItems: NavItem[] = [
 export function AppSidebar() {
     return (
         <Sidebar collapsible="icon" variant="inset">
+
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -173,10 +173,10 @@ export function AppSidebar() {
                 <NavMain items={mainNavItems} />
             </SidebarContent>
 
-            <SidebarFooter>
+            {/* <SidebarFooter>
                 <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
-            </SidebarFooter>
+            </SidebarFooter> */}
         </Sidebar>
     );
 }
