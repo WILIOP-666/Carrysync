@@ -467,7 +467,7 @@ export default function Create({ offices = [], documentTypes = [] }: Props) {
         } else {
             // Add new document
             const newDoc: DocumentChecklist = {
-                document_type_id: finalDocTypeId || Date.now(), // ✅ Use actual ID or timestamp for custom
+                document_type_id: finalDocTypeId ,
                 document_type: finalDocType,
                 description: documentForm.description,
                 allow_client: documentForm.allow_client,
@@ -828,6 +828,7 @@ export default function Create({ offices = [], documentTypes = [] }: Props) {
                             variant="ghost"
                             type="button"
                             disabled={processing}
+                            onClick={() => router.visit(workflows.index().url)}
                         >
                             Cancel
                         </Button>

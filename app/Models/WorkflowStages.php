@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class WorkflowStages extends Model
 {
+    protected $primaryKey = 'workflow_stage_id';
     protected $fillable = [
        'stages_name',
         'workflow_id',

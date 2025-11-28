@@ -62,7 +62,7 @@ type DocumentChecklist = {
 };
 
 type WorkflowStage = {
-    workflow_stages_id: string | number;
+    workflow_stage_id: string | number;
     stages_name: string;
     is_active: boolean;
     is_win_stage: boolean;
@@ -123,7 +123,7 @@ function SortableStageItem({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id: stage.workflow_stages_id });
+    } = useSortable({ id: stage.workflow_stage_id });
 
     const style = {
         transform: CSS.Transform.toString(transform),
@@ -153,7 +153,7 @@ function SortableStageItem({
                         value={stage.stages_name}
                         onChange={(e) =>
                             updateStage(
-                                stage.workflow_stages_id,
+                                stage.workflow_stage_id,
                                 'stages_name',
                                 e.target.value,
                             )
@@ -181,7 +181,7 @@ function SortableStageItem({
                         type="button"
                         onClick={() =>
                             stage.can_delete &&
-                            removeStage(stage.workflow_stages_id)
+                            removeStage(stage.workflow_stage_id)
                         }
                         className="rounded p-2 text-gray-400 hover:bg-gray-200 disabled:opacity-50"
                         disabled={!stage.can_delete}
@@ -195,7 +195,7 @@ function SortableStageItem({
                     type="button"
                     onClick={() =>
                         updateStage(
-                            stage.workflow_stages_id,
+                            stage.workflow_stage_id,
                             'is_win_stage',
                             !stage.is_win_stage,
                         )
@@ -233,7 +233,7 @@ function SortableStageItem({
                                 type="button"
                                 onClick={() =>
                                     removeDocumentFromStage(
-                                        stage.workflow_stages_id,
+                                        stage.workflow_stage_id,
                                         doc.document_type_id,
                                     )
                                 }
@@ -244,10 +244,7 @@ function SortableStageItem({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    onEditDocument(
-                                        stage.workflow_stages_id,
-                                        doc,
-                                    )
+                                    onEditDocument(stage.workflow_stage_id, doc)
                                 }
                                 className="p-1 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 hover:text-blue-500"
                             >
@@ -262,7 +259,7 @@ function SortableStageItem({
             <div className="border-t px-4 py-3">
                 <button
                     type="button"
-                    onClick={() => onAddDocument(stage.workflow_stages_id)}
+                    onClick={() => onAddDocument(stage.workflow_stage_id)}
                     className="flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"
                 >
                     <Plus size={16} />
@@ -279,6 +276,9 @@ export default function Edit({
     workflow,
 }: Props) {
     const workflowId = workflow?.workflow_id;
+
+    console.log('Initial workflowId:', workflowId);
+    console.log('Full workflow prop:', workflow);
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
@@ -300,7 +300,7 @@ export default function Edit({
             workflow?.stages?.map((stage, index) => ({
                 ...stage,
                 workflow_stages_id:
-                    stage.workflow_stages_id || `stage-${index}-${Date.now()}`,
+                    stage.workflow_stage_id || `stage-${index}-${Date.now()}`,
                 documents: stage.documents || [],
             })) || [],
     });
@@ -330,7 +330,7 @@ export default function Edit({
     // Stage Management
     const addStage = () => {
         const newStage: WorkflowStage = {
-            workflow_stages_id: Date.now(),
+            workflow_stage_id: Date.now(),
             stages_name: '',
             is_active: true,
             is_win_stage: false,
@@ -345,7 +345,7 @@ export default function Edit({
         setData(
             'stages',
             data.stages.filter(
-                (stage) => stage.workflow_stages_id !== workflow_stages_id,
+                (stage) => stage.workflow_stage_id !== workflow_stages_id,
             ),
         );
     };
@@ -358,7 +358,7 @@ export default function Edit({
         setData(
             'stages',
             data.stages.map((stage) =>
-                stage.workflow_stages_id === workflow_stages_id
+                stage.workflow_stage_id === workflow_stages_id
                     ? { ...stage, [field]: value }
                     : stage,
             ),
@@ -371,10 +371,10 @@ export default function Edit({
 
         if (over && active.id !== over.id) {
             const oldIndex = data.stages.findIndex(
-                (stage) => stage.workflow_stages_id === active.id,
+                (stage) => stage.workflow_stage_id === active.id,
             );
             const newIndex = data.stages.findIndex(
-                (stage) => stage.workflow_stages_id === over.id,
+                (stage) => stage.workflow_stage_id === over.id,
             );
 
             const reorderedStages = arrayMove(
@@ -442,7 +442,7 @@ export default function Edit({
             setData(
                 'stages',
                 data.stages.map((stage) =>
-                    stage.workflow_stages_id === currentStageId
+                    stage.workflow_stage_id === currentStageId
                         ? {
                               ...stage,
                               documents: (stage.documents || []).map((doc) =>
@@ -467,7 +467,7 @@ export default function Edit({
         } else {
             // Add new document
             const newDoc: DocumentChecklist = {
-                document_type_id: finalDocTypeId || Date.now(), // ✅ Use actual ID or timestamp for custom
+                document_type_id: finalDocTypeId,
                 document_type: finalDocType,
                 description: documentForm.description,
                 allow_client: documentForm.allow_client,
@@ -477,7 +477,7 @@ export default function Edit({
             setData(
                 'stages',
                 data.stages.map((stage) =>
-                    stage.workflow_stages_id === currentStageId
+                    stage.workflow_stage_id === currentStageId
                         ? {
                               ...stage,
                               documents: [...(stage.documents || []), newDoc],
@@ -496,7 +496,7 @@ export default function Edit({
         setData(
             'stages',
             data.stages.map((stage) =>
-                stage.workflow_stages_id === currentStageId
+                stage.workflow_stage_id === currentStageId
                     ? {
                           ...stage,
                           documents: (stage.documents || []).filter(
@@ -527,7 +527,7 @@ export default function Edit({
         setData(
             'stages',
             data.stages.map((stage) =>
-                stage.workflow_stages_id === stageId
+                stage.workflow_stage_id === stageId
                     ? {
                           ...stage,
                           documents: (stage.documents || []).filter(
@@ -542,8 +542,12 @@ export default function Edit({
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
+        console.log('Workflow object:', workflow);
+        console.log('Workflow ID:', workflowId);
+
         if (!workflowId) {
             console.error('Workflow ID is missing');
+            console.error('Full workflow object:', workflow);
             return;
         }
 
@@ -552,12 +556,12 @@ export default function Edit({
             accessible_to: data.accessible_to,
             selected_offices: data.selected_offices,
             stages: data.stages.map((stage, index) => ({
-                workflow_stages_id:
-                    typeof stage.workflow_stages_id === 'string' &&
-                    (stage.workflow_stages_id.startsWith('default-') ||
-                        stage.workflow_stages_id.startsWith('stage-'))
+                workflow_stage_id:
+                    typeof stage.workflow_stage_id === 'string' &&
+                    (stage.workflow_stage_id.startsWith('default-') ||
+                        stage.workflow_stage_id.startsWith('stage-'))
                         ? undefined
-                        : stage.workflow_stages_id,
+                        : stage.workflow_stage_id,
                 stages_name: stage.stages_name,
                 is_active: stage.is_active,
                 is_win_stage: stage.is_win_stage,
@@ -815,13 +819,13 @@ export default function Edit({
                             >
                                 <SortableContext
                                     items={data.stages.map(
-                                        (s) => s.workflow_stages_id,
+                                        (s) => s.workflow_stage_id,
                                     )}
                                     strategy={verticalListSortingStrategy}
                                 >
                                     {data.stages.map((stage, index) => (
                                         <SortableStageItem
-                                            key={stage.workflow_stages_id}
+                                            key={`stage-${stage.workflow_stage_id}-${index}`}
                                             stage={stage}
                                             index={index}
                                             updateStage={updateStage}

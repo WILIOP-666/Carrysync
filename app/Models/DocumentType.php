@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class DocumentType extends Model
 {
+    protected $primaryKey = 'document_type_id';
     protected $fillable = [
         'document_name',
         'status',

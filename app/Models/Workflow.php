@@ -10,8 +10,8 @@ class Workflow extends Model
     protected $table = 'workflows';
     protected $primaryKey = 'workflow_id';
     protected $fillable = [
-       'workflow_name',
-        'description',
+        'workflow_name',
+        'accessible_to',
         'is_active'
     ];
 

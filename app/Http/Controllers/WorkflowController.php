@@ -53,7 +53,7 @@ class WorkflowController extends Controller
             //workflow
             'workflow_name' => 'required|string|max:255',
             'accessible_to' => 'required|in:all_offices,selected_offices',
-            'selected_offices' => 'required_if:accessible_to,selected_office|array' ,
+            'selected_offices' => 'required_if:accessible_to,selected_offices|array' ,
             'selected_offices.*' => 'integer|exists:office_branches,office_branch_id',
 
             //workflow stages
@@ -95,7 +95,7 @@ class WorkflowController extends Controller
 
                     $stage = WorkflowStages::create([
                         'stages_name'   => $stageData['stages_name'],
-                        'workflow_id'  => $workflow->id,
+                        'workflow_id'  => $workflow->workflow_id,
                         'is_win_stage' => $stageData['is_win_stage'] ?? false,
                         'is_active'    => $stageData['is_active'] ?? true,
                         'stage_order'  => $stageData['order'],
@@ -107,7 +107,7 @@ class WorkflowController extends Controller
                         foreach ($stageData['documents'] as $doc) {
 
                             StagesDocument::create([
-                                'stages_id'         => $stage->id,
+                                'stages_id'         => $stage->workflow_stage_id,
                                 'document_type_id'  => $doc['document_type_id'] ?? null,
                                 'document_type'     => $doc['document_type'],
                                 'description'       => $doc['description'] ?? null,
@@ -134,22 +134,19 @@ class WorkflowController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit($id)
+    public function edit(Workflow $workflow)
     {
-        $workflow = Workflow::with([
-            'offices',
-            'stages.documents'
-        ])->findOrFail($id);
+        $workflow->load(['offices', 'stages.documents']);
 
         return Inertia::render('Workflow/Edit', [
             'workflow' => [
-                'workflow_id' => $workflow->id,
+                'workflow_id' => $workflow->workflow_id,
                 'workflow_name' => $workflow->workflow_name,
                 'accessible_to' => $workflow->accessible_to,
                 'selected_offices' => $workflow->offices->pluck('office_branch_id')->toArray(),
                 'stages' => $workflow->stages->map(function($stage, $index) {
                     return [
-                        'workflow_stages_id' => $stage->id ?? "stage-{$index}",
+                        'workflow_stage_id' => $stage->workflow_stage_id ?? "stage-{$index}",
                         'stages_name' => $stage->stages_name,
                         'is_active' => $stage->is_active,
                         'is_win_stage' => $stage->is_win_stage,
@@ -175,128 +172,113 @@ class WorkflowController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, Workflow $workflow)
     {
         $validated = $request->validate([
-            //workflow
             'workflow_name' => 'required|string|max:255',
             'accessible_to' => 'required|in:all_offices,selected_offices',
-            'selected_offices' => 'required_if:accessible_to,selected_office|array' ,
+            'selected_offices' => 'required_if:accessible_to,selected_offices|array',
             'selected_offices.*' => 'integer|exists:office_branches,office_branch_id',
 
-            //workflow stages
-            'stages'=>'required|array|min:1',
-            'stages.*.stages_name'=> 'required|string|max:255',
-            'stages.*.order'=> 'required|integer',
-            'stages.*.is_win_stage'=> 'boolean',
-            'stages.*.is_active'=> 'boolean',
+            'stages' => 'required|array|min:1',
+            'stages.*.workflow_stage_id' => 'nullable|integer',
+            'stages.*.stages_name' => 'required|string|max:255',
+            'stages.*.order' => 'required|integer',
+            'stages.*.is_win_stage' => 'boolean',
+            'stages.*.is_active' => 'boolean',
 
-            //document checklist
-            'stages.*.documents'=> 'array',
-            'stages.*.documents.*.document_type'=> 'required|string|max:255',
-            'stages.*.documents.*.document_type_id'=> 'nullable|integer',
-            'stages.*.documents.*.description'=> 'nullable|string',
-            'stages.*.documents.*.allow_client'=> 'boolean',
-            'stages.*.documents.*.mandatory'=> 'boolean',
-            
+            'stages.*.documents' => 'array',
+            'stages.*.documents.*.document_type' => 'required|string|max:255',
+            'stages.*.documents.*.document_type_id' => 'nullable|integer',
+            'stages.*.documents.*.description' => 'nullable|string',
+            'stages.*.documents.*.allow_client' => 'boolean',
+            'stages.*.documents.*.mandatory' => 'boolean',
         ]);
 
-        DB::transaction(function () use($validated, $id) {
-            $workflow = Workflow::findOrFail($id);
+        DB::transaction(function () use ($validated, $workflow) {
 
-            //Updated workflow
+            // Update workflow
             $workflow->update([
-                'workflow_name'->$validated['workflow_name'],
-                'accesible_to'->$validated['accesible_to'],
+                'workflow_name' => $validated['workflow_name'],
+                'accessible_to' => $validated['accessible_to'],
             ]);
 
-            //Sync office
-            if($validated['accesible_to'] === 'selected_offices'){
+            // Sync offices
+            if ($validated['accessible_to'] === 'selected_offices') {
                 $workflow->offices()->sync($validated['selected_offices']);
-            }else{
-                $workflow->office()->detach();
+            } else {
+                $workflow->offices()->detach();
             }
 
-            $existingStages = WorkflowStages::where('workflow', $workflow->id)->get();
+            $existingStages = WorkflowStages::where('workflow_id', $workflow->id)->get();
 
-            $submittedStagesIds = collect($validated['stages'])
-                ->pluck('stages_id')
+            $submittedStageIds = collect($validated['stages'])
+                ->pluck('workflow_stages_id')
                 ->filter()
                 ->toArray();
 
-            //Delete existing stages
-            $stagesToDelete = $existingStages->whereNotIn('id',$submittedStagesIds);
+            // Delete removed stages
+            $stagesToDelete = $existingStages->whereNotIn('workflow_stage_id', $submittedStageIds);
 
-            foreach($stagesToDelete as $stage){
-                //if stages has applicant
-                if($stage->applicants()->exist()){
-                    throw ValidationException::withMessages([
-                        'stages' => ["Stage '{$stage->stages_name}' cannot be deleted because it already has an applicants."]
-                    ]);
-                }
+            foreach ($stagesToDelete as $stage) {
+                // if ($stage->applicants()->exists()) {
+                //     throw ValidationException::withMessages([
+                //         'stages' => ["Stage '{$stage->stages_name}' cannot be deleted because it has applicants."]
+                //     ]);
+                // }
 
-                //if current stages is in-progress for applicant
-                if($stage->applicants()->where('status', 'in_progress')->exist()){
-                    throw ValidationException::withMessages([
-                        'stages' => ["Stage '{$stage->stages_name}' is currently in progress and cannot be deleted."]
-                    ]);
-                }
-
-                //if safe to delete
-                $stages->documents()->deleted();
-                $stage->deleted();
+                $stage->documents()->delete();
+                $stage->delete();
             }
 
-            //Re-create update stages
-            foreach($stagesToDelete as $stagesData){
-                if(!empty($stageDate['stages_id'])){
-                   $stages = WorkflowStages::find($stageData['stages_id']);
+            // Create / Update stages
+            foreach ($validated['stages'] as $stageData) {
+
+                // UPDATE
+                if (!empty($stageData['workflow_stage_id'])) {
+                    $stage = WorkflowStages::find($stageData['workflow_stage_id']);
 
                     $stage->update([
                         'stages_name'   => $stageData['stages_name'],
-                        'workflow_id'  => $workflow->id,
-                        'is_win_stage' => $stageData['is_win_stage'] ?? false,
-                        'is_active'    => $stageData['is_active'] ?? true,
-                        'stage_order'  => $stageData['order'],
+                        'workflow_id'   => $workflow->workflow_id,
+                        'is_win_stage'  => $stageData['is_win_stage'] ?? false,
+                        'is_active'     => $stageData['is_active'] ?? true,
+                        'stage_order'         => $stageData['order'],
                     ]);
 
-                    //delete old docs
                     $stage->documents()->delete();
-                }else{
+                } 
+                // CREATE
+                else {
                     $stage = WorkflowStages::create([
                         'stages_name'   => $stageData['stages_name'],
-                        'workflow_id'  => $workflow->id,
-                        'is_win_stage' => $stageData['is_win_stage'] ?? false,
-                        'is_active'    => $stageData['is_active'] ?? true,
-                        'stage_order'  => $stageData['order'],
+                        'workflow_id'   => $workflow->workflow_id,
+                        'is_win_stage'  => $stageData['is_win_stage'] ?? false,
+                        'is_active'     => $stageData['is_active'] ?? true,
+                        'stage_order'         => $stageData['order'],
                     ]);
                 }
 
-                foreach($stageData['documents'] as $doc){
-                    
-                    //existing or new doc
-                    if(!empty($doc['document_type_id'])){
-                        $docType = DocumentType::find($doc['document_type_id']);
-                        $docTypeId = $docType->document_type_id;
-                        $docName = $docType->document_name;
-                    } else {
-                        $docTypeId = null;
-                        $docName = $doc['document_type'];
-                    }
+                // Save Docs
+                foreach ($stageData['documents'] as $doc) {
+
+                    $docType = $doc['document_type_id']
+                        ? DocumentType::find($doc['document_type_id'])
+                        : null;
 
                     StagesDocument::create([
-                        'stages_id'         => $stage->id,
-                        'document_type_id'  => $docTypeId,
-                        'document_type'     => $docName,
-                        'description'       => $doc['description'] ?? null,
-                        'allow_client'      => $doc['allow_client'] ?? false,
-                        'mandatory'         => $doc['mandatory'] ?? false,
+                        'stages_id'        => $stage->workflow_stage_id,
+                        'document_type_id' => $docType->document_type_id ?? null,
+                        'document_type'    => $docType->document_name ?? $doc['document_type'],
+                        'description'      => $doc['description'] ?? null,
+                        'allow_client'     => $doc['allow_client'] ?? false,
+                        'mandatory'        => $doc['mandatory'] ?? false,
                     ]);
                 }
             }
         });
 
-        return redirect()->route('workflows/index')->with('sucess', 'Workflow created successfully');
+        return redirect()->route('workflows.index')->with('success', 'Workflow updated successfully');
     }
 
     /**

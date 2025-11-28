@@ -46,12 +46,12 @@ const WorkflowItem: React.FC<{ workflow: Workflow }> = ({ workflow }) => {
             <div className="flex flex-1 items-start justify-start gap-2.5">
                 <div className="flex items-center justify-start gap-3">
                     <Link
-                        href={workflowRoutes.edit(workflow.workflow_id).url}
+                        href={workflowRoutes.edit({ workflow: workflow.workflow_id }).url}
                         className="flex items-center justify-center rounded-md bg-white shadow-sm outline outline-[0.5px] outline-gray-300 hover:bg-gray-50"
                     >
                         <div className="p-1.5">
                             <img
-                                src="/Assets/img/Edit.svg"
+                                src="../Assets/img/Edit.svg"
                                 alt="edit"
                                 className="h-4 w-4"
                             />
@@ -103,7 +103,7 @@ export default function Index({ workflows }: IndexProps) {
                         <div className="flex h-6 items-center justify-center gap-2.5">
                             <div className="flex items-center justify-start gap-2">
                                 <img
-                                    src="Assets/img/Settings.svg"
+                                    src="../Assets/img/Settings.svg"
                                     alt="setting"
                                 />
                                 <div className="text-base leading-6 font-normal text-neutral-400">
@@ -111,7 +111,7 @@ export default function Index({ workflows }: IndexProps) {
                                 </div>
                             </div>
                             <img
-                                src="Assets/img/chevron-right.svg"
+                                src="../Assets/img/chevron-right.svg"
                                 alt="chevron-right"
                             />
                             <div className="text-base leading-6 font-medium text-slate-700">
@@ -124,7 +124,7 @@ export default function Index({ workflows }: IndexProps) {
                             <div className="flex flex-col items-start justify-start gap-1.5">
                                 <div className="relative inline-flex items-center gap-1.5 rounded-md bg-neutral-50 px-2 py-1.5 shadow outline outline-[0.5px] outline-gray-300">
                                     <img
-                                        src="Assets/img/search-normal.svg"
+                                        src="../Assets/img/search-normal.svg"
                                         className="h-3 w-3"
                                     />
                                     <Input
@@ -182,7 +182,7 @@ export default function Index({ workflows }: IndexProps) {
                 <div className="flex h-16 w-[1192px] items-center justify-between border-b border-gray-300 px-6 py-2.5">
                     <Link href={workflowRoutes.create().url}>
                         <Button className="flex h-9 items-center justify-start gap-2 bg-slate-500 px-3.5 py-2 hover:bg-slate-600">
-                            <img src="Assets/img/plus.svg" />
+                            <img src="../Assets/img/plus.svg" />
                             <span className="text-xs leading-4 font-medium">
                                 Add
                             </span>

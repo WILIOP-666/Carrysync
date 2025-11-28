@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('workflows', function (Blueprint $table) {
             $table->id('workflow_id');
             $table->string('workflow_name');
-            $table->enum('accessible_to', ['all_office','selected_office']);
+            $table->enum('accessible_to', ['all_offices','selected_offices']);
             $table->boolean('is_active')->default(false);
             $table->timestamps();
         });
