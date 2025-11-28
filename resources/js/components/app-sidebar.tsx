@@ -26,6 +26,9 @@ import { IconAssets } from "@/components/icon-assets";
 
 import { dashboard } from "@/routes";
 import partners from "@/routes/partners";
+import products from "@/routes/products";
+import workflows from "@/routes/workflows";
+import companys from "@/routes/companys";
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 
@@ -37,7 +40,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         { title: "Clients", href: "#", icon: () => <IconAssets name="Clients" /> },
         { title: "Services", href: "#", icon: () => <IconAssets name="Services" /> },
         { title: "Partners", href: partners.index().url, icon: () => <IconAssets name="Partners" /> },
-        { title: "Products", href: "#", icon: () => <IconAssets name="Products" /> },
+        { title: "Products", href: products.index().url, icon: () => <IconAssets name="Products" /> },
         { title: "Applications", href: "#", icon: () => <IconAssets name="applications" /> },
         { title: "Tasks", href: "#", icon: () => <IconAssets name="Tasks" /> },
 
@@ -61,9 +64,9 @@ const SIDEBAR_MODULES: ModuleMenus = {
     ],
 
     Settings: [
-        { title: "Company", href: "#", icon: () => <IconAssets name="Company" /> },
+        { title: "Company", href: companys.index().url, icon: () => <IconAssets name="Company" /> },
         { title: "Manage Tags", href: "#", icon: () => <IconAssets name="Manage Tags" /> },
-        { title: "Workflows", href: "#", icon: () => <IconAssets name="Workflow" /> },
+        { title: "Workflows", href: workflows.index().url, icon: () => <IconAssets name="Workflow" /> },
         { title: "Templates", href: "#", icon: () => <IconAssets name="Templates" /> },
         { title: "Email", href: "#", icon: () => <IconAssets name="mail-setting" /> },
         { title: "Subscription", href: "#", icon: () => <IconAssets name="Quotation" /> },

@@ -18,7 +18,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import SettingsAppLayout from '@/layouts/settings-app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
@@ -152,7 +152,7 @@ export default function Company() {
     };
 
     return (
-        <SettingsAppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Company Settings" />
 
             <div className="flex h-full flex-1 flex-col pl-2 pt-2">
@@ -1144,6 +1144,6 @@ export default function Company() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </SettingsAppLayout>
+        </AppLayout>
     );
 }

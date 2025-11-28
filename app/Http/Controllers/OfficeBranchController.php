@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\OfficeBranch;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class OfficeBranchController extends Controller
 {
@@ -12,7 +13,7 @@ class OfficeBranchController extends Controller
      */
     public function index()
     {
-        //
+        return inertia::render('settings/company', []);
     }
 
     /**

@@ -48,7 +48,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import AppLayout from '@/layouts/app-layout';
+import SettingsAppLayout from '@/layouts/settings-app-layout';
 
 import workflows from '@/routes/workflows';
 import { type BreadcrumbItem } from '@/types';
@@ -595,7 +595,7 @@ export default function Edit({
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <SettingsAppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Workflows" />
 
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
@@ -1088,6 +1088,6 @@ export default function Edit({
                     </DialogContent>
                 </Dialog>
             </div>
-        </AppLayout>
+        </SettingsAppLayout>
     );
 }

@@ -1,13 +1,16 @@
 import { ReactNode } from "react";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { BreadcrumbItem } from "@/types/index";
 import Navbar from "@/components/navbar";
+import {Breadcrumbs} from "@/components/breadcrumbs";
 
 interface AppLayoutProps {
     children: ReactNode;
+    breadcrumbs: BreadcrumbItem[];
 }
 
-export default function AppLayout({ children }: AppLayoutProps) {
+export default function AppLayout({ children, breadcrumbs  }: AppLayoutProps) {
 
     return (
         <SidebarProvider defaultOpen={true}>
@@ -21,6 +24,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         <AppSidebar />
                     </div>
                     <SidebarInset className="flex-1 p-6 ml-[260px]">
+                        <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
                         {children}
                     </SidebarInset>
                 </div>

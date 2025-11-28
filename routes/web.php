@@ -7,6 +7,7 @@ use Laravel\Fortify\Features;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
+use App\Http\Controllers\OfficeBranchController;
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
@@ -38,6 +39,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', 'store')->name('store');
         Route::get('/{workflow}/edit', 'edit')->name('edit');
         Route::put('/{workflow}', 'update')->name('update');
+    });
+
+    Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {
+        Route::get('/', 'index')->name('index');
     });
 
 });
