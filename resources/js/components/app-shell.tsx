@@ -1,6 +1,7 @@
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
+import Navbar from "@/components/navbar";
 
 interface AppShellProps {
     children: React.ReactNode;
@@ -12,9 +13,24 @@ export function AppShell({ children, variant = 'header' }: AppShellProps) {
 
     if (variant === 'header') {
         return (
-            <div className="flex min-h-screen w-full flex-col">{children}</div>
+            <div className="flex min-h-screen w-full flex-col">
+                <Navbar />
+                <div className="flex flex-1 overflow-hidden">
+                    {children}
+                </div>
+            </div>
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    return (
+        <SidebarProvider defaultOpen={isOpen}>
+            <div className="flex min-h-screen w-full flex-col">
+                <Navbar />
+
+                <div className="flex flex-1 overflow-hidden">
+                    {children}
+                </div>
+            </div>
+        </SidebarProvider>
+    );
 }
