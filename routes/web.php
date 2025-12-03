@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
+use App\Http\Controllers\ClientController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
@@ -43,6 +44,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {
         Route::get('/', 'index')->name('index');
+    });
+
+    Route::prefix('client')->controller(ClientController::class)->name('client.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
     });
 
 });
