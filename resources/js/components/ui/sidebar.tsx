@@ -231,7 +231,7 @@ function Sidebar({
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
-            ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
+            ? "p-2 group-data-[collapsible=icon]:w-[80px]"
             : "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
           className
         )}
@@ -250,27 +250,35 @@ function Sidebar({
 
 function SidebarTrigger({
   className,
+  asChild = false,
   onClick,
+  children,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<"button"> & { asChild?: boolean; children?: React.ReactNode }) {
   const { toggleSidebar } = useSidebar()
+  const Comp = asChild ? Slot : "button"
 
   return (
-    <Button
+    <Comp
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
-      variant="ghost"
-      size="icon"
-      className={cn("h-7 w-7", className)}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()
       }}
+      className={cn(
+        "flex items-center justify-center h-7 w-7 rounded hover:bg-gray-100 transition-all duration-200",
+        className
+      )}
       {...props}
     >
-      <PanelLeftIcon />
-      <span className="sr-only">Toggle Sidebar</span>
-    </Button>
+      {children || (
+        <>
+          <PanelLeftIcon className="w-4 h-4 text-gray-600" />
+          <span className="sr-only">Toggle Sidebar</span>
+        </>
+      )}
+    </Comp>
   )
 }
 
