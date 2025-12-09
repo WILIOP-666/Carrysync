@@ -231,7 +231,7 @@ export default function Company() {
                                                 <div className="space-y-4">
                                                     {/* Logo and Edit Button */}
                                                     <div className="flex items-start justify-between">
-                                                        <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600">
+                                                        <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-linear-to-br from-blue-500 to-purple-600">
                                                             {branch.logo ? (
                                                                 <img 
                                                                     src={branch.logo} 
@@ -361,7 +361,7 @@ export default function Company() {
                                     <div className="space-y-4 bg-white p-6 rounded-lg">
                                         <h3 className="font-semibold text-base">Company Brand/Logo</h3>
                                         <div className="flex items-center gap-4">
-                                            <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600">
+                                            <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-linear-to-br from-blue-500 to-purple-600">
                                                 <span className="text-2xl font-bold text-white">NPS</span>
                                             </div>
                                             <div className="flex-1">
@@ -612,7 +612,7 @@ export default function Company() {
                                     <div className="space-y-4 bg-white p-6 rounded-lg">
                                         <h3 className="font-semibold text-base">Company Brand/Logo</h3>
                                         <div className="flex items-center gap-4">
-                                            <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600">
+                                            <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-linear-to-br from-blue-500 to-purple-600">
                                                 <span className="text-2xl font-bold text-white">NPS</span>
                                             </div>
                                             <div className="flex-1">
@@ -919,7 +919,7 @@ export default function Company() {
                         <div className="space-y-4">
                             <h3 className="font-semibold text-base">Company Brand/Logo</h3>
                             <div className="flex items-center gap-4">
-                                <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600">
+                                <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-linear-to-br from-blue-500 to-purple-600">
                                     <span className="text-2xl font-bold text-white">NPS</span>
                                 </div>
                                 <div className="flex-1">
