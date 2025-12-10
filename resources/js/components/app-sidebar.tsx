@@ -59,9 +59,9 @@ const SIDEBAR_MODULES: ModuleMenus = {
     ],
 
   Settings: [
-    { title: "Company", href: "#", icon: () => <IconAssets name="Company" /> },
+    { title: "Company", href: companys.index().url, icon: () => <IconAssets name="Company" /> },
     { title: "Manage Tags", href: "#", icon: () => <IconAssets name="Manage Tags" /> },
-    { title: "Workflows", href: "#", icon: () => <IconAssets name="Workflow" /> },
+    { title: "Workflows", href: workflows.index().url, icon: () => <IconAssets name="Workflow" /> },
     { title: "Templates", href: "#", icon: () => <IconAssets name="Templates" /> },
     { title: "Email", href: "#", icon: () => <IconAssets name="mail-setting" /> },
     { title: "Subscription", href: "#", icon: () => <IconAssets name="Quotation" /> },
