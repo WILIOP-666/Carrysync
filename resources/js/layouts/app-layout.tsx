@@ -9,8 +9,8 @@ interface AppLayoutProps {
   children: ReactNode;
 }
 
-function LayoutContent({ children }: AppLayoutProps) {
-  const { state } = useSidebar(); // dapatkan state: "open" | "collapsed"
+function LayoutContent({ children}: AppLayoutProps) {
+  const { state } = useSidebar();
 
   return (
     <div className="flex flex-1 overflow-hidden">
