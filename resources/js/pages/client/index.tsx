@@ -347,13 +347,10 @@ export default function ClientIndexPage() {
         <AppLayout breadcrumbs={[]}>
             <Head title="Clients" />
 
-            <div className="flex flex-col h-full">
+            <div className="flex flex-col h-full  bg-gray-200 ">
                 {/* Header */}
-                <div className="flex items-center  justify-between p-6 border-b">
+                <div className="flex items-center justify-between p-6 rounded-lg my-2 mt-8 bg-white">
                     <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 bg-blue-100 rounded flex items-center justify-center">
-                            <div className="w-3 h-3 bg-blue-600 rounded-full" />
-                        </div>
                         <h1 className="text-lg font-semibold text-gray-900">Clients</h1>
                     </div>
                     
@@ -386,329 +383,332 @@ export default function ClientIndexPage() {
                 </div>
 
                 {/* Filters and Search */}
-                <div className="flex items-center gap-4 p-6 bg-gray-50">
-                    <div className="relative flex-1 max-w-sm">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                        <Input
-                            placeholder="Search Particular"
-                            className="pl-10 bg-white"
-                        />
+                <div className="bg-white rounded-lg p-3">
+                    <div className="flex items-center gap-4 p-6 bg-gray-50 border-b rounded-t-lg">
+                        <div className="relative flex-1 max-w-sm">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                            <Input
+                                placeholder="Search Particular"
+                                className="pl-10 bg-white"
+                            />
+                        </div>
+                        
+                        <Button variant="outline" className="gap-2">
+                            <Filter className="h-4 w-4" />
+                            Saved Filters
+                        </Button>
+                        
+                        <Button variant="outline" className="gap-2">
+                            <Plus className="h-4 w-4" />
+                            Add New Filters
+                            <ChevronDown className="h-4 w-4" />
+                        </Button>
                     </div>
-                    
-                    <Button variant="outline" className="gap-2">
-                        <Filter className="h-4 w-4" />
-                        Saved Filters
-                    </Button>
-                    
-                    <Button variant="outline" className="gap-2">
-                        <Plus className="h-4 w-4" />
-                        Add New Filters
-                        <ChevronDown className="h-4 w-4" />
-                    </Button>
-                </div>
 
-                {/* Prospects Button and Tabs */}
-                <div className="flex items-center justify-between px-6 py-4">
-                    <Button className="bg-blue-600 hover:bg-blue-700">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Prospects
-                    </Button>
-                    
-                    <div className="flex items-center gap-6">
-                        <span className="text-sm text-gray-600">Prospects(18)</span>
-                        <span className="text-sm font-medium text-green-600 border-b-2 border-green-600 pb-1">Clients(10)</span>
-                        <span className="text-sm text-gray-600">Archived(0)</span>
+                    {/* Prospects Button and Tabs */}
+                    <div className="flex items-center justify-between px-6 py-4">
+                        <Button className="bg-blue-600 hover:bg-blue-700">
+                            <Plus className="h-4 w-4 mr-2" />
+                            Prospects
+                        </Button>
+                        
+                        <div className="flex items-center gap-6">
+                            <span className="text-sm text-gray-600">Prospects(18)</span>
+                            <span className="text-sm font-medium text-green-600 border-b-2 border-green-600 pb-1">Clients(10)</span>
+                            <span className="text-sm text-gray-600">Archived(0)</span>
+                        </div>
                     </div>
-                </div>
 
-                {/* Main Table */}
-                <div className="flex-1 -mx-6 overflow-x-auto bg-white border-t" style={{scrollbarWidth: 'thin'}}>
-                    <div className="inline-block min-w-fit">
-                        <Table className="min-w-[3000px] w-[3000px] table-fixed">
-                        <TableHeader>
-                            <TableRow className="bg-gray-50 ">
-                                <TableHead className="w-12 px-4">
-                                    <div className="flex items-center justify-center">
-                                        <Checkbox />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[280px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Name <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[250px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Email <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[200px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Added from <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[180px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Tags <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[150px] px-6">
-                                    <div className="flex items-center gap-2">
-                                        Internal ID <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[150px] px-6">
-                                    <div className="flex items-center gap-2">
-                                        Client ID <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-40 px-4">
-                                    <div className="flex items-center gap-2">
-                                        Phone no <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[150px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Client Portal <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[200px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Assignee <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[150px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Followers <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[130px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Status <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[130px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Application <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[150px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Last Updated <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-[150px] px-4">
-                                    <div className="flex items-center gap-2">
-                                        Added from <ArrowUpDown className="h-4 w-4" />
-                                    </div>
-                                </TableHead>
-                                <TableHead className="w-20 px-4"></TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {clients.map((client) => (
-                                <React.Fragment key={client.id}>
-                                    <TableRow className="border-b hover:bg-gray-50 cursor-pointer" onClick={() => toggleClientExpansion(client.id)}>
-                                        <TableCell className="w-12 px-6">
-                                            <div className="flex items-center justify-center">
-                                                <Checkbox onClick={(e) => e.stopPropagation()} />
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="w-[400px] px-6 py-4">
-                                            <div className="flex items-center gap-3">
-                                                {client.applications && client.applications.length > 0 && (
-                                                    <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${
-                                                        expandedClients.has(client.id) ? 'rotate-180' : ''
-                                                    }`} />
-                                                )}
-                                                <Avatar className="h-8 w-8">
-                                                    <AvatarImage src={client.avatar} />
-                                                    <AvatarFallback className="bg-orange-100 text-orange-600">
-                                                        {client.name.split(' ').map(n => n[0]).join('')}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <span className="font-medium">{client.name}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="w-[350px] px-6 py-4">
-                                            <div className="flex items-center gap-2">
-                                                <Mail className="h-4 w-4 text-gray-400" />
-                                                <span className="text-blue-600">{client.email}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.addedFrom}</span>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <div className="flex items-center gap-1">
-                                                {client.tags?.map((tag, index) => (
-                                                    <Badge key={index} variant="secondary" className="bg-gray-100 text-gray-700 text-xs">
-                                                        {tag} ×
-                                                    </Badge>
-                                                ))}
-                                                <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-                                                    +2 <ChevronDown className="h-3 w-3 ml-1" />
-                                                </Button>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.internalId}</span>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.clientId}</span>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.phoneNo}</span>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <Badge variant={client.clientPortal === 'Deactivated' ? 'secondary' : 'default'} 
-                                                   className={client.clientPortal === 'Deactivated' ? 'bg-gray-100 text-gray-700' : 'bg-green-100 text-green-700'}>
-                                                {client.clientPortal}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <div className="flex items-center gap-2">
-                                                <Avatar className="h-8 w-8">
-                                                    <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
-                                                        {client.assignee.name.split(' ').map(n => n[0]).join('')}
-                                                    </AvatarFallback>
-                                                </Avatar>
-                                                <div className="flex flex-col">
-                                                    <span className="font-medium text-sm">{client.assignee.name}</span>
-                                                    <span className="text-xs text-gray-500">{client.assignee.company}</span>
+                    {/* Main Table */}
+                    <div className="flex-1 -mx-6 overflow-x-auto bg-white rounded-b-lg px-9" style={{scrollbarWidth: 'thin'}}>
+                        <div className="inline-block min-w-fit">
+                            <Table className="min-w-[3000px] w-[3000px] table-fixed">
+                            <TableHeader>
+                                <TableRow className="bg-gray-50 ">
+                                    <TableHead className="w-12 px-4">
+                                        <div className="flex items-center justify-center">
+                                            <Checkbox />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[280px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Name <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[250px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Email <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[200px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Added from <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[180px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Tags <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[150px] px-6">
+                                        <div className="flex items-center gap-2">
+                                            Internal ID <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[150px] px-6">
+                                        <div className="flex items-center gap-2">
+                                            Client ID <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-40 px-4">
+                                        <div className="flex items-center gap-2">
+                                            Phone no <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[150px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Client Portal <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[200px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Assignee <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[150px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Followers <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[130px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Status <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[130px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Application <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[150px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Last Updated <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-[150px] px-4">
+                                        <div className="flex items-center gap-2">
+                                            Added from <ArrowUpDown className="h-4 w-4" />
+                                        </div>
+                                    </TableHead>
+                                    <TableHead className="w-20 px-4"></TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {clients.map((client) => (
+                                    <React.Fragment key={client.id}>
+                                        <TableRow className="border-b hover:bg-gray-50 cursor-pointer" onClick={() => toggleClientExpansion(client.id)}>
+                                            <TableCell className="w-12 px-6">
+                                                <div className="flex items-center justify-center">
+                                                    <Checkbox onClick={(e) => e.stopPropagation()} />
                                                 </div>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <div className="flex items-center gap-1">
-                                                <div className="flex -space-x-1">
-                                                    {[...Array(Math.min(4, client.followers.count))].map((_, i) => (
-                                                        <Avatar key={i} className="h-6 w-6 border-2 border-white">
-                                                            <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
-                                                                {String.fromCharCode(65 + i)}
-                                                            </AvatarFallback>
-                                                        </Avatar>
+                                            </TableCell>
+                                            <TableCell className="w-[400px] px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    {client.applications && client.applications.length > 0 && (
+                                                        <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${
+                                                            expandedClients.has(client.id) ? 'rotate-180' : ''
+                                                        }`} />
+                                                    )}
+                                                    <Avatar className="h-8 w-8">
+                                                        <AvatarImage src={client.avatar} />
+                                                        <AvatarFallback className="bg-orange-100 text-orange-600">
+                                                            {client.name.split(' ').map(n => n[0]).join('')}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="font-medium">{client.name}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="w-[350px] px-6 py-4">
+                                                <div className="flex items-center gap-2">
+                                                    <Mail className="h-4 w-4 text-gray-400" />
+                                                    <span className="text-blue-600">{client.email}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.addedFrom}</span>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <div className="flex items-center gap-1">
+                                                    {client.tags?.map((tag, index) => (
+                                                        <Badge key={index} variant="secondary" className="bg-gray-100 text-gray-700 text-xs">
+                                                            {tag} ×
+                                                        </Badge>
                                                     ))}
+                                                    <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                                                        +2 <ChevronDown className="h-3 w-3 ml-1" />
+                                                    </Button>
                                                 </div>
-                                                {client.followers.count > 4 && (
-                                                    <span className="text-xs text-gray-500">+{client.followers.count - 4}</span>
-                                                )}
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <div className="flex items-center gap-1">
-                                                {client.status.colors.map((color, index) => (
-                                                    <div key={index} className={`w-3 h-3 rounded-full ${
-                                                        color === 'green' ? 'bg-green-500' :
-                                                        color === 'orange' ? 'bg-orange-500' :
-                                                        color === 'red' ? 'bg-red-500' :
-                                                        color === 'yellow' ? 'bg-yellow-500' : 'bg-gray-500'
-                                                    }`} />
-                                                ))}
-                                                <span className="text-sm text-gray-900 ml-1">{client.status.count}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.application}</span>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.lastUpdated}</span>
-                                        </TableCell>
-                                        <TableCell className="px-6 py-4">
-                                            <span className="text-gray-900">{client.addedFrom}</span>
-                                        </TableCell>
-                                        <TableCell className="w-20 px-6 py-4">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                <MoreHorizontal className="h-4 w-4" />
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                    
-                                    {/* Expanded Application Row */}
-                                    {expandedClients.has(client.id) && client.applications && (
-                                        <TableRow className="bg-gray-50">
-                                            <TableCell colSpan={16}>
-                                                <div className="px-6 py-4">
-                                                    <div className="bg-white rounded-lg border">
-                                                        {/* Application Header */}
-                                                        <div className="grid grid-cols-8 gap-6 px-6 py-3 bg-gray-50 text-xs font-medium text-gray-600 border-b">
-                                                            <div>Application Name</div>
-                                                            <div>Workflow</div>
-                                                            <div>Current State</div>
-                                                            <div>Sales Forecast</div>
-                                                            <div>Status</div>
-                                                            <div>Date</div>
-                                                            <div>Last Updated</div>
-                                                            <div></div>
-                                                        </div>
-                                                        
-                                                        {/* Application Rows */}
-                                                        {client.applications.map((app) => (
-                                                            <div key={app.id} className="grid grid-cols-8 gap-6 px-6 py-4  text-sm border-b last:border-b-0">
-                                                                <div className="text-gray-900 break-all whitespace-normal leading-relaxed min-w-0">{app.name}</div>
-                                                                <div className="text-gray-900">{app.workflow}</div>
-                                                                <div className="text-gray-900">{app.currentState}</div>
-                                                                <div className="text-gray-900">{app.salesForecast}</div>
-                                                                <div>
-                                                                    <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
-                                                                        {app.status} <ChevronDown className="h-3 w-3 ml-1" />
-                                                                    </Badge>
-                                                                </div>
-                                                                <div className="text-gray-900">{app.date}</div>
-                                                                <div className="text-gray-900">{app.lastUpdated}</div>
-                                                                <div>
-                                                                    <Button variant="ghost" size="icon" className="h-6 w-6">
-                                                                        <MoreHorizontal className="h-3 w-3" />
-                                                                    </Button>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                        
-                                                        {/* Add Application */}
-                                                        <div className="px-6 py-4 text-sm text-gray-500">
-                                                            Add application name
-                                                        </div>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.internalId}</span>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.clientId}</span>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.phoneNo}</span>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <Badge variant={client.clientPortal === 'Deactivated' ? 'secondary' : 'default'} 
+                                                    className={client.clientPortal === 'Deactivated' ? 'bg-gray-100 text-gray-700' : 'bg-green-100 text-green-700'}>
+                                                    {client.clientPortal}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <div className="flex items-center gap-2">
+                                                    <Avatar className="h-8 w-8">
+                                                        <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
+                                                            {client.assignee.name.split(' ').map(n => n[0]).join('')}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <div className="flex flex-col">
+                                                        <span className="font-medium text-sm">{client.assignee.name}</span>
+                                                        <span className="text-xs text-gray-500">{client.assignee.company}</span>
                                                     </div>
                                                 </div>
                                             </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <div className="flex items-center gap-1">
+                                                    <div className="flex -space-x-1">
+                                                        {[...Array(Math.min(4, client.followers.count))].map((_, i) => (
+                                                            <Avatar key={i} className="h-6 w-6 border-2 border-white">
+                                                                <AvatarFallback className="bg-blue-100 text-blue-600 text-xs">
+                                                                    {String.fromCharCode(65 + i)}
+                                                                </AvatarFallback>
+                                                            </Avatar>
+                                                        ))}
+                                                    </div>
+                                                    {client.followers.count > 4 && (
+                                                        <span className="text-xs text-gray-500">+{client.followers.count - 4}</span>
+                                                    )}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <div className="flex items-center gap-1">
+                                                    {client.status.colors.map((color, index) => (
+                                                        <div key={index} className={`w-3 h-3 rounded-full ${
+                                                            color === 'green' ? 'bg-green-500' :
+                                                            color === 'orange' ? 'bg-orange-500' :
+                                                            color === 'red' ? 'bg-red-500' :
+                                                            color === 'yellow' ? 'bg-yellow-500' : 'bg-gray-500'
+                                                        }`} />
+                                                    ))}
+                                                    <span className="text-sm text-gray-900 ml-1">{client.status.count}</span>
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.application}</span>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.lastUpdated}</span>
+                                            </TableCell>
+                                            <TableCell className="px-6 py-4">
+                                                <span className="text-gray-900">{client.addedFrom}</span>
+                                            </TableCell>
+                                            <TableCell className="w-20 px-6 py-4">
+                                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </TableCell>
                                         </TableRow>
-                                    )}
-                                </React.Fragment>
-                            ))}
-                            
-                            {/* Add Details Row */}
-                            <TableRow>
-                                <TableCell colSpan={16}>
-                                    <span className="text-sm text-gray-500">Add Details</span>
-                                </TableCell>
-                            </TableRow>
-                        </TableBody>
-                    </Table>
+                                        
+                                        {/* Expanded Application Row */}
+                                        {expandedClients.has(client.id) && client.applications && (
+                                            <TableRow className="bg-gray-50">
+                                                <TableCell colSpan={16}>
+                                                    <div className="px-6 py-4">
+                                                        <div className="bg-white rounded-lg border">
+                                                            {/* Application Header */}
+                                                            <div className="grid grid-cols-8 gap-6 px-6 py-3 bg-gray-50 text-xs font-medium text-gray-600 border-b">
+                                                                <div>Application Name</div>
+                                                                <div>Workflow</div>
+                                                                <div>Current State</div>
+                                                                <div>Sales Forecast</div>
+                                                                <div>Status</div>
+                                                                <div>Date</div>
+                                                                <div>Last Updated</div>
+                                                                <div></div>
+                                                            </div>
+                                                            
+                                                            {/* Application Rows */}
+                                                            {client.applications.map((app) => (
+                                                                <div key={app.id} className="grid grid-cols-8 gap-6 px-6 py-4  text-sm border-b last:border-b-0">
+                                                                    <div className="text-gray-900 break-all whitespace-normal leading-relaxed min-w-0">{app.name}</div>
+                                                                    <div className="text-gray-900">{app.workflow}</div>
+                                                                    <div className="text-gray-900">{app.currentState}</div>
+                                                                    <div className="text-gray-900">{app.salesForecast}</div>
+                                                                    <div>
+                                                                        <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
+                                                                            {app.status} <ChevronDown className="h-3 w-3 ml-1" />
+                                                                        </Badge>
+                                                                    </div>
+                                                                    <div className="text-gray-900">{app.date}</div>
+                                                                    <div className="text-gray-900">{app.lastUpdated}</div>
+                                                                    <div>
+                                                                        <Button variant="ghost" size="icon" className="h-6 w-6">
+                                                                            <MoreHorizontal className="h-3 w-3" />
+                                                                        </Button>
+                                                                    </div>
+                                                                </div>
+                                                            ))}
+                                                            
+                                                            {/* Add Application */}
+                                                            <div className="px-6 py-4 text-sm text-gray-500">
+                                                                Add application name
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        )}
+                                    </React.Fragment>
+                                ))}
+                                
+                                {/* Add Details Row */}
+                                <TableRow>
+                                    <TableCell colSpan={16}>
+                                        <span className="text-sm text-gray-500">Add Details</span>
+                                    </TableCell>
+                                </TableRow>
+                            </TableBody>
+                        </Table>
+                        </div>
+                    </div>
+                    
+                    {/* Pagination */}
+                    <div className="flex items-center justify-between px-6 py-4 border-t">
+                        <Button variant="ghost" className="gap-2">
+                            <ChevronLeft className="h-4 w-4" />
+                            Previous
+                        </Button>
+                        
+                        <div className="flex items-center gap-2">
+                            <Button variant="default" size="sm">1</Button>
+                            <Button variant="ghost" size="sm">2</Button>
+                            <Button variant="ghost" size="sm">3</Button>
+                            <span className="text-gray-500">...</span>
+                            <Button variant="ghost" size="sm">8</Button>
+                            <Button variant="ghost" size="sm">9</Button>
+                            <Button variant="ghost" size="sm">10</Button>
+                        </div>
+                        
+                        <Button variant="ghost" className="gap-2">
+                            Next
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
                     </div>
                 </div>
 
-                {/* Pagination */}
-                <div className="flex items-center justify-between px-6 py-4 border-t">
-                    <Button variant="ghost" className="gap-2">
-                        <ChevronLeft className="h-4 w-4" />
-                        Previous
-                    </Button>
-                    
-                    <div className="flex items-center gap-2">
-                        <Button variant="default" size="sm">1</Button>
-                        <Button variant="ghost" size="sm">2</Button>
-                        <Button variant="ghost" size="sm">3</Button>
-                        <span className="text-gray-500">...</span>
-                        <Button variant="ghost" size="sm">8</Button>
-                        <Button variant="ghost" size="sm">9</Button>
-                        <Button variant="ghost" size="sm">10</Button>
-                    </div>
-                    
-                    <Button variant="ghost" className="gap-2">
-                        Next
-                        <ChevronRight className="h-4 w-4" />
-                    </Button>
-                </div>
             </div>
         </AppLayout>
     );

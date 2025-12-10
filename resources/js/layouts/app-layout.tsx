@@ -14,11 +14,11 @@ export default function AppLayout({ children, breadcrumbs  }: AppLayoutProps) {
 
     return (
         <SidebarProvider defaultOpen={true}>
-            <div className="flex min-h-screen w-full flex-col">
+            <div className="flex min-h-screen w-full flex-col bg-gray-200">
                 <div className="fixed top-0 left-0 w-full z-20 bg-white border-b shadow-sm h-[64px]">
                     <Navbar />
                 </div>
-                <div className="h-16" />
+                
                 <div className="flex flex-1 h-[calc(100vh-64px)]">
                     <div className="fixed top-16 h-[calc(100vh-64px)]">
                         <AppSidebar />
