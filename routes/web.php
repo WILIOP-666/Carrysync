@@ -60,12 +60,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', 'index')->name('index');
     });
 
-    Route::prefix('client')->controller(ClientController::class)->name('client.')->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-    });
-
 });
 
 require __DIR__.'/settings.php';

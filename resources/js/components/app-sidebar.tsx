@@ -23,7 +23,7 @@ import partners from "@/routes/partners";
 import products from "@/routes/products";
 import workflows from "@/routes/workflows";
 import companys from "@/routes/companys";
-import clients from "@/routes/client";
+import clients from "@/routes/clients";
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 

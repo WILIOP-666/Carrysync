@@ -13,7 +13,7 @@ class ClientController extends Controller
      */
     public function index()
     {
-        return inertia::render('client/index', []);
+        return inertia::render('clients/index', []);
     }
 
     /**
@@ -21,7 +21,7 @@ class ClientController extends Controller
      */
     public function create()
     {
-        return inertia::render('client/create');
+        return inertia::render('clients/create');
         }
 
     /**
