@@ -1,6 +1,7 @@
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
+import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { AppTopbar } from '@/components/app-topbar';
 import { type BreadcrumbItem } from '@/types';
 import { type PropsWithChildren } from 'react';
@@ -11,13 +12,13 @@ export default function AppSidebarLayout({
 }: PropsWithChildren<{ breadcrumbs?: BreadcrumbItem[] }>) {
     return (
         <AppShell variant="sidebar">
-            <div className="flex flex-1 overflow-hidden">
+            <div className="flex flex-1 overflow-x-hidden">
                 <AppSidebar />
                 <AppContent
                     variant="sidebar"
                     className="flex-1 overflow-x-hidden"
                 >
-                    <AppSidebarHeader breadcrumbs={breadcrumbs} />
+                    {/* <AppSidebarHeader breadcrumbs={breadcrumbs} /> */}
                     {children}
                 </AppContent>
             </div>

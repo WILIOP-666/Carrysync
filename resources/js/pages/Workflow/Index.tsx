@@ -19,7 +19,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 interface Workflow {
     workflow_id: number;
     workflow_name: string;
-    is_active: boolean; // Changed from isActive to match backend
+    is_active: boolean;
 }
 
 interface IndexProps {

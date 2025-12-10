@@ -16,7 +16,6 @@ return new class extends Migration
             $table->string('url')->nullable();
             $table->unsignedBigInteger('master_category_id');
             $table->unsignedBigInteger('partner_type_id');
-            $table->string('partner_type');
             $table->string('partner_name');
             $table->string('currency')->nullable();
             $table->string('bussiness_registration_number')->nullable();

@@ -29,6 +29,7 @@ import partners from "@/routes/partners";
 import products from "@/routes/products";
 import workflows from "@/routes/workflows";
 import companys from "@/routes/companys";
+import clients from "@/routes/clients";
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 
@@ -37,7 +38,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         { title: "Dashboard", href: dashboard(), icon: () => <IconAssets name="dashboard-square-add" /> },
         { title: "Office Check-In", href: "#", icon: () => <IconAssets name="Office Check in" /> },
         { title: "Enquiries", href: "#", icon: () => <IconAssets name="Enquiries" /> },
-        { title: "Clients", href: "#", icon: () => <IconAssets name="Clients" /> },
+        { title: "Clients", href: clients.index().url, icon: () => <IconAssets name="Clients" /> },
         { title: "Services", href: "#", icon: () => <IconAssets name="Services" /> },
         { title: "Partners", href: partners.index().url, icon: () => <IconAssets name="Partners" /> },
         { title: "Products", href: products.index().url, icon: () => <IconAssets name="Products" /> },

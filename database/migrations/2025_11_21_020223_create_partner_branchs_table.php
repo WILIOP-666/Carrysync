@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('partner_branchs', function (Blueprint $table) {
+        Schema::create('partner_branches', function (Blueprint $table) {
             $table->id('partner_branch_id');
-            $table->string('name');
+            $table->string('branch_name');
             $table->string('email')->nullable();
             $table->string('country')->nullable();
             $table->string('city')->nullable();

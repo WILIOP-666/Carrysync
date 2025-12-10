@@ -23,4 +23,14 @@ class Workflow extends Model
     {
         return $this->belongsToMany(OfficeBranch::class, 'workflow_offices', 'workflow_id', 'office_branch_id');
     }
+
+     public function partners()
+    {
+        return $this->belongsToMany(
+            Partner::class,
+            'partner_workflows',
+            'workflow_id',
+            'partner_id'
+        );
+    }
 }
