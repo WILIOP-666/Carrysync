@@ -3,7 +3,7 @@ import { SidebarProvider, SidebarInset, useSidebar } from "@/components/ui/sideb
 import { AppSidebar } from "@/components/app-sidebar";
 import { BreadcrumbItem } from "@/types/index";
 import Navbar from "@/components/navbar";
-import {Breadcrumbs} from "@/components/breadcrumbs";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 interface AppLayoutProps {
   children: ReactNode;

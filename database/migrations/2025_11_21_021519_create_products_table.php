@@ -21,11 +21,12 @@ return new class extends Migration
             $table->string('intake_month')->nullable();
             $table->text('description')->nullable();
             $table->text('notes')->nullable();
-            $table->string('product_type')->nullable();
+            $table->unsignedBigInteger('product_type_id');
             $table->tinyInteger('enrolled')->nullable();
             $table->tinyInteger('in_progress')->nullable();
             $table->timestamps();
             $table->foreign('partner_id')->references('partner_id')->on('partners');
+            $table->foreign('product_type_id')->references('product_type_id')->on('product_type');
         });
     }
 

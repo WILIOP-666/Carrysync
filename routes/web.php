@@ -25,12 +25,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/{partner}/detail', 'show')->name('show');
+        Route::get('/{partner}/edit', 'edit')->name('edit');
+        Route::put('/{partner}', 'update')->name('update');
+        Route::delete('/{partner}', 'destroy')->name('destroy');
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
+        Route::get('/{product}/edit', 'edit')->name('edit');
+        Route::put('/{product}', 'update')->name('update');
+        Route::delete('/{product}', 'destroy')->name('destroy');
+    });
+
+    Route::prefix('clients')->controller(ClientController::class)->name('clients.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/detail', 'show')->name('show');
     });
 
     Route::prefix('workflows')->controller(WorkflowController::class)->name('workflows.')->group(function(){

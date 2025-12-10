@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Client;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -36,7 +37,7 @@ class ClientController extends Controller
      */
     public function show(string $id)
     {
-        //
+        return inertia::render('clients/detail', []);
     }
 
     /**

@@ -9,6 +9,8 @@ class Product extends Model
 {
     use HasFactory;
 
+    protected $table = 'products';
+    protected $primaryKey = 'product_id';
     protected $fillable = [
         'name', 
         'sync', 
@@ -18,8 +20,20 @@ class Product extends Model
         'intake_month', 
         'description', 
         'notes', 
-        'product_type', 
+        'product_type_id', 
         'enrolled', 
         'in_progress'
     ];
+
+    public function partner(){
+        return $this->belongsTo(Partner::class,'partner_id');
+    }
+
+    public function productType(){
+        return $this->belongsTo(productType::class,'product_type_id');
+    }
+
+    public function branches(){
+        return $this->belongsToMany(PartnerBranch::class,'product_partner_branches','product_id','partner_branch_id');
+    }
 }

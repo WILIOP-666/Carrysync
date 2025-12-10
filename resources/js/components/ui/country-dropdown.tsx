@@ -36,12 +36,11 @@ export default function CountrySelect({ value, onChange }: CountrySelectProps) {
     };
   });
 
-  const selectedCountry = countryList.find((c) => c.code === value);
+  // Find by name instead of code
+  const selectedCountry = countryList.find((c) => c.name === value);
 
   return (
     <div className="w-full">
-      <label className="block mb-1 font-medium">Country</label>
-
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
@@ -71,9 +70,9 @@ export default function CountrySelect({ value, onChange }: CountrySelectProps) {
                 {countryList.map((country) => (
                   <CommandItem
                     key={country.code}
-                    value={country.code}
+                    value={country.name} // Changed to name for search
                     onSelect={() => {
-                      onChange(country.code);
+                      onChange(country.name); // Pass name instead of code
                       setOpen(false);
                     }}
                   >

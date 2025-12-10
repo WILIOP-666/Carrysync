@@ -23,41 +23,40 @@ import partners from "@/routes/partners";
 import products from "@/routes/products";
 import workflows from "@/routes/workflows";
 import companys from "@/routes/companys";
+import clients from "@/routes/client";
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 
 const SIDEBAR_MODULES: ModuleMenus = {
-  CRM: [
-    { title: "Dashboard", href: dashboard(), icon: () => <IconAssets name="dashboard-square-add" /> },
-    { title: "Office Check-in", href: "#", icon: () => <IconAssets name="Office Check in" /> },
-    { title: "Enquiries", href: "#", icon: () => <IconAssets name="Enquiries" /> },
-    { title: "Clients", href: "#", icon: () => <IconAssets name="Clients" /> },
-    { title: "Services", href: "#", icon: () => <IconAssets name="Services" /> },
-    { title: "Partners", href: partners.index().url, icon: () => <IconAssets name="Partners" /> },
-    { title: "Products", href: products.index().url, icon: () => <IconAssets name="Products" /> },
-    { title: "Applications", href: "#", icon: () => <IconAssets name="applications" /> },
-    { title: "Tasks", href: "#", icon: () => <IconAssets name="Tasks" /> },
-    {
-      title: "Accounts",
-      icon: () => <IconAssets name="Accounts" />,
-      items: [
-        { title: "Invoice", href: "#" },
-        { title: "Payments", href: "#" },
-      ],
-    },
-    {
-      title: "Team",
-      icon: () => <IconAssets name="Team" />,
-      items: [
-        { title: "Users", href: "#" },
-        { title: "Permissions", href: "#" },
-      ],
-    },
+    CRM: [
+        { title: "Dashboard", href: dashboard(), icon: () => <IconAssets name="dashboard-square-add" /> },
+        { title: "Office Check-In", href: "#", icon: () => <IconAssets name="Office Check in" /> },
+        { title: "Enquiries", href: "#", icon: () => <IconAssets name="Enquiries" /> },
+        { title: "Clients", href: clients.index().url, icon: () => <IconAssets name="Clients" /> },
+        { title: "Services", href: "#", icon: () => <IconAssets name="Services" /> },
+        { title: "Partners", href: partners.index().url, icon: () => <IconAssets name="Partners" /> },
+        { title: "Products", href: products.index().url, icon: () => <IconAssets name="Products" /> },
+        { title: "Applications", href: "#", icon: () => <IconAssets name="applications" /> },
+        { title: "Tasks", href: "#", icon: () => <IconAssets name="Tasks" /> },
 
-    { title: "Roadmap", href: "#", icon: () => <IconAssets name="Roadmap" /> },
-    { title: "Change Log", href: "#", icon: () => <IconAssets name="Log" /> },
-    { title: "Nipuna Support", href: "#", icon: () => <IconAssets name="Reports" /> },
-  ],
+        {
+            title: "Accounts",
+            icon: () => <IconAssets name="Accounts" />,
+            items: [
+                { title: "Invoice", href: "#" },
+                { title: "Payments", href: "#" },
+            ],
+        },
+
+        {
+            title: "Team",
+            icon: () => <IconAssets name="Team" />,
+            items: [
+                { title: "Users", href: "#" },
+                { title: "Permissions", href: "#" },
+            ],
+        },
+    ],
 
   Settings: [
     { title: "Company", href: "#", icon: () => <IconAssets name="Company" /> },
