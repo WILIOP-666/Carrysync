@@ -32,7 +32,7 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                {/* Row kedua (full height placeholder) */}
+                {/* Row kedua */}
                 <div className="relative min-h-[60vh] overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700">
                     <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
                 </div>

@@ -1,34 +1,52 @@
 import { ReactNode } from "react";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { BreadcrumbItem } from "@/types/index";
 import Navbar from "@/components/navbar";
 import {Breadcrumbs} from "@/components/breadcrumbs";
 
 interface AppLayoutProps {
-    children: ReactNode;
-    breadcrumbs: BreadcrumbItem[];
+  children: ReactNode;
 }
 
-export default function AppLayout({ children, breadcrumbs  }: AppLayoutProps) {
+function LayoutContent({ children }: AppLayoutProps) {
+  const { state } = useSidebar(); // dapatkan state: "open" | "collapsed"
 
-    return (
-        <SidebarProvider defaultOpen={true}>
-            <div className="flex min-h-screen w-full flex-col">
-                <div className="fixed top-0 left-0 w-full z-20 bg-white border-b shadow-sm h-[64px]">
-                    <Navbar />
-                </div>
-                <div className="h-[64px]" />
-                <div className="flex flex-1 overflow-hidden">
-                    <div className="fixed top-[72px] h-[calc(100vh-72px)]">
-                        <AppSidebar />
-                    </div>
-                    <SidebarInset className="flex-1 p-6 ml-[260px]">
-                        <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
-                        {children}
-                    </SidebarInset>
-                </div>
-            </div>
-        </SidebarProvider>
-    );
+  return (
+    <div className="flex flex-1 overflow-hidden">
+      {/* === SIDEBAR === */}
+      <div className="fixed top-[72px] h-[calc(100vh-72px)]">
+        <AppSidebar />
+      </div>
+
+      {/* === MAIN CONTENT === */}
+      <SidebarInset
+        className={`
+          flex-1 p-6 transition-all duration-300
+          ${state === "expanded" ? "ml-[260px]" : "ml-[80px]"}
+        `}
+      >
+        {children}
+      </SidebarInset>
+    </div>
+  );
+}
+
+export default function AppLayout({ children }: AppLayoutProps) {
+  return (
+    <SidebarProvider defaultOpen={true}>
+      <div className="flex min-h-screen w-full flex-col">
+        {/* === FIXED NAVBAR === */}
+        <div className="fixed top-0 left-0 w-full z-20 bg-white border-b shadow-sm h-[64px]">
+          <Navbar />
+        </div>
+
+        {/* Spacer supaya konten gak ketutup navbar */}
+        <div className="h-[64px]" />
+
+        {/* === LAYOUT CONTENT === */}
+        <LayoutContent>{children}</LayoutContent>
+      </div>
+    </SidebarProvider>
+  );
 }
