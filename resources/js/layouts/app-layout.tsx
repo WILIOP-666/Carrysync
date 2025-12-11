@@ -7,9 +7,10 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 
 interface AppLayoutProps {
   children: ReactNode;
+  breadcrumbs: BreadcrumbItem[];
 }
 
-function LayoutContent({ children}: AppLayoutProps) {
+function LayoutContent({ children, breadcrumbs}: AppLayoutProps) {
   const { state } = useSidebar();
 
   return (
@@ -32,7 +33,7 @@ function LayoutContent({ children}: AppLayoutProps) {
   );
 }
 
-export default function AppLayout({ children  }: AppLayoutProps) {
+export default function AppLayout({ children, breadcrumbs= [] }: AppLayoutProps) {
 
     return (
         <SidebarProvider defaultOpen={true}>
