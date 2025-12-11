@@ -331,16 +331,11 @@ const clients: Client[] = [
 ];
 
 export default function ClientIndexPage() {
-    const [expandedClients, setExpandedClients] = React.useState<Set<string>>(new Set(['6'])); // Initialize with client 6 expanded
+    const [expandedClientId, setExpandedClientId] = React.useState<string | null>('6'); // Initialize with client 6 expanded
 
     const toggleClientExpansion = (clientId: string) => {
-        const newExpanded = new Set(expandedClients);
-        if (newExpanded.has(clientId)) {
-            newExpanded.delete(clientId);
-        } else {
-            newExpanded.add(clientId);
-        }
-        setExpandedClients(newExpanded);
+        // If clicking the already expanded client, close it. Otherwise, open the new one
+        setExpandedClientId(expandedClientId === clientId ? null : clientId);
     };
 
     return (
@@ -351,6 +346,11 @@ export default function ClientIndexPage() {
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 rounded-lg my-2 mt-8 bg-white">
                     <div className="flex items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M13.5 4.50004C13.5 6.52508 11.8584 8.16671 9.83333 8.16671C7.80829 8.16671 6.16667 6.52508 6.16667 4.50004C6.16667 2.475 7.80829 0.833374 9.83333 0.833374C11.8584 0.833374 13.5 2.475 13.5 4.50004Z" fill="#6363AE"/>
+                            <path d="M13.205 11.3776C12.7714 11.3828 12.3672 11.3987 12.0149 11.446C11.4256 11.5253 10.7806 11.7146 10.2476 12.2476C9.71461 12.7806 9.52524 13.4256 9.44601 14.0149C9.37481 14.5445 9.3749 15.1916 9.37501 15.8796V16.0372C9.3749 16.7252 9.37481 17.3722 9.44601 17.9018C9.5016 18.3153 9.61144 18.7563 9.85617 19.1667L9.83333 19.1667C2.5 19.1667 2.5 17.3199 2.5 15.0417C2.5 12.7635 5.78325 10.9167 9.83333 10.9167C11.049 10.9167 12.1956 11.0831 13.205 11.3776Z" fill="#6363AE"/>
+                            <path fillRule="evenodd" clipRule="evenodd" d="M11.2199 18.6969C11.6897 19.1667 12.4459 19.1667 13.9583 19.1667C15.4708 19.1667 16.227 19.1667 16.6968 18.6969C17.1667 18.227 17.1667 17.4708 17.1667 15.9584C17.1667 14.446 17.1667 13.6897 16.6968 13.2199C16.227 12.75 15.4708 12.75 13.9583 12.75C12.4459 12.75 11.6897 12.75 11.2199 13.2199C10.75 13.6897 10.75 14.446 10.75 15.9584C10.75 17.4708 10.75 18.227 11.2199 18.6969ZM15.7624 14.5108C15.9712 14.7196 15.9712 15.0582 15.7624 15.267L13.6235 17.4059C13.4147 17.6147 13.0761 17.6147 12.8673 17.4059L12.1543 16.693C11.9455 16.4841 11.9455 16.1456 12.1543 15.9367C12.3631 15.7279 12.7017 15.7279 12.9105 15.9367L13.2454 16.2716L15.0062 14.5108C15.215 14.302 15.5535 14.302 15.7624 14.5108Z" fill="#6363AE"/>
+                        </svg>
                         <h1 className="text-lg font-semibold text-gray-900">Clients</h1>
                     </div>
                     
@@ -420,7 +420,7 @@ export default function ClientIndexPage() {
                     </div>
 
                     {/* Main Table */}
-                    <div className="flex-1 -mx-6 overflow-x-auto bg-white rounded-b-lg px-9" style={{scrollbarWidth: 'thin'}}>
+                    <div className="flex-1 mx-6 overflow-x-auto bg-white rounded-b-lg px-9" style={{scrollbarWidth: 'thin'}}>
                         <div className="inline-block min-w-fit">
                             <Table className="min-w-[3000px] w-[3000px] table-fixed">
                             <TableHeader>
@@ -516,7 +516,7 @@ export default function ClientIndexPage() {
                                                 <div className="flex items-center gap-3">
                                                     {client.applications && client.applications.length > 0 && (
                                                         <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${
-                                                            expandedClients.has(client.id) ? 'rotate-180' : ''
+                                                            expandedClientId === client.id ? 'rotate-180' : ''
                                                         }`} />
                                                     )}
                                                     <Avatar className="h-8 w-8">
@@ -623,7 +623,7 @@ export default function ClientIndexPage() {
                                         </TableRow>
                                         
                                         {/* Expanded Application Row */}
-                                        {expandedClients.has(client.id) && client.applications && (
+                                        {expandedClientId === client.id && client.applications && (
                                             <TableRow className="bg-gray-50">
                                                 <TableCell colSpan={16}>
                                                     <div className="px-6 py-4">
