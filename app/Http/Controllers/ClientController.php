@@ -35,7 +35,7 @@ class ClientController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show()
     {
         return inertia::render('clients/detail', []);
     }

@@ -1,7 +1,7 @@
 import React from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -409,10 +409,8 @@ export default function ClientIndexPage() {
 
                 {/* Prospects Button and Tabs */}
                 <div className="flex items-center justify-between px-6 py-4">
-                    <Button className="bg-blue-600 hover:bg-blue-700">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Prospects
-                    </Button>
+                    <Link href="clients/create"><Button>Add</Button></Link>
+                    <Link href="clients/detail"><Button>show</Button></Link>
                     
                     <div className="flex items-center gap-6">
                         <span className="text-sm text-gray-600">Prospects(18)</span>

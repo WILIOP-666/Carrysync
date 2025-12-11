@@ -5,7 +5,7 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import Profile from '../../components/client/profile';
 import ActivityFeed from '../../components/client/activityFeeds';
-import { ApplicationsTable } from '../../components/client/application';
+import ApplicationsTable from '../../components/client/application';
 import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 
@@ -57,7 +57,7 @@ export default function detail() {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout>
             <Head title="Clients" />
             <div className="bg-app-bg min-h-screen">
                 <Header activeTab={activeTab} onTabChange={setActiveTab} />
