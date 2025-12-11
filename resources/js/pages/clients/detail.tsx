@@ -57,7 +57,7 @@ export default function detail() {
     };
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={[]}>
             <Head title="Clients" />
             <div className="bg-app-bg min-h-screen">
                 <Header activeTab={activeTab} onTabChange={setActiveTab} />

@@ -7,9 +7,10 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 
 interface AppLayoutProps {
   children: ReactNode;
+  breadcrumbs: BreadcrumbItem[];
 }
 
-function LayoutContent({ children}: AppLayoutProps) {
+function LayoutContent({ children, breadcrumbs}: AppLayoutProps) {
   const { state } = useSidebar();
 
   return (
@@ -26,13 +27,16 @@ function LayoutContent({ children}: AppLayoutProps) {
           ${state === "expanded" ? "ml-[260px]" : "ml-[80px]"}
         `}
       >
+        <div className="p-6">
+            <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
+        </div>
         {children}
       </SidebarInset>
     </div>
   );
 }
 
-export default function AppLayout({ children }: AppLayoutProps) {
+export default function AppLayout({ children, breadcrumbs= [] }: AppLayoutProps) {
   return (
     <SidebarProvider defaultOpen={true}>
       <div className="flex min-h-screen w-full flex-col">
@@ -45,7 +49,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <div className="h-[64px]" />
 
         {/* === LAYOUT CONTENT === */}
-        <LayoutContent>{children}</LayoutContent>
+        <LayoutContent breadcrumbs={breadcrumbs}>{children}</LayoutContent>
       </div>
     </SidebarProvider>
   );
