@@ -26,6 +26,10 @@ return new class extends Migration
             $table->tinyInteger('in_progress')->nullable();
             $table->timestamps();
             $table->foreign('partner_id')->references('partner_id')->on('partners');
+<<<<<<< Updated upstream
+=======
+            $table->foreign('product_type_id')->references('product_type_id')->on('product_types');
+>>>>>>> Stashed changes
         });
     }
 

@@ -23,6 +23,15 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChevronDown, Filter, Plus, Search, Mail, MoreHorizontal, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
 interface Client {
     id: string;
@@ -331,7 +340,8 @@ const clients: Client[] = [
 ];
 
 export default function ClientIndexPage() {
-    const [expandedClientId, setExpandedClientId] = React.useState<string | null>('6'); // Initialize with client 6 expanded
+    const [expandedClientId, setExpandedClientId] = React.useState<string | null>(null); // Initialize with all closed
+    const [isProspectModalOpen, setIsProspectModalOpen] = React.useState(false);
 
     const toggleClientExpansion = (clientId: string) => {
         // If clicking the already expanded client, close it. Otherwise, open the new one
@@ -407,10 +417,265 @@ export default function ClientIndexPage() {
 
                     {/* Prospects Button and Tabs */}
                     <div className="flex items-center justify-between px-6 py-4">
-                        <Button className="bg-blue-600 hover:bg-blue-700">
-                            <Plus className="h-4 w-4 mr-2" />
-                            Prospects
-                        </Button>
+                        <Dialog open={isProspectModalOpen} onOpenChange={setIsProspectModalOpen}>
+                            <DialogTrigger asChild>
+                                <Button className="bg-blue-600 hover:bg-blue-700">
+                                    <Plus className="h-4 w-4 mr-2" />
+                                    Prospects
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-7xl w-full max-h-[95vh] p-0 overflow-hidden r from-slate-50 via-blue-50/30 to-purple-50/20 backdrop-blur-xl border-0 shadow-2xl">
+                                <div className="h-full max-h-[95vh] overflow-y-auto px-8 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+                                <DialogHeader className="border-b border-gray-200/50 pb-6 mb-8 bg-white/60 backdrop-blur-sm -mx-8 mt-0 px-10 pt-8 rounded-t-2xl">
+                                    <div className="flex items-center gap-4">
+                                        <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-500/40">
+                                            <svg width="24" height="24" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-md">
+                                                <path d="M13.5 4.50004C13.5 6.52508 11.8584 8.16671 9.83333 8.16671C7.80829 8.16671 6.16667 6.52508 6.16667 4.50004C6.16667 2.475 7.80829 0.833374 9.83333 0.833374C11.8584 0.833374 13.5 2.475 13.5 4.50004Z" fill="white"/>
+                                                <path d="M13.205 11.3776C12.7714 11.3828 12.3672 11.3987 12.0149 11.446C11.4256 11.5253 10.7806 11.7146 10.2476 12.2476C9.71461 12.7806 9.52524 13.4256 9.44601 14.0149C9.37481 14.5445 9.3749 15.1916 9.37501 15.8796V16.0372C9.3749 16.7252 9.37481 17.3722 9.44601 17.9018C9.5016 18.3153 9.61144 18.7563 9.85617 19.1667L9.83333 19.1667C2.5 19.1667 2.5 17.3199 2.5 15.0417C2.5 12.7635 5.78325 10.9167 9.83333 10.9167C11.049 10.9167 12.1956 11.0831 13.205 11.3776Z" fill="white"/>
+                                                <path fillRule="evenodd" clipRule="evenodd" d="M11.2199 18.6969C11.6897 19.1667 12.4459 19.1667 13.9583 19.1667C15.4708 19.1667 16.227 19.1667 16.6968 18.6969C17.1667 18.227 17.1667 17.4708 17.1667 15.9584C17.1667 14.446 17.1667 13.6897 16.6968 13.2199C16.227 12.75 15.4708 12.75 13.9583 12.75C12.4459 12.75 11.6897 12.75 11.2199 13.2199C10.75 13.6897 10.75 14.446 10.75 15.9584C10.75 17.4708 10.75 18.227 11.2199 18.6969ZM15.7624 14.5108C15.9712 14.7196 15.9712 15.0582 15.7624 15.267L13.6235 17.4059C13.4147 17.6147 13.0761 17.6147 12.8673 17.4059L12.1543 16.693C11.9455 16.4841 11.9455 16.1456 12.1543 15.9367C12.3631 15.7279 12.7017 15.7279 12.9105 15.9367L13.2454 16.2716L15.0062 14.5108C15.215 14.302 15.5535 14.302 15.7624 14.5108Z" fill="white"/>
+                                            </svg>
+                                            <div className="absolute -top-1 -right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+                                                <Plus className="h-3.5 w-3.5 text-white" />
+                                            </div>
+                                        </div>
+                                        <div className="flex-1">
+                                            <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-purple-900 bg-clip-text text-transparent">
+                                                Add New Prospect
+                                            </DialogTitle>
+                                            <DialogDescription className="text-gray-600 mt-2 text-base font-medium">
+                                                Create a comprehensive prospect profile with all essential information
+                                            </DialogDescription>
+                                        </div>
+                                    </div>
+                                </DialogHeader>
+                                
+                                <div className="grid grid-cols-1 gap-6 py-6">
+                                    {/* Personal Information Section */}
+                                    <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-blue-100/50 hover:shadow-2xl hover:border-blue-200/70 transition-all duration-300">
+                                        <div className="flex items-center gap-3 mb-6 ">
+                                            <div className="w-1.5 h-8 bg-gradient-to-b from-purple-500 to-purple-700 rounded-full shadow-lg shadow-purple-500/50"></div>
+                                            <div className="flex items-center gap-2 ">
+                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                        <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="white"/>
+                                                        <path d="M12 14C6.48 14 2 16.48 2 19.5V22H22V19.5C22 16.48 17.52 14 12 14Z" fill="white"/>
+                                                    </svg>
+                                                </div>
+                                                
+                                                <h3 className="text-lg font-bold text-gray-900">Personal Information</h3>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="space-y-3">
+                                                <Label htmlFor="name" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                                    <span className="text-red-500">*</span> Full Name
+                                                </Label>
+                                                <Input id="name" placeholder="Enter full name" className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-xl" />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="email" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                                    <span className="text-red-500">*</span> Email Address
+                                                </Label>
+                                                <Input id="email" type="email" placeholder="email@example.com" className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-xl" />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="phone" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                                    <span className="text-red-500">*</span> Phone Number
+                                                </Label>
+                                                <Input id="phone" placeholder="+977 9746563063" className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-xl" />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="addedFrom" className="text-sm font-semibold text-gray-700">Added From</Label>
+                                                <Select>
+                                                    <SelectTrigger id="addedFrom" className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl">
+                                                        <SelectValue placeholder="Select source" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="system">System</SelectItem>
+                                                        <SelectItem value="manual">Manual</SelectItem>
+                                                        <SelectItem value="import">Import</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* IDs and Portal Section */}
+                                    <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-purple-100/50 hover:shadow-2xl hover:border-purple-200/70 transition-all duration-300">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="w-1.5 h-8 bg-gradient-to-b from-purple-500 to-purple-700 rounded-full shadow-lg shadow-purple-500/50"></div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center shadow-lg">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                        <path d="M20 7H4C2.9 7 2 7.9 2 9V15C2 16.1 2.9 17 4 17H20C21.1 17 22 16.1 22 15V9C22 7.9 21.1 7 20 7Z" fill="white"/>
+                                                        <path d="M7 10H5V14H7V10ZM19 10H9V14H19V10Z" fill="white" fillOpacity="0.7"/>
+                                                    </svg>
+                                                </div>
+                                                <h3 className="text-lg font-bold text-gray-900">Identification</h3>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="space-y-3">
+                                                <Label htmlFor="internalId" className="text-sm font-semibold text-gray-700">Internal ID</Label>
+                                                <Input id="internalId" placeholder="Auto-generated" disabled className="h-12 border-2 bg-gray-50 rounded-xl" />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="clientId" className="text-sm font-semibold text-gray-700">Client ID</Label>
+                                                <Input id="clientId" placeholder="Enter client ID" className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all rounded-xl" />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="clientPortal" className="text-sm font-semibold text-gray-700">Client Portal</Label>
+                                                <Select>
+                                                    <SelectTrigger id="clientPortal" className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-xl">
+                                                        <SelectValue placeholder="Select status" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="active">Active</SelectItem>
+                                                        <SelectItem value="deactivated">Deactivated</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="tags" className="text-sm font-semibold text-gray-700">Tags</Label>
+                                                <Input id="tags" placeholder="Add tags (comma separated)" className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all rounded-xl" />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Assignment Section */}
+                                    <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-green-100/50 hover:shadow-2xl hover:border-green-200/70 transition-all duration-300">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="w-1.5 h-8 bg-gradient-to-b from-green-500 to-green-700 rounded-full shadow-lg shadow-green-500/50"></div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-lg">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                        <path d="M16 11C17.66 11 18.99 9.66 18.99 8C18.99 6.34 17.66 5 16 5C14.34 5 13 6.34 13 8C13 9.66 14.34 11 16 11ZM8 11C9.66 11 10.99 9.66 10.99 8C10.99 6.34 9.66 5 8 5C6.34 5 5 6.34 5 8C5 9.66 6.34 11 8 11ZM8 13C5.67 13 1 14.17 1 16.5V19H15V16.5C15 14.17 10.33 13 8 13ZM16 13C15.71 13 15.38 13.02 15.03 13.05C16.19 13.89 17 15.02 17 16.5V19H23V16.5C23 14.17 18.33 13 16 13Z" fill="white"/>
+                                                    </svg>
+                                                </div>
+                                                <h3 className="text-lg font-bold text-gray-900">Assignment</h3>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="space-y-3">
+                                                <Label htmlFor="assignee" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                                    <span className="text-red-500">*</span> Assignee
+                                                </Label>
+                                                <Select>
+                                                    <SelectTrigger id="assignee" className="h-12 border-2 border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 rounded-xl">
+                                                        <SelectValue placeholder="Select assignee" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="terry">Terry Torff</SelectItem>
+                                                        <SelectItem value="pave">Pave Westover</SelectItem>
+                                                        <SelectItem value="jaydon">Jaydon Mango</SelectItem>
+                                                        <SelectItem value="maria">Maria Donin</SelectItem>
+                                                        <SelectItem value="cheyenne">Cheyenne Workman</SelectItem>
+                                                        <SelectItem value="makenna">Makenna Vetrovs</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="followers" className="text-sm font-semibold text-gray-700">Followers</Label>
+                                                <Select>
+                                                    <SelectTrigger id="followers" className="h-12 border-2 border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 rounded-xl">
+                                                        <SelectValue placeholder="Add followers" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="follower1">User 1</SelectItem>
+                                                        <SelectItem value="follower2">User 2</SelectItem>
+                                                        <SelectItem value="follower3">User 3</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Application Section */}
+                                    <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-orange-100/50 hover:shadow-2xl hover:border-orange-200/70 transition-all duration-300">
+                                        <div className="flex items-center gap-3 mb-6">
+                                            <div className="w-1.5 h-8 bg-gradient-to-b from-orange-500 to-orange-700 rounded-full shadow-lg shadow-orange-500/50"></div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center shadow-lg">
+                                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                        <path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.89 22 5.99 22H18C19.1 22 20 21.1 20 20V8L14 2ZM16 18H8V16H16V18ZM16 14H8V12H16V14ZM13 9V3.5L18.5 9H13Z" fill="white"/>
+                                                    </svg>
+                                                </div>
+                                                <h3 className="text-lg font-bold text-gray-900">Application Information</h3>
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-6">
+                                            <div className="space-y-3">
+                                                <Label htmlFor="status" className="text-sm font-semibold text-gray-700">Status</Label>
+                                                <Select>
+                                                    <SelectTrigger id="status" className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-xl">
+                                                        <SelectValue placeholder="Select status" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="new">New</SelectItem>
+                                                        <SelectItem value="inprogress">In Progress</SelectItem>
+                                                        <SelectItem value="completed">Completed</SelectItem>
+                                                        <SelectItem value="pending">Pending</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="application" className="text-sm font-semibold text-gray-700">Application Count</Label>
+                                                <Input id="application" type="number" placeholder="0" defaultValue="0" className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 transition-all rounded-xl" />
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="priority" className="text-sm font-semibold text-gray-700">Priority</Label>
+                                                <Select>
+                                                    <SelectTrigger id="priority" className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-xl">
+                                                        <SelectValue placeholder="Select priority" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="low">Low</SelectItem>
+                                                        <SelectItem value="medium">Medium</SelectItem>
+                                                        <SelectItem value="high">High</SelectItem>
+                                                        <SelectItem value="urgent">Urgent</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-3">
+                                                <Label htmlFor="source" className="text-sm font-semibold text-gray-700">Source</Label>
+                                                <Select>
+                                                    <SelectTrigger id="source" className="h-12 border-2 border-gray-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-200 rounded-xl">
+                                                        <SelectValue placeholder="Select source" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="website">Website</SelectItem>
+                                                        <SelectItem value="referral">Referral</SelectItem>
+                                                        <SelectItem value="social">Social Media</SelectItem>
+                                                        <SelectItem value="direct">Direct Contact</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-between items-center gap-4 pt-8 mt-8 border-t-2 border-gray-200 bg-gradient-to-r from-gray-50 to-blue-50/30 -mx-8 px-10 py-6 rounded-b-2xl backdrop-blur-sm sticky bottom-0">
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                                        <p className="text-sm font-medium text-gray-600">Fields marked with <span className="text-red-500 font-bold">*</span> are required</p>
+                                    </div>
+                                    <div className="flex gap-4">
+                                        <Button 
+                                            variant="outline" 
+                                            onClick={() => setIsProspectModalOpen(false)} 
+                                            className="px-8 h-12 border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200"
+                                        >
+                                            Cancel
+                                        </Button>
+                                        <Button className="bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 hover:from-blue-700 hover:via-blue-800 hover:to-blue-900 px-10 h-12 shadow-xl shadow-blue-500/40 hover:shadow-2xl hover:shadow-blue-600/50 rounded-xl font-bold text-base transition-all duration-300 transform hover:scale-105">
+                                            <Plus className="h-5 w-5 mr-2" />
+                                            Save Prospect
+                                        </Button>
+                                    </div>
+                                </div>
+                                </div>
+                            </DialogContent>
+                        </Dialog>
                         
                         <div className="flex items-center gap-6">
                             <span className="text-sm text-gray-600">Prospects(18)</span>
