@@ -1,331 +1,337 @@
 import {
-  Search,
-  Filter,
-  Plus,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  MoreVertical,
-  Calendar,
-  MoreHorizontal,
-} from "lucide-react";
-import { useState } from "react";
+    Calendar,
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    Filter,
+    MoreHorizontal,
+    MoreVertical,
+    Plus,
+    Search,
+} from 'lucide-react';
+import { useState } from 'react';
 
 interface Application {
-  id: string;
-  workflow: string;
-  product: string;
-  partner: string;
-  partnerSubtext: string;
-  salesForecast: string;
-  status: "In Progress" | "At halt" | "Discontinued";
-  startedDate: string;
+    id: string;
+    workflow: string;
+    product: string;
+    partner: string;
+    partnerSubtext: string;
+    salesForecast: string;
+    status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
+    startedDate: string;
+    lastUpdated?: string;
 }
 
-const mockApplications: Application[] = [
-  {
-    id: "1",
-    workflow: "Visa Service",
-    product: "Student Visa(Subclass 500)",
-    partner: "Depart. of home affairs",
-    partnerSubtext: "Doha",
-    salesForecast: "0.00AUD",
-    status: "In Progress",
-    startedDate: "24-09-023",
-  },
-  {
-    id: "2",
-    workflow: "Visa Service",
-    product: "Student Visa(Subclass 500)",
-    partner: "Depart. of home affairs",
-    partnerSubtext: "Branch",
-    salesForecast: "0.00AUD",
-    status: "At halt",
-    startedDate: "24-09-023",
-  },
-  {
-    id: "3",
-    workflow: "Visa Service",
-    product: "Student Visa(Subclass 500)",
-    partner: "Depart. of home affairs",
-    partnerSubtext: "Branch",
-    salesForecast: "0.00AUD",
-    status: "Discontinued",
-    startedDate: "24-09-023",
-  },
-  {
-    id: "4",
-    workflow: "Visa Service",
-    product: "Student Visa(Subclass 500)",
-    partner: "Depart. of home affairs",
-    partnerSubtext: "Branch",
-    salesForecast: "0.00AUD",
-    status: "In Progress",
-    startedDate: "24-09-023",
-  },
-];
+interface ApplicationsTableProps {
+    applications?: Application[];
+}
 
-const getStatusColor = (status: Application["status"]) => {
-  switch (status) {
-    case "In Progress":
-      return "bg-emerald-50 text-emerald-700 border border-emerald-200";
-    case "At halt":
-      return "bg-amber-50 text-amber-700 border border-amber-200";
-    case "Discontinued":
-      return "bg-rose-50 text-rose-700 border border-rose-200";
-  }
+const getStatusColor = (status: Application['status']) => {
+    switch (status) {
+        case 'In Progress':
+            return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+        case 'At halt':
+            return 'bg-amber-50 text-amber-700 border border-amber-200';
+        case 'Discontinued':
+            return 'bg-rose-50 text-rose-700 border border-rose-200';
+        case 'Completed':
+            return 'bg-blue-50 text-blue-700 border border-blue-200';
+    }
 };
 
-export default function ApplicationsTable() {
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
-  const totalPages = Math.ceil(mockApplications.length / itemsPerPage);
+export default function ApplicationsTable({
+    applications = [],
+}: ApplicationsTableProps) {
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 6;
+    const totalPages = Math.ceil(applications.length / itemsPerPage);
 
-  const paginatedData = mockApplications.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+    const paginatedData = applications.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage,
+    );
 
-  const getPageNumbers = () => {
-    const pages: (number | string)[] = [];
+    const getPageNumbers = () => {
+        const pages: (number | string)[] = [];
 
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      for (let i = 1; i <= Math.min(5, totalPages); i++) {
-        pages.push(i);
-      }
-      if (totalPages > 5) {
-        pages.push('...');
-        pages.push(totalPages);
-      }
-    }
-
-    return pages;
-  };
-
-  return (
-    <>
-      {/* Header Section */}
-      <div className="border-b border-gray-200 bg-white">
-        <div className="flex items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-medium text-gray-700">
-              Applications
-            </h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-              Branch: Kathmandu
-              <ChevronDown className="h-4 w-4" />
-            </button>
-            <button className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-              <Calendar className="h-4 w-4" />
-              Date
-              <ChevronDown className="h-4 w-4" />
-            </button>
-            <button className="text-gray-400 hover:text-gray-600">
-              <MoreHorizontal className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters Section */}
-      <div className="border-b border-gray-200 bg-white">
-        <div className="flex items-center gap-3 px-6 py-4">
-          <div className="relative max-w-xs flex-1">
-            <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search Particular"
-              className="w-full h-9 pl-9 pr-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-            />
-          </div>
-          <button className="inline-flex items-center gap-2 px-3 py-2 h-9 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-            <Filter className="h-4 w-4" />
-            Saved Filters
-          </button>
-          <button className="inline-flex items-center gap-2 px-3 py-2 h-9 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-            <Filter className="h-4 w-4" />
-            Add New Filters
-            <ChevronDown className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="bg-gray-50 px-6 py-6">
-        {/* New Application Button */}
-        <div className="mb-4">
-          <button className="inline-flex items-center gap-2 px-4 py-2 h-9 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors">
-            <Plus className="h-4 w-4" />
-            New Application
-          </button>
-        </div>
-
-        {/* Table */}
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-xs md:text-sm">
-            <thead>
-              <tr className="border-b border-gray-200 bg-white">
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 rounded border-gray-300"
-                  />
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  Workflow
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6 min-w-[200px]">
-                  Product
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6 min-w-[180px]">
-                  Partner
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  Sales Forecast
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  Status
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  Started Date
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  Last Updated
-                </th>
-                <th className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {paginatedData.length > 0 ? (
-                paginatedData.map((app) => (
-                  <tr
-                    key={app.id}
-                    className="border-b border-gray-200 hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <input
-                        type="checkbox"
-                        className="w-4 h-4 rounded border-gray-300"
-                      />
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <div className="text-sm font-medium text-gray-900">
-                        {app.workflow}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <div className="text-sm text-gray-900">{app.product}</div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <div className="text-sm font-medium text-gray-900">
-                        {app.partner}
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        {app.partnerSubtext}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <div className="text-sm text-gray-900">
-                        {app.salesForecast}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <button
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                          app.status
-                        )}`}
-                      >
-                        {app.status}
-                        <ChevronDown className="w-3 h-3" />
-                      </button>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <div className="text-sm text-gray-900">
-                        {app.startedDate}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap md:px-6">
-                      <div className="text-sm text-gray-900">
-                        {app.startedDate}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap text-center md:px-6">
-                      <button className="p-1 hover:bg-gray-100 rounded transition-colors">
-                        <MoreVertical className="w-5 h-5 text-gray-400" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={9}
-                    className="h-24 px-3 py-3 text-center text-gray-500 md:px-6"
-                  >
-                    No applications found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            disabled={currentPage === 1}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 h-9 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Previous
-          </button>
-
-          <div className="flex flex-wrap justify-center gap-1">
-            {getPageNumbers().map((pageNum, idx) =>
-              pageNum === '...' ? (
-                <span
-                  key={`ellipsis-${idx}`}
-                  className="flex items-center px-1 text-gray-500"
-                >
-                  ...
-                </span>
-              ) : (
-                <button
-                  key={pageNum}
-                  onClick={() => setCurrentPage(pageNum as number)}
-                  className={`h-10 w-10 rounded-lg text-sm font-medium transition-colors ${
-                    currentPage === pageNum
-                      ? "bg-indigo-600 text-white"
-                      : "bg-gray-100 text-gray-900 hover:bg-gray-200"
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              )
-            )}
-          </div>
-
-          <button
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+        if (totalPages <= 5) {
+            for (let i = 1; i <= totalPages; i++) {
+                pages.push(i);
             }
-            disabled={currentPage === totalPages}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 h-9 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto"
-          >
-            Next
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-    </>
-  );
+        } else {
+            for (let i = 1; i <= Math.min(5, totalPages); i++) {
+                pages.push(i);
+            }
+            if (totalPages > 5) {
+                pages.push('...');
+                pages.push(totalPages);
+            }
+        }
+
+        return pages;
+    };
+
+    return (
+        <>
+            {/* Header Section */}
+            <div className="border-b border-gray-200 bg-white">
+                <div className="flex items-center justify-between px-4 py-3">
+                    <div className="flex items-center gap-2">
+                        <h1 className="text-sm font-medium text-gray-700">
+                            Applications ({applications.length})
+                        </h1>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <button className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50">
+                            Branch: Kathmandu
+                            <ChevronDown className="h-3 w-3" />
+                        </button>
+                        <button className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50">
+                            <Calendar className="h-3 w-3" />
+                            Date
+                            <ChevronDown className="h-3 w-3" />
+                        </button>
+                        <button className="text-gray-400 hover:text-gray-600">
+                            <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* Filters Section */}
+            <div className="border-b border-gray-200 bg-white">
+                <div className="flex items-center gap-2 px-4 py-3">
+                    <div className="relative max-w-xs flex-1">
+                        <Search className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+                        <input
+                            type="text"
+                            placeholder="Search Particular"
+                            className="h-8 w-full rounded-lg border border-gray-300 pr-2.5 pl-8 text-xs focus:border-transparent focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                        />
+                    </div>
+                    <button className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50">
+                        <Filter className="h-3 w-3" />
+                        Saved Filters
+                    </button>
+                    <button className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50">
+                        <Filter className="h-3 w-3" />
+                        Add New Filters
+                        <ChevronDown className="h-3 w-3" />
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Content */}
+            <div className="bg-gray-50 px-4 py-4">
+                {/* New Application Button */}
+                <div className="mb-3">
+                    <button className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700">
+                        <Plus className="h-3.5 w-3.5" />
+                        New Application
+                    </button>
+                </div>
+
+                {/* Table */}
+                <div className="w-full overflow-hidden">
+                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+                        <table className="w-full min-w-[980px] text-xs">
+                            <thead>
+                                <tr className="border-b border-gray-200 bg-gray-50">
+                                    <th
+                                        style={{ width: '40px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            className="h-3.5 w-3.5 rounded border-gray-300"
+                                        />
+                                    </th>
+                                    <th
+                                        style={{ width: '110px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Workflow
+                                    </th>
+                                    <th
+                                        style={{ width: '180px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Product
+                                    </th>
+                                    <th
+                                        style={{ width: '160px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Partner
+                                    </th>
+                                    <th
+                                        style={{ width: '100px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Sales Forecast
+                                    </th>
+                                    <th
+                                        style={{ width: '120px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Status
+                                    </th>
+                                    <th
+                                        style={{ width: '100px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Started Date
+                                    </th>
+                                    <th
+                                        style={{ width: '100px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Last Updated
+                                    </th>
+                                    <th
+                                        style={{ width: '70px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Actions
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {paginatedData.length > 0 ? (
+                                    paginatedData.map((app) => (
+                                        <tr
+                                            key={app.id}
+                                            className="border-b border-gray-200 transition-colors hover:bg-gray-50"
+                                        >
+                                            <td className="px-3 py-2.5">
+                                                <input
+                                                    type="checkbox"
+                                                    className="h-3.5 w-3.5 rounded border-gray-300"
+                                                />
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs font-medium text-gray-900">
+                                                    {app.workflow}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs text-gray-900">
+                                                    {app.product}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs font-medium text-gray-900">
+                                                    {app.partner}
+                                                </div>
+                                                <div className="text-[10px] text-gray-500">
+                                                    {app.partnerSubtext}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs text-gray-900">
+                                                    {app.salesForecast}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <button
+                                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${getStatusColor(
+                                                        app.status,
+                                                    )}`}
+                                                >
+                                                    {app.status}
+                                                    <ChevronDown className="h-2.5 w-2.5" />
+                                                </button>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs text-gray-900">
+                                                    {app.startedDate}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs text-gray-900">
+                                                    {app.lastUpdated ||
+                                                        app.startedDate}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5 text-center">
+                                                <button className="rounded p-1 transition-colors hover:bg-gray-100">
+                                                    <MoreVertical className="h-4 w-4 text-gray-400" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={9}
+                                            className="h-24 px-3 py-2.5 text-center text-gray-500"
+                                        >
+                                            No applications found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <button
+                            onClick={() =>
+                                setCurrentPage((prev) => Math.max(1, prev - 1))
+                            }
+                            disabled={currentPage === 1}
+                            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                        >
+                            <ChevronLeft className="h-3.5 w-3.5" />
+                            Previous
+                        </button>
+
+                        <div className="flex flex-wrap justify-center gap-1">
+                            {getPageNumbers().map((pageNum, idx) =>
+                                pageNum === '...' ? (
+                                    <span
+                                        key={`ellipsis-${idx}`}
+                                        className="flex items-center px-1 text-xs text-gray-500"
+                                    >
+                                        ...
+                                    </span>
+                                ) : (
+                                    <button
+                                        key={pageNum}
+                                        onClick={() =>
+                                            setCurrentPage(pageNum as number)
+                                        }
+                                        className={`h-8 w-8 rounded-lg text-xs font-medium transition-colors ${
+                                            currentPage === pageNum
+                                                ? 'bg-indigo-600 text-white'
+                                                : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {pageNum}
+                                    </button>
+                                ),
+                            )}
+                        </div>
+
+                        <button
+                            onClick={() =>
+                                setCurrentPage((prev) =>
+                                    Math.min(totalPages, prev + 1),
+                                )
+                            }
+                            disabled={currentPage === totalPages}
+                            className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                        >
+                            Next
+                            <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                    </div>
+                )}
+            </div>
+        </>
+    );
 }

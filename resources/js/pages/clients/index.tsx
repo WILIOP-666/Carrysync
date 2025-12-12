@@ -410,7 +410,7 @@ export default function ClientIndexPage() {
                 {/* Prospects Button and Tabs */}
                 <div className="flex items-center justify-between px-6 py-4">
                     <Link href="clients/create"><Button>Add</Button></Link>
-                    <Link href="clients/detail"><Button>show</Button></Link>
+                    <Link href="clients/1/detail"><Button>show</Button></Link>
                     
                     <div className="flex items-center gap-6">
                         <span className="text-sm text-gray-600">Prospects(18)</span>
