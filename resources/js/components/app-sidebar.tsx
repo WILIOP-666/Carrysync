@@ -18,14 +18,13 @@ import {
 
 import type { NavItem, NavGroup } from "@/types/index";
 import { IconAssets } from "@/components/icon-assets";
-import { dashboard } from "@/routes";
 import partners from "@/routes/partners";
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 
 const SIDEBAR_MODULES: ModuleMenus = {
   CRM: [
-    { title: "Dashboard", href: dashboard(), icon: () => <IconAssets name="dashboard-square-add" /> },
+    { title: "Dashboard", href: "/dashboard", icon: () => <IconAssets name="dashboard-square-add" /> },
     { title: "Office Check-in", href: "#", icon: () => <IconAssets name="Office Check in" /> },
     { title: "Enquiries", href: "#", icon: () => <IconAssets name="Enquiries" /> },
     { title: "Clients", href: "#", icon: () => <IconAssets name="Clients" /> },
@@ -46,8 +45,8 @@ const SIDEBAR_MODULES: ModuleMenus = {
       title: "Team",
       icon: () => <IconAssets name="Team" />,
       items: [
-        { title: "Users", href: "#" },
-        { title: "Permissions", href: "#" },
+        { title: "Users", href: "/users" },
+        { title: "Permissions", href: "/permission" },
       ],
     },
 

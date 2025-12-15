@@ -45,8 +45,8 @@ export default function Navbar() {
 
       {/* === RIGHT SECTION === */}
       <div className="flex items-center gap-3">
-        <button className="w-9 h-9  text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
-          <IconAssets name="plus" className="w-9 h-9" />
+        <button className="bg-[#4747A4] w-9 h-9  text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
+          <IconAssets name="plus" className="w-6 h-6" />
         </button>
 
         <div className="relative bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">

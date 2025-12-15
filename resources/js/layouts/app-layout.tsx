@@ -2,13 +2,15 @@ import { ReactNode } from "react";
 import { SidebarProvider, SidebarInset, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import Navbar from "@/components/navbar";
+import type { BreadcrumbItem } from "@/types";
 
 interface AppLayoutProps {
   children: ReactNode;
+  breadcrumbs?: BreadcrumbItem[];
 }
 
 function LayoutContent({ children }: AppLayoutProps) {
-  const { state } = useSidebar(); // dapatkan state: "open" | "collapsed"
+  const { state } = useSidebar();
 
   return (
     <div className="flex flex-1 overflow-hidden">
