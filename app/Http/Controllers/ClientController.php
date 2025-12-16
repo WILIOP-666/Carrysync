@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\Application;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -18,7 +19,7 @@ class ClientController extends Controller
             'applications.workflow',
             'applications.partner',
             'applications.product',
-            'assignee' // Assuming you have this relationship
+            'assignee'
         ])->get();
 
         return Inertia::render('clients/index', [
@@ -66,15 +67,15 @@ class ClientController extends Controller
         return $applications->map(function ($app) {
             return [
                 'id' => (string) $app->application_id,
-                'name' => $app->name ?? '',
+                'name' => $app->product->name ?? '',
                 'workflow' => $app->workflow->workflow_name ?? '',
-                'currentState' => $app->current_state ?? '',
+                'currentState' => $app->workflow->current_state ?? '',
                 'product' => $app->product->name ?? '',
                 'partner' => $app->partner->partner_name ?? '',
                 'partnerSubtext' => $app->partner->subtext ?? $app->partner->description ?? '',
                 'salesForecast' => $app->sales_forecast ? number_format($app->sales_forecast, 2) . 'AUD' : '0.00AUD',
                 'status' => $this->formatStatus($app->status),
-                'date' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
+                'startedDate' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
                 'lastUpdated' => $app->updated_at ? $app->updated_at->format('d-m-Y') : '',
             ];
         });

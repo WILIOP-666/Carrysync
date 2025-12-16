@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('stages_documents', function (Blueprint $table) {
             $table->id('stages_document_id');
             $table->string('document_type')->nullable();
+            $table->string('url')->nullable();
             $table->text('description');
             $table->boolean('allow_client')->default(false);
             $table->boolean('mandatory')->default(false);
