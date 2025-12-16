@@ -12,15 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('comments', function (Blueprint $table) {
-            $table->id();
+            $table->id('comment_id');
             $table->text('content');
             $table->unsignedBigInteger('users_id');
             $table->unsignedBigInteger('application_id')->nullable();
             $table->unsignedBigInteger('task_id')->nullable();
             $table->timestamps();
             $table->foreign('users_id')->references('id')->on('users');
-            $table->foreign('application_id')->references('id')->on('applications');
-            $table->foreign('task_id')->references('id')->on('tasks');
+            $table->foreign('application_id')->references('application_id')->on('applications');
+            $table->foreign('task_id')->references('task_id')->on('tasks');
         });
     }
 

@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('appointments', function (Blueprint $table) {
-            $table->id();
+            $table->id('appointment_id');
             $table->unsignedBigInteger('application_id')->nullable();
             $table->unsignedBigInteger('workflow_id')->nullable();
             $table->unsignedBigInteger('stages_id')->nullable();
@@ -25,9 +25,9 @@ return new class extends Migration
             $table->enum('related_to', ['client','partner']);
             $table->unsignedBigInteger('assignee_id');
             $table->timestamps();
-            $table->foreign('application_id')->references('id')->on('applications');
-            $table->foreign('workflow_id')->references('id')->on('workflows');
-            $table->foreign('stages_id')->references('id')->on('workflow_stages');
+            $table->foreign('application_id')->references('application_id')->on('applications');
+            $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
+            $table->foreign('stages_id')->references('workflow_stage_id')->on('workflow_stages');
             $table->foreign('assignee_id')->references('id')->on('users');
         });
     }

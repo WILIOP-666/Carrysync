@@ -23,7 +23,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
+        'role_id',
         'office_branch_id'
     ];
 
@@ -53,22 +53,25 @@ class User extends Authenticatable
         ];
     }
 
-    public function company() {
-    return $this->belongsTo(Company::class, 'office_branch_id');
+    public function office_branch() {
+        return $this->belongsTo(OfficeBranch::class, 'office_branch_id');
     }
 
 
     public function assignedClients() {
-    return $this->hasMany(Client::class, 'assignee_id');
+        return $this->hasMany(Client::class, 'assignee_id');
     }
 
+    public function documentType() {
+        return $this->hasMany(DocumentType::class, 'user_id');
+    }
 
     public function tasks() {
-    return $this->hasMany(Task::class, 'assignnee_id');
+        return $this->hasMany(Task::class, 'assignnee_id');
     }
 
 
     public function followers() {
-    return $this->hasMany(TaskFollower::class, 'user_id');
-}
+        return $this->hasMany(TaskFollower::class, 'user_id');
+    }
 }

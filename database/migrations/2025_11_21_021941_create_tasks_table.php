@@ -12,17 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('tasks', function (Blueprint $table) {
-            $table->id();
+            $table->id('task_id');
             $table->string('title');
             $table->string('category');
-            $table->unsignedBigInteger('assignnee_id')->nullable();
+            $table->unsignedBigInteger('assignee_id')->nullable();
             $table->enum('priority', ['low','medium','high','urgent']);
             $table->dateTime('duedate')->nullable();
             $table->text('description')->nullable();
             $table->enum('send_via', ['email','sms']);
             $table->string('before')->nullable();
             $table->timestamps();
-            $table->foreign('assignnee_id')->references('id')->on('users');
+            $table->foreign('assignee_id')->references('id')->on('users');
         });
     }
 

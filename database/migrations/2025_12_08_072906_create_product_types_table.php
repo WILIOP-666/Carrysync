@@ -11,12 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('partner_branchs', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('email')->nullable();
-            $table->string('country')->nullable();
-            $table->string('city')->nullable();
+        Schema::create('product_types', function (Blueprint $table) {
+            $table->id('product_types_id');
+            $table->string('type');
             $table->timestamps();
         });
     }
@@ -26,6 +23,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('partner_branchs');
+        Schema::dropIfExists('product_types');
     }
 };

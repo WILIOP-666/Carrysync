@@ -10,7 +10,7 @@ type PreviewFile = File & {
   preview: string;
 };
 
-export default function Dropzone({ onChange }: { onChange: (files: File[]) => void }) {
+export default function Dropzone({ onChange }: DropzoneProps) {
   const [files, setFiles] = useState<PreviewFile[]>([]);
 
   const onDrop = useCallback(

@@ -2,9 +2,57 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Partner extends Model
 {
-    //
+    use HasFactory;
+
+    protected $table = 'partners';
+    protected $primaryKey = 'partner_id';
+    protected $fillable = [
+        'url', 	
+        'master_category_id', 
+        'partner_type_id', 
+        'partner_name', 
+        'currency', 
+        'bussiness_registration_number', 
+        'street', 
+        'city', 
+        'state', 
+        'zip', 
+        'country', 
+        'phone', 
+        'email', 
+        'fax', 
+        'website', 
+        'partner_branch_id'
+    ];
+
+    public function workflows()
+    {
+        return $this->belongsToMany(
+            Workflow::class,
+            'partner_workflows',
+            'partner_id',
+            'workflow_id'
+        );
+    }
+
+    public function masterCategory(){
+        return $this->belongsTo(MasterCategory::class, 'master_category_id');
+    }
+
+    public function partnerType(){
+        return $this->belongsTo(PartnerType::class, 'partner_type_id');
+    }
+
+    public function partnerBranches() {
+        return $this->hasMany(PartnerBranch::class, 'partner_id', 'partner_id');
+    }
+
+    public function products() {
+        return $this->hasMany(Products::class, 'partner_id', 'partner_id');
+    }
 }

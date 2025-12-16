@@ -1,46 +1,24 @@
-import { Icon } from '@/components/icon';
+import type { NavItem } from "@/types/index";
+
 import {
     SidebarGroup,
     SidebarGroupContent,
     SidebarMenu,
-    SidebarMenuButton,
     SidebarMenuItem,
-} from '@/components/ui/sidebar';
-import { resolveUrl } from '@/lib/utils';
-import { type NavItem } from '@/types';
-import { type ComponentPropsWithoutRef } from 'react';
+    SidebarMenuButton,
+} from "@/components/ui/sidebar";
+import { resolveUrl } from "@/lib/utils";
 
-export function NavFooter({
-    items,
-    className,
-    ...props
-}: ComponentPropsWithoutRef<typeof SidebarGroup> & {
-    items: NavItem[];
-}) {
+export function NavFooter({ items }: { items: NavItem[] }) {
     return (
-        <SidebarGroup
-            {...props}
-            className={`group-data-[collapsible=icon]:p-0 ${className || ''}`}
-        >
+        <SidebarGroup className="px-2">
             <SidebarGroupContent>
                 <SidebarMenu>
-                    {items.map((item) => (
+                    {items.map((item: NavItem) => (
                         <SidebarMenuItem key={item.title}>
-                            <SidebarMenuButton
-                                asChild
-                                className="text-neutral-600 hover:text-neutral-800 dark:text-neutral-300 dark:hover:text-neutral-100"
-                            >
-                                <a
-                                    href={resolveUrl(item.href)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    {item.icon && (
-                                        <Icon
-                                            iconNode={item.icon}
-                                            className="h-5 w-5"
-                                        />
-                                    )}
+                            <SidebarMenuButton asChild className="text-gray-500 hover:text-gray-900">
+                                <a href={resolveUrl(item.href)} target="_blank" rel="noopener noreferrer">
+                                    {item.icon && <item.icon />}
                                     <span>{item.title}</span>
                                 </a>
                             </SidebarMenuButton>

@@ -12,11 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('task_followers', function (Blueprint $table) {
-            $table->id();
+            $table->id('task_follower_id');
             $table->unsignedBigInteger('task_id');
             $table->unsignedBigInteger('user_id');
             $table->timestamps();
-            $table->foreign('task_id')->references('id')->on('tasks');
+            $table->foreign('task_id')->references('task_id')->on('tasks');
             $table->foreign('user_id')->references('id')->on('users');
         });
     }

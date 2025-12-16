@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('activity_logs', function (Blueprint $table) {
-            $table->id();
+            $table->id('activity_log_id');
             $table->unsignedBigInteger('client_id');
             $table->unsignedBigInteger('user_id');
             $table->string('username');
             $table->string('activities_subject');
             $table->timestamps();
-            $table->foreign('client_id')->references('id')->on('clients');
+            $table->foreign('client_id')->references('client_id')->on('clients');
             $table->foreign('user_id')->references('id')->on('users');
         });
     }
