@@ -421,7 +421,7 @@ export default function ClientIndexPage() {
                             <DialogTrigger asChild>
                                 <Button className="bg-blue-600 hover:bg-blue-700">
                                     <Plus className="h-4 w-4 mr-2" />
-                                    Prospects
+                                    Prospects.
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="max-w-7xl w-full max-h-[95vh] p-0 overflow-hidden r from-slate-50 via-blue-50/30 to-purple-50/20 backdrop-blur-xl border-0 shadow-2xl">
