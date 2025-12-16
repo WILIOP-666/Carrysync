@@ -13,16 +13,16 @@ function LayoutContent({ children}: AppLayoutProps) {
   const { state } = useSidebar();
 
   return (
-    <div className="flex flex-1 overflow-hidden">
+    <div className="flex flex-1 overflow-hidden bg-gray-200">
       {/* === SIDEBAR === */}
-      <div className="fixed top-[72px] h-[calc(100vh-72px)]">
+      <div className="fixed top-[64px] h-[calc(100vh-64px)]">
         <AppSidebar />
       </div>
 
       {/* === MAIN CONTENT === */}
       <SidebarInset
         className={`
-          flex-1 p-6 transition-all duration-300
+          flex-1 transition-all duration-300
           ${state === "expanded" ? "ml-[260px]" : "ml-[80px]"}
         `}
       >
@@ -35,14 +35,14 @@ function LayoutContent({ children}: AppLayoutProps) {
 export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <SidebarProvider defaultOpen={true}>
-      <div className="flex min-h-screen w-full flex-col">
+      <div className="flex min-h-screen w-full bg-gray-200 flex-col">
         {/* === FIXED NAVBAR === */}
         <div className="fixed top-0 left-0 w-full z-20 bg-white border-b shadow-sm h-[64px]">
           <Navbar />
         </div>
 
         {/* Spacer supaya konten gak ketutup navbar */}
-        <div className="h-[64px]" />
+        <div className="h-[74px]" />
 
         {/* === LAYOUT CONTENT === */}
         <LayoutContent>{children}</LayoutContent>
