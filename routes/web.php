@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
@@ -45,6 +46,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/detail', 'show')->name('show');
+    });
+    
+    Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{id}', 'show')->name('show');
+        Route::get('/{id}/edit', 'edit')->name('edit');
+        Route::put('/{id}', 'update')->name('update');
+        Route::delete('/{id}', 'destroy')->name('destroy');
+        Route::patch('/{id}/status', 'updateStatus')->name('updateStatus');
+        Route::patch('/{id}/stage', 'updateStage')->name('updateStage');
+        Route::patch('/{id}/assign', 'assign')->name('assign');
     });
 
     Route::prefix('workflows')->controller(WorkflowController::class)->name('workflows.')->group(function(){

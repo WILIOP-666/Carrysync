@@ -189,7 +189,7 @@ export default function Company() {
             <div className="flex h-full flex-1 flex-col pl-1 pt-2 bg-gray-200">
                 {/* Tabs */}
                 <Tabs defaultValue="company" className="w-full">
-                    <div className="bg-white px-6 py-4 rounded-md">
+                    <div className="bg-white px-6 py-4 rounded-s">
                         <div className="flex items-center justify-between ">
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <span className="flex items-center gap-1">
@@ -224,7 +224,7 @@ export default function Company() {
                             </p>
                         </div>
 
-                    <div className="flex flex-col gap-6 justify-between bg-white rounded-md ">
+                    <div className="flex flex-col gap-6 justify-between bg-white rounded-s ">
                     {/* Add Branch Button */}
                         
                         {/* Branch Filter Tabs */}
