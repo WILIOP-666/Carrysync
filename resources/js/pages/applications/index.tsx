@@ -200,40 +200,11 @@ export default function ApplicationsIndexPage() {
                     <div className="relative ml-auto">
                         <Button 
                             className="gap-2"
-                            onClick={() => setShowWorkflowDropdown(!showWorkflowDropdown)}
+                            onClick={() => setShowModal(true)}
                         >
                             <Plus className="h-4 w-4" />
                             New Application
                         </Button>
-                        
-                        {showWorkflowDropdown && (
-                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg border shadow-lg z-50">
-                                <div className="p-2">
-                                    <div className="relative mb-2">
-                                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                                        <Input
-                                            placeholder="Type name or username"
-                                            className="pl-10"
-                                        />
-                                    </div>
-                                    <div className="text-xs text-gray-500 mb-2 px-2">Showing 6 of 60 results</div>
-                                    <div className="max-h-64 overflow-y-auto">
-                                        {workflowOptions.map((workflow, index) => (
-                                            <button
-                                                key={index}
-                                                className="w-full text-left px-3 py-2 hover:bg-gray-100 rounded text-sm"
-                                                onClick={() => {
-                                                    // Handle workflow selection
-                                                    setShowWorkflowDropdown(false);
-                                                }}
-                                            >
-                                                {workflow}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
 
@@ -353,120 +324,209 @@ export default function ApplicationsIndexPage() {
 
             {/* Add Application Modal */}
             <Dialog open={showModal} onOpenChange={setShowModal}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle>Add New Application</DialogTitle>
-                        <DialogDescription>
-                            Fill in the application details below.
-                        </DialogDescription>
-                    </DialogHeader>
-                    
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="workflow">Workflow</Label>
-                                <Input
-                                    id="workflow"
-                                    placeholder="Enter workflow"
-                                    value={newApplication.workflow}
-                                    onChange={(e) => setNewApplication({ ...newApplication, workflow: e.target.value })}
-                                />
+                <DialogContent className="max-w-7xl w-full max-h-[95vh] p-0 overflow-hidden from-slate-50 via-blue-50/30 to-purple-50/20 backdrop-blur-xl border-0 shadow-2xl">
+                    <div className="h-full max-h-[95vh] overflow-y-auto px-8 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
+                        <DialogHeader className="border-b border-gray-200/50 pb-6 mb-8 bg-white/60 backdrop-blur-sm -mx-8 mt-0 px-10 pt-8 rounded-t-2xl">
+                            <div className="flex items-center gap-4">
+                                <div className="relative flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 shadow-lg shadow-blue-500/40">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="drop-shadow-md">
+                                        <path d="M14 2H6C4.9 2 4 2.9 4 4V20C4 21.1 4.89 22 5.99 22H18C19.1 22 20 21.1 20 20V8L14 2ZM16 18H8V16H16V18ZM16 14H8V12H16V14ZM13 9V3.5L18.5 9H13Z" fill="white"/>
+                                    </svg>
+                                    <div className="absolute -top-1 -right-1 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center shadow-lg">
+                                        <Plus className="h-3.5 w-3.5 text-white" />
+                                    </div>
+                                </div>
+                                <div className="flex-1">
+                                    <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-purple-900 bg-clip-text text-transparent">
+                                        Add New Application
+                                    </DialogTitle>
+                                    <DialogDescription className="text-gray-600 mt-2 text-base font-medium">
+                                        Create a comprehensive application with all essential details
+                                    </DialogDescription>
+                                </div>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="product">Product</Label>
-                                <Input
-                                    id="product"
-                                    placeholder="Enter product"
-                                    value={newApplication.product}
-                                    onChange={(e) => setNewApplication({ ...newApplication, product: e.target.value })}
-                                />
+                        </DialogHeader>
+                        
+                        <div className="grid grid-cols-1 gap-6 py-6">
+                            {/* Workflow Information Section */}
+                            <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-blue-100/50 hover:shadow-2xl hover:border-blue-200/70 transition-all duration-300">
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="w-1.5 h-8 bg-gradient-to-b from-blue-500 to-blue-700 rounded-full shadow-lg shadow-blue-500/50"></div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-lg">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z" fill="white"/>
+                                                <path d="M22 6L12 13L2 6" fill="white" fillOpacity="0.7"/>
+                                            </svg>
+                                        </div>
+                                        <h3 className="text-lg font-bold text-gray-900">Workflow Information</h3>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-3">
+                                        <Label htmlFor="workflow" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                            <span className="text-red-500">*</span> Workflow
+                                        </Label>
+                                        <Select
+                                            value={newApplication.workflow}
+                                            onValueChange={(value) => setNewApplication({ ...newApplication, workflow: value })}
+                                        >
+                                            <SelectTrigger id="workflow" className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 rounded-xl">
+                                                <SelectValue placeholder="Select workflow" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {workflowOptions.map((workflow, index) => (
+                                                    <SelectItem key={index} value={workflow}>{workflow}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <Label htmlFor="product" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                            <span className="text-red-500">*</span> Product
+                                        </Label>
+                                        <Input 
+                                            id="product" 
+                                            placeholder="Enter product name" 
+                                            value={newApplication.product}
+                                            onChange={(e) => setNewApplication({ ...newApplication, product: e.target.value })}
+                                            className="h-12 border-2 border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all rounded-xl" 
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Partner & Financial Section */}
+                            <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-purple-100/50 hover:shadow-2xl hover:border-purple-200/70 transition-all duration-300">
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="w-1.5 h-8 bg-gradient-to-b from-purple-500 to-purple-700 rounded-full shadow-lg shadow-purple-500/50"></div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 flex items-center justify-center shadow-lg">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M16 11C17.66 11 18.99 9.66 18.99 8C18.99 6.34 17.66 5 16 5C14.34 5 13 6.34 13 8C13 9.66 14.34 11 16 11ZM8 11C9.66 11 10.99 9.66 10.99 8C10.99 6.34 9.66 5 8 5C6.34 5 5 6.34 5 8C5 9.66 6.34 11 8 11ZM8 13C5.67 13 1 14.17 1 16.5V19H15V16.5C15 14.17 10.33 13 8 13ZM16 13C15.71 13 15.38 13.02 15.03 13.05C16.19 13.89 17 15.02 17 16.5V19H23V16.5C23 14.17 18.33 13 16 13Z" fill="white"/>
+                                            </svg>
+                                        </div>
+                                        <h3 className="text-lg font-bold text-gray-900">Partner & Financial</h3>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-3">
+                                        <Label htmlFor="partner" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                            <span className="text-red-500">*</span> Partner
+                                        </Label>
+                                        <Input 
+                                            id="partner" 
+                                            placeholder="Enter partner name" 
+                                            value={newApplication.partner}
+                                            onChange={(e) => setNewApplication({ ...newApplication, partner: e.target.value })}
+                                            className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all rounded-xl" 
+                                        />
+                                    </div>
+                                    <div className="space-y-3">
+                                        <Label htmlFor="salesForecast" className="text-sm flex items-center font-semibold text-gray-700">Sales Forecast</Label>
+                                        <Input 
+                                            id="salesForecast" 
+                                            placeholder="0.00AUD" 
+                                            value={newApplication.salesForecast}
+                                            onChange={(e) => setNewApplication({ ...newApplication, salesForecast: e.target.value })}
+                                            className="h-12 border-2 border-gray-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all rounded-xl" 
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Status & Timeline Section */}
+                            <div className="space-y-5 bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl border-2 border-green-100/50 hover:shadow-2xl hover:border-green-200/70 transition-all duration-300">
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="w-1.5 h-8 bg-gradient-to-b from-green-500 to-green-700 rounded-full shadow-lg shadow-green-500/50"></div>
+                                    <div className="flex items-center gap-2">
+                                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center shadow-lg">
+                                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20ZM12.5 7H11V13L16.25 16.15L17 14.92L12.5 12.25V7Z" fill="white"/>
+                                            </svg>
+                                        </div>
+                                        <h3 className="text-lg font-bold text-gray-900">Status & Timeline</h3>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-3">
+                                        <Label htmlFor="status" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                            <span className="text-red-500">*</span> Status
+                                        </Label>
+                                        <Select
+                                            value={newApplication.status}
+                                            onValueChange={(value) => setNewApplication({ ...newApplication, status: value as Application['status'] })}
+                                        >
+                                            <SelectTrigger id="status" className="h-12 border-2 border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 rounded-xl">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="In Progress">In Progress</SelectItem>
+                                                <SelectItem value="At halt">At halt</SelectItem>
+                                                <SelectItem value="Discontinued">Discontinued</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <Label htmlFor="startedDate" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                                            <span className="text-red-500">*</span> Started Date
+                                        </Label>
+                                        <Input 
+                                            id="startedDate" 
+                                            placeholder="DD-MM-YYYY" 
+                                            value={newApplication.startedDate}
+                                            onChange={(e) => setNewApplication({ ...newApplication, startedDate: e.target.value })}
+                                            className="h-12 border-2 border-gray-200 focus:border-green-500 focus:ring-2 focus:ring-green-200 transition-all rounded-xl" 
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="partner">Partner</Label>
-                                <Input
-                                    id="partner"
-                                    placeholder="Enter partner"
-                                    value={newApplication.partner}
-                                    onChange={(e) => setNewApplication({ ...newApplication, partner: e.target.value })}
-                                />
+
+                        <div className="flex justify-between items-center gap-4 pt-8 mt-8 border-t-2 border-gray-200 bg-gradient-to-r from-gray-50 to-blue-50/30 -mx-8 px-10 py-6 rounded-b-2xl backdrop-blur-sm sticky bottom-0">
+                            <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+                                <p className="text-sm font-medium text-gray-600">Fields marked with <span className="text-red-500 font-bold">*</span> are required</p>
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="salesForecast">Sales Forecast</Label>
-                                <Input
-                                    id="salesForecast"
-                                    placeholder="Enter sales forecast"
-                                    value={newApplication.salesForecast}
-                                    onChange={(e) => setNewApplication({ ...newApplication, salesForecast: e.target.value })}
-                                />
-                            </div>
-                        </div>
-                        
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="status">Status</Label>
-                                <Select
-                                    value={newApplication.status}
-                                    onValueChange={(value) => setNewApplication({ ...newApplication, status: value as Application['status'] })}
+                            <div className="flex gap-4">
+                                <Button 
+                                    variant="outline"
+                                    onClick={() => {
+                                        setShowModal(false);
+                                        setNewApplication({
+                                            workflow: '',
+                                            product: '',
+                                            partner: '',
+                                            salesForecast: '',
+                                            status: 'In Progress',
+                                            startedDate: '',
+                                        });
+                                    }}
+                                    className="px-8 h-12 border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200"
                                 >
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="In Progress">In Progress</SelectItem>
-                                        <SelectItem value="At halt">At halt</SelectItem>
-                                        <SelectItem value="Discontinued">Discontinued</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="startedDate">Started Date</Label>
-                                <Input
-                                    id="startedDate"
-                                    placeholder="DD-MM-YYYY"
-                                    value={newApplication.startedDate}
-                                    onChange={(e) => setNewApplication({ ...newApplication, startedDate: e.target.value })}
-                                />
+                                    Cancel
+                                </Button>
+                                <Button
+                                    onClick={() => {
+                                        // Handle save
+                                        console.log('Save:', newApplication);
+                                        setShowModal(false);
+                                        setNewApplication({
+                                            workflow: '',
+                                            product: '',
+                                            partner: '',
+                                            salesForecast: '',
+                                            status: 'In Progress',
+                                            startedDate: '',
+                                        });
+                                    }}
+                                    className="bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 hover:from-blue-700 hover:via-blue-800 hover:to-blue-900 px-10 h-12 shadow-xl shadow-blue-500/40 hover:shadow-2xl hover:shadow-blue-600/50 rounded-xl font-bold text-base transition-all duration-300 transform hover:scale-105"
+                                >
+                                    <Plus className="h-5 w-5 mr-2" />
+                                    Save Application
+                                </Button>
                             </div>
                         </div>
-                    </div>
-                    
-                    <div className="flex justify-end gap-2">
-                        <Button
-                            variant="outline"
-                            onClick={() => {
-                                setShowModal(false);
-                                setNewApplication({
-                                    workflow: '',
-                                    product: '',
-                                    partner: '',
-                                    salesForecast: '',
-                                    status: 'In Progress',
-                                    startedDate: '',
-                                });
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={() => {
-                                // Handle save
-                                console.log('Save:', newApplication);
-                                setShowModal(false);
-                                setNewApplication({
-                                    workflow: '',
-                                    product: '',
-                                    partner: '',
-                                    salesForecast: '',
-                                    status: 'In Progress',
-                                    startedDate: '',
-                                });
-                            }}
-                        >
-                            Save Application
-                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>
