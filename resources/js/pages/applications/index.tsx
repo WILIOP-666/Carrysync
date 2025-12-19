@@ -29,6 +29,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { 
     ChevronDown, 
@@ -40,7 +46,9 @@ import {
     ChevronLeft, 
     ChevronRight,
     FileText,
-    MessageSquare
+    MessageSquare,
+    Edit,
+    Trash2
 } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -125,6 +133,7 @@ export default function ApplicationsIndexPage() {
     const [showWorkflowDropdown, setShowWorkflowDropdown] = React.useState(false);
     const [searchQuery, setSearchQuery] = React.useState('');
     const [showModal, setShowModal] = React.useState(false);
+    const [editingId, setEditingId] = React.useState<string | null>(null);
     const [newApplication, setNewApplication] = React.useState({
         workflow: '',
         product: '',
@@ -134,11 +143,37 @@ export default function ApplicationsIndexPage() {
         startedDate: '',
     });
     
+    const handleEdit = (application: Application) => {
+        setEditingId(application.id);
+        setNewApplication({
+            workflow: application.workflow,
+            product: application.product,
+            partner: application.partner,
+            salesForecast: application.salesForecast,
+            status: application.status,
+            startedDate: application.startedDate,
+        });
+        setShowModal(true);
+    };
+    
+    const handleCloseModal = () => {
+        setShowModal(false);
+        setEditingId(null);
+        setNewApplication({
+            workflow: '',
+            product: '',
+            partner: '',
+            salesForecast: '',
+            status: 'In Progress',
+            startedDate: '',
+        });
+    };
+    
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Applications" />
 
-            <div className="flex flex-col h-full bg-white p-6">
+            <div className="flex flex-col h-full p-6 ">
                 {/* Header */}
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-2">
@@ -175,37 +210,38 @@ export default function ApplicationsIndexPage() {
                 </div>
 
                 {/* Filters and Actions */}
-                <div className="flex items-center gap-4 mb-4">
-                    <div className="relative flex-1 max-w-sm">
-                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                        <Input
-                            placeholder="Search Particular"
-                            className="pl-10"
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                        />
-                    </div>
-                    
-                    <Button variant="outline" className="gap-2">
-                        <Filter className="h-4 w-4" />
-                        Saved Filters
-                    </Button>
-                    
-                    <Button variant="outline" className="gap-2">
-                        <Filter className="h-4 w-4" />
-                        Add New Filters
-                        <ChevronDown className="h-4 w-4" />
-                    </Button>
-
-                    <div className="relative ml-auto">
-                        <Button 
-                            className="gap-2"
-                            onClick={() => setShowModal(true)}
-                        >
-                            <Plus className="h-4 w-4" />
-                            New Application
+                <div className="py-4 border-b">
+                    <div className="flex items-center gap-4 mb-4 ">
+                        <div className="relative flex-1 max-w-sm">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                            <Input
+                                placeholder="Search Particular"
+                                className="pl-10"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                        </div>
+                        <Button variant="outline" className="gap-2">
+                            <Filter className="h-4 w-4" />
+                            Saved Filters
+                        </Button>
+                        
+                        <Button variant="outline" className="gap-2">
+                            <Filter className="h-4 w-4" />
+                            Add New Filters
+                            <ChevronDown className="h-4 w-4" />
                         </Button>
                     </div>
+                </div>
+
+                <div className="relative py-6 items-start">
+                    <Button 
+                        className="gap-2"
+                        onClick={() => setShowModal(true)}
+                    >
+                        <Plus className="h-4 w-4" />
+                        New Application
+                    </Button>
                 </div>
 
                 {/* Table */}
@@ -270,18 +306,55 @@ export default function ApplicationsIndexPage() {
                                     <TableCell>
                                         <div className="text-sm">{application.salesForecast}</div>
                                     </TableCell>
-                                    <TableCell>
-                                        <Badge variant={getStatusBadgeVariant(application.status)}>
-                                            {application.status}
-                                        </Badge>
+                                    <TableCell className={`
+                                        ${application.status === 'In Progress' ? 'bg-green-300' : ''}
+                                        ${application.status === 'At halt' ? 'bg-yellow-300' : ''}
+                                        ${application.status === 'Discontinued' ? 'bg-red-300' : ''}
+                                    `}>
+                                        <Select
+                                            value={application.status}
+                                            onValueChange={(value) => {
+                                                console.log('Update status:', application.id, value);
+                                                // Handle status update here
+                                            }}
+                                        >
+                                            <SelectTrigger className="h-8 w-full border-none shadow-none focus:ring-0 bg-transparent">
+                                                {application.status}
+                                            </SelectTrigger>
+                                            <SelectContent className="rounded-none">
+                                                <SelectItem value="In Progress" className="bg-green-300 rounded-none">
+                                                    In Progress
+                                                </SelectItem>
+                                                <SelectItem value="At halt" className="bg-yellow-300 rounded-none">
+                                                    At halt
+                                                </SelectItem>
+                                                <SelectItem value="Discontinued" className="bg-red-300 rounded-none">
+                                                    Discontinued
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </TableCell>
                                     <TableCell>
                                         <div className="text-sm">{application.startedDate}</div>
                                     </TableCell>
                                     <TableCell>
-                                        <Button variant="ghost" size="icon">
-                                            <MoreHorizontal className="h-4 w-4" />
-                                        </Button>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon">
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem onClick={() => handleEdit(application)}>
+                                                    <Edit className="h-4 w-4 mr-2" />
+                                                    Edit
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem className="text-red-600">
+                                                    <Trash2 className="h-4 w-4 mr-2" />
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -338,10 +411,10 @@ export default function ApplicationsIndexPage() {
                                 </div>
                                 <div className="flex-1">
                                     <DialogTitle className="text-3xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-purple-900 bg-clip-text text-transparent">
-                                        Add New Application
+                                        {editingId ? 'Edit Application' : 'Add New Application'}
                                     </DialogTitle>
                                     <DialogDescription className="text-gray-600 mt-2 text-base font-medium">
-                                        Create a comprehensive application with all essential details
+                                        {editingId ? 'Update the application details below' : 'Create a comprehensive application with all essential details'}
                                     </DialogDescription>
                                 </div>
                             </div>
@@ -491,39 +564,25 @@ export default function ApplicationsIndexPage() {
                             <div className="flex gap-4">
                                 <Button 
                                     variant="outline"
-                                    onClick={() => {
-                                        setShowModal(false);
-                                        setNewApplication({
-                                            workflow: '',
-                                            product: '',
-                                            partner: '',
-                                            salesForecast: '',
-                                            status: 'In Progress',
-                                            startedDate: '',
-                                        });
-                                    }}
+                                    onClick={handleCloseModal}
                                     className="px-8 h-12 border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100 rounded-xl font-semibold transition-all duration-200"
                                 >
                                     Cancel
                                 </Button>
                                 <Button
                                     onClick={() => {
-                                        // Handle save
-                                        console.log('Save:', newApplication);
-                                        setShowModal(false);
-                                        setNewApplication({
-                                            workflow: '',
-                                            product: '',
-                                            partner: '',
-                                            salesForecast: '',
-                                            status: 'In Progress',
-                                            startedDate: '',
-                                        });
+                                        // Handle save/update
+                                        if (editingId) {
+                                            console.log('Update:', editingId, newApplication);
+                                        } else {
+                                            console.log('Save:', newApplication);
+                                        }
+                                        handleCloseModal();
                                     }}
                                     className="bg-gradient-to-r from-blue-600 via-blue-700 to-blue-800 hover:from-blue-700 hover:via-blue-800 hover:to-blue-900 px-10 h-12 shadow-xl shadow-blue-500/40 hover:shadow-2xl hover:shadow-blue-600/50 rounded-xl font-bold text-base transition-all duration-300 transform hover:scale-105"
                                 >
                                     <Plus className="h-5 w-5 mr-2" />
-                                    Save Application
+                                    {editingId ? 'Update Application' : 'Save Application'}
                                 </Button>
                             </div>
                         </div>
