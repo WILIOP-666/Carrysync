@@ -3,7 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\Workflow;
+use App\Models\Partner;
+use App\Models\Product;
+use App\Models\Client;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ApplicationController extends Controller
 {
@@ -20,7 +25,24 @@ class ApplicationController extends Controller
      */
     public function create()
     {
-        //
+        return Inertia::render('applications/create', [
+            'workflows' => Workflow::all()->map(fn($w) => [
+                'id' => $w->workflow_id,
+                'name' => $w->workflow_name,
+            ]),
+            'partners' => Partner::all()->map(fn($p) => [
+                'id' => $p->partner_id,
+                'name' => $p->partner_name,
+            ]),
+            'products' => Product::all()->map(fn($p) => [
+                'id' => $p->product_id,
+                'name' => $p->name,
+            ]),
+            'clients' => Client::all()->map(fn($c) => [
+                'id' => $c->client_id,
+                'name' => $c->name,
+            ]),
+        ]);
     }
 
     /**
@@ -28,7 +50,20 @@ class ApplicationController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'workflow_id' => 'required|exists:workflows,workflow_id',
+            'partner_id' => 'required|exists:partners,partner_id',
+            'product_id' => 'required|exists:products,product_id',
+            'client_id' => 'required|exists:clients,client_id',
+            'sales_forecast' => 'nullable|numeric|min:0',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
+            'started_date' => 'nullable|date',
+        ]);
+
+        $application = Application::create($validated);
+
+        return redirect()->route('clients.show', $validated['client_id'])
+            ->with('success', 'Application created successfully.');
     }
 
     /**
@@ -52,7 +87,19 @@ class ApplicationController extends Controller
      */
     public function update(Request $request, Application $application)
     {
-        //
+        $validated = $request->validate([
+            'workflow_id' => 'required|exists:workflows,workflow_id',
+            'partner_id' => 'required|exists:partners,partner_id',
+            'product_id' => 'required|exists:products,product_id',
+            'sales_forecast' => 'nullable|numeric|min:0',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
+            'started_date' => 'nullable|date',
+        ]);
+
+        $application->update($validated);
+
+        return redirect()->route('clients.show', $application->client_id)
+            ->with('success', 'Application updated successfully.');
     }
 
     /**
@@ -60,6 +107,11 @@ class ApplicationController extends Controller
      */
     public function destroy(Application $application)
     {
-        //
+        $clientId = $application->client_id;
+        
+        $application->delete();
+
+        return redirect()->route('clients.show', $clientId)
+            ->with('success', 'Application deleted successfully.');
     }
 }

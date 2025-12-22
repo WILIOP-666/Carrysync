@@ -27,6 +27,9 @@ function LayoutContent({ children, breadcrumbs}: AppLayoutProps) {
           ${state === "expanded" ? "ml-[260px]" : "ml-[80px]"}
         `}
       >
+        <div className="p-6">
+            <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
+        </div>
         {children}
       </SidebarInset>
     </div>
@@ -34,26 +37,20 @@ function LayoutContent({ children, breadcrumbs}: AppLayoutProps) {
 }
 
 export default function AppLayout({ children, breadcrumbs= [] }: AppLayoutProps) {
+  return (
+    <SidebarProvider defaultOpen={true}>
+      <div className="flex min-h-screen w-full flex-col">
+        {/* === FIXED NAVBAR === */}
+        <div className="fixed top-0 left-0 w-full z-20 bg-white border-b shadow-sm h-[64px]">
+          <Navbar />
+        </div>
 
-    return (
-        <SidebarProvider defaultOpen={true}>
-            <div className="flex min-h-screen w-full flex-col">
-                <div className="fixed top-0 left-0 w-full z-20 bg-white border-b shadow-sm h-[64px]">
-                    <Navbar />
-                </div>
-                <div className="h-16" />
-                <div className="flex flex-1 h-[calc(100vh-64px)]">
-                    <div className="fixed top-16 h-[calc(100vh-64px)]">
-                        <AppSidebar />
-                    </div>
-                    <SidebarInset className="flex-1 ml-[260px] overflow-hidden">
-                        <div className="p-6">
-                            <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
-                        </div>
-                        {children}
-                    </SidebarInset>
-                </div>
-            </div>
-        </SidebarProvider>
-    );
+        {/* Spacer supaya konten gak ketutup navbar */}
+        <div className="h-[64px]" />
+
+        {/* === LAYOUT CONTENT === */}
+        <LayoutContent breadcrumbs={breadcrumbs}>{children}</LayoutContent>
+      </div>
+    </SidebarProvider>
+  );
 }
