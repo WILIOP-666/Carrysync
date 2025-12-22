@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->foreign('product_type_id')->references('product_types_id')->on('product_types');
+            $table->foreign('product_type_id')->references('product_type_id')->on('product_types');
         });
     }
 
