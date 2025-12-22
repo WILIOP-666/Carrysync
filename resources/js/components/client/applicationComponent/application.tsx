@@ -1,13 +1,21 @@
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
     Calendar,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    Edit,
     Filter,
     MoreHorizontal,
     MoreVertical,
     Plus,
     Search,
+    Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -21,10 +29,21 @@ interface Application {
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
+    // Add these optional fields for editing
+    workflow_id?: number;
+    partner_id?: number;
+    product_id?: number;
+    client_id?: number;
+    sales_forecast?: string;
+    raw_status?: string; // Raw database status value
+    raw_started_date?: string; // ISO format date for input
 }
 
 interface ApplicationsTableProps {
     applications?: Application[];
+    onAddApplication: () => void;
+    onEditApplication?: (application: Application) => void;
+    onDeleteApplication?: (applicationId: string) => void;
 }
 
 const getStatusColor = (status: Application['status']) => {
@@ -42,6 +61,9 @@ const getStatusColor = (status: Application['status']) => {
 
 export default function ApplicationsTable({
     applications = [],
+    onAddApplication,
+    onEditApplication,
+    onDeleteApplication,
 }: ApplicationsTableProps) {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 6;
@@ -126,7 +148,10 @@ export default function ApplicationsTable({
             <div className="bg-gray-50 px-4 py-4">
                 {/* New Application Button */}
                 <div className="mb-3">
-                    <button className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700">
+                    <button
+                        onClick={onAddApplication}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+                    >
                         <Plus className="h-3.5 w-3.5" />
                         New Application
                     </button>
@@ -255,9 +280,47 @@ export default function ApplicationsTable({
                                                 </div>
                                             </td>
                                             <td className="px-3 py-2.5 text-center">
-                                                <button className="rounded p-1 transition-colors hover:bg-gray-100">
-                                                    <MoreVertical className="h-4 w-4 text-gray-400" />
-                                                </button>
+                                                {onEditApplication ? (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger
+                                                            asChild
+                                                        >
+                                                            <button className="rounded p-1 transition-colors hover:bg-gray-100">
+                                                                <MoreVertical className="h-4 w-4 text-gray-400" />
+                                                            </button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
+                                                                onClick={() =>
+                                                                    onEditApplication(
+                                                                        app,
+                                                                    )
+                                                                }
+                                                                className="cursor-pointer"
+                                                            >
+                                                                <Edit className="mr-2 h-4 w-4" />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                            {onDeleteApplication && (
+                                                                <DropdownMenuItem
+                                                                    onClick={() =>
+                                                                        onDeleteApplication(
+                                                                            app.id,
+                                                                        )
+                                                                    }
+                                                                    className="cursor-pointer text-red-600 focus:text-red-600"
+                                                                >
+                                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                                    Delete
+                                                                </DropdownMenuItem>
+                                                            )}
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                ) : (
+                                                    <button className="rounded p-1 transition-colors hover:bg-gray-100">
+                                                        <MoreVertical className="h-4 w-4 text-gray-400" />
+                                                    </button>
+                                                )}
                                             </td>
                                         </tr>
                                     ))

@@ -19,7 +19,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ArrowUpDown,
     ChevronDown,
@@ -32,6 +32,7 @@ import {
     Search,
 } from 'lucide-react';
 import React from 'react';
+import AddProspectModal from '@/components/client/addProspectModal';
 
 interface Client {
     id: string;
@@ -84,6 +85,7 @@ export default function ClientIndexPage({ clients }: Props) {
     const [expandedClientId, setExpandedClientId] = React.useState<
         string | null
     >(null);
+    const [isProspectModalOpen, setIsProspectModalOpen] = React.useState(false);
 
     const toggleClientExpansion = (clientId: string) => {
         setExpandedClientId(expandedClientId === clientId ? null : clientId);
@@ -206,20 +208,20 @@ export default function ClientIndexPage({ clients }: Props) {
             {/* Main Content */}
             <div className="bg-gray-50 px-4 py-4">
                 {/* Prospects Button and Tabs */}
-                <div className="mb-3 flex items-center justify-between">
-                    <Button className="h-8 gap-1.5 bg-blue-600 text-xs text-white hover:bg-blue-700">
-                        <Plus className="h-3.5 w-3.5" />
-                        Prospects
-                    </Button>
+                <div className="flex items-center justify-between px-6 py-4">
+                    <AddProspectModal
+                        open={isProspectModalOpen}
+                        onOpenChange={setIsProspectModalOpen}
+                    />
 
                     <div className="flex items-center gap-6">
-                        <span className="text-xs text-gray-600">
+                        <span className="text-sm text-gray-600">
                             Prospects(18)
                         </span>
-                        <span className="border-b-2 border-green-600 pb-1 text-xs font-medium text-green-600">
-                            Clients({clients.length})
+                        <span className="border-b-2 border-green-600 pb-1 text-sm font-medium text-green-600">
+                            Clients(10)
                         </span>
-                        <span className="text-xs text-gray-600">
+                        <span className="text-sm text-gray-600">
                             Archived(0)
                         </span>
                     </div>
@@ -364,9 +366,15 @@ export default function ClientIndexPage({ clients }: Props) {
                                                                 .join('')}
                                                         </AvatarFallback>
                                                     </Avatar>
-                                                    <span className="text-xs font-medium">
+                                                    <Link
+                                                        href={`/clients/${client.id}/detail`}
+                                                        className="text-xs font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                                                        onClick={(e) =>
+                                                            e.stopPropagation()
+                                                        }
+                                                    >
                                                         {client.name}
-                                                    </span>
+                                                    </Link>
                                                 </div>
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5">

@@ -74,9 +74,18 @@ class ClientController extends Controller
                 'partner' => $app->partner->partner_name ?? '',
                 'partnerSubtext' => $app->partner->subtext ?? $app->partner->description ?? '',
                 'salesForecast' => $app->sales_forecast ? number_format($app->sales_forecast, 2) . 'AUD' : '0.00AUD',
-                'status' => $this->formatStatus($app->status),
+                'status' => $this->formatStatus($app->status), // For display
                 'startedDate' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
                 'lastUpdated' => $app->updated_at ? $app->updated_at->format('d-m-Y') : '',
+                
+                // Add these for editing (raw values from database)
+                'workflow_id' => $app->workflow_id,
+                'partner_id' => $app->partner_id,
+                'product_id' => $app->product_id,
+                'client_id' => $app->client_id,
+                'sales_forecast' => $app->sales_forecast,
+                'raw_status' => $app->status, // Add raw status for form
+                'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '', // Add ISO format for date input
             ];
         });
     }
@@ -141,7 +150,21 @@ class ClientController extends Controller
                 'email' => $client->email,
                 'phone' => $client->phone ?? null,
             ],
-            'applications' => $this->mapApplications($client->applications)
+            'applications' => $this->mapApplications($client->applications),
+            
+            // Add these for the modal dropdowns
+            'workflows' => \App\Models\Workflow::all()->map(fn($w) => [
+                'id' => $w->workflow_id,
+                'name' => $w->workflow_name,
+            ]),
+            'partners' => \App\Models\Partner::all()->map(fn($p) => [
+                'id' => $p->partner_id,
+                'name' => $p->partner_name,
+            ]),
+            'products' => \App\Models\Product::all()->map(fn($p) => [
+                'id' => $p->product_id,
+                'name' => $p->name,
+            ]),
         ]);
     }
 
