@@ -8,6 +8,7 @@ class StagesDocument extends Model
 {
     protected $fillable = [
         'document_type',
+        'url',
         'description',
         'allow_client',
         'mandatory',

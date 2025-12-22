@@ -103,6 +103,7 @@ export default function Index({
             ),
             enableSorting: false,
             enableHiding: false,
+            size: 40,
         },
         {
             accessorKey: 'partner_name',
@@ -112,6 +113,7 @@ export default function Index({
                     {row.getValue('partner_name')}
                 </div>
             ),
+            size: 150,
         },
         {
             accessorKey: 'email',
@@ -124,13 +126,17 @@ export default function Index({
                     {row.getValue('email')}
                 </a>
             ),
+            size: 180,
         },
         {
             accessorKey: 'sync',
             header: 'Sync',
             cell: ({ row }) => (
-                <span className="text-gray-700">{row.getValue('sync')}</span>
+                <span className="text-xs text-gray-700">
+                    {row.getValue('sync')}
+                </span>
             ),
+            size: 100,
         },
         {
             accessorKey: 'workflows',
@@ -138,11 +144,11 @@ export default function Index({
             cell: ({ row }) => {
                 const workflows = row.original.workflows;
                 return (
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex max-w-[200px] flex-wrap gap-1">
                         {workflows?.map((workflow) => (
                             <span
                                 key={workflow.workflow_id}
-                                className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-1 text-xs whitespace-nowrap"
+                                className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] whitespace-nowrap"
                             >
                                 {workflow.workflow_name}
                                 <button className="flex-shrink-0 text-gray-400 hover:text-gray-600">
@@ -154,56 +160,62 @@ export default function Index({
                 );
             },
             enableSorting: false,
+            size: 200,
         },
         {
             accessorKey: 'partner_type',
             header: 'Partner Type',
             cell: ({ row }) => (
-                <span className="text-gray-700">
+                <span className="text-xs text-gray-700">
                     {row.getValue('partner_type')}
                 </span>
             ),
+            size: 110,
         },
         {
             accessorKey: 'city',
             header: 'City',
             cell: ({ row }) => (
                 <div>
-                    <div className="text-sm font-medium text-gray-900">
+                    <div className="text-xs font-medium text-gray-900">
                         {row.getValue('city')}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-[10px] text-gray-500">
                         {row.original.country}
                     </div>
                 </div>
             ),
+            size: 100,
         },
         {
             accessorKey: 'products',
             header: 'Products',
             cell: ({ row }) => (
-                <div className="text-center text-gray-700">
+                <div className="text-center text-xs text-gray-700">
                     {row.getValue('products')}
                 </div>
             ),
+            size: 70,
         },
         {
             accessorKey: 'enrolled',
             header: 'Enrolled',
             cell: ({ row }) => (
-                <div className="text-center text-gray-700">
+                <div className="text-center text-xs text-gray-700">
                     {row.getValue('enrolled')}
                 </div>
             ),
+            size: 70,
         },
         {
             accessorKey: 'in_progress',
             header: 'In Progress',
             cell: ({ row }) => (
-                <div className="text-center text-gray-700">
+                <div className="text-center text-xs text-gray-700">
                     {row.getValue('in_progress')}
                 </div>
             ),
+            size: 80,
         },
         {
             id: 'actions',
@@ -295,6 +307,7 @@ export default function Index({
                 );
             },
             enableSorting: false,
+            size: 70,
         },
     ];
 
@@ -349,33 +362,33 @@ export default function Index({
 
             {/* Header Section */}
             <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center justify-between px-6 py-3">
+                <div className="flex items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-2">
                         <img src="../../Assets/buildings-2.svg" alt="" />
-                        <h1 className="text-base font-medium text-gray-700">
+                        <h1 className="text-sm font-medium text-gray-700">
                             Partners
                         </h1>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
                         <Button
                             variant="outline"
                             size="sm"
-                            className="h-9 gap-2 border-gray-300 text-gray-700"
+                            className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
                         >
                             Branch: Kathmandu
-                            <ChevronDown className="h-4 w-4" />
+                            <ChevronDown className="h-3 w-3" />
                         </Button>
                         <Button
                             variant="outline"
                             size="sm"
-                            className="h-9 gap-2 border-gray-300 text-gray-700"
+                            className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
                         >
-                            <Calendar className="h-4 w-4" />
+                            <Calendar className="h-3 w-3" />
                             Date
-                            <ChevronDown className="h-4 w-4" />
+                            <ChevronDown className="h-3 w-3" />
                         </Button>
                         <button className="text-gray-400 hover:text-gray-600">
-                            <MoreHorizontal className="h-5 w-5" />
+                            <MoreHorizontal className="h-4 w-4" />
                         </button>
                     </div>
                 </div>
@@ -383,118 +396,144 @@ export default function Index({
 
             {/* Filters Section */}
             <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-3 px-6 py-4">
+                <div className="flex items-center gap-2 px-4 py-3">
                     <div className="relative max-w-xs flex-1">
-                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                        <Search className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
                         <Input
                             placeholder="Search Particular"
                             value={globalFilter ?? ''}
                             onChange={(e) => setGlobalFilter(e.target.value)}
-                            className="h-9 border-gray-300 pl-9 text-sm"
+                            className="h-8 border-gray-300 pl-8 text-xs"
                         />
                     </div>
                     <Button
                         variant="outline"
                         size="sm"
-                        className="h-9 gap-2 border-gray-300 text-gray-700"
+                        className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
                     >
-                        <Filter className="h-4 w-4" />
+                        <Filter className="h-3 w-3" />
                         Saved Filters
                     </Button>
                     <Button
                         variant="outline"
                         size="sm"
-                        className="h-9 gap-2 border-gray-300 text-gray-700"
+                        className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
                     >
-                        <Filter className="h-4 w-4" />
+                        <Filter className="h-3 w-3" />
                         Add New Filters
-                        <ChevronDown className="h-4 w-4" />
+                        <ChevronDown className="h-3 w-3" />
                     </Button>
                 </div>
             </div>
 
             {/* Main Content */}
-            <div className="bg-gray-50 px-6 py-6">
+            <div className="bg-gray-50 px-4 py-4">
                 {/* New Partner Button */}
-                <div className="mb-4">
+                <div className="mb-3">
                     <Link href="/partners/create">
-                        <Button className="h-9 gap-2 bg-primary text-sm text-white hover:bg-primary/90">
-                            <Plus className="h-4 w-4" />
+                        <Button className="h-8 gap-1.5 bg-primary text-xs text-white hover:bg-primary/90">
+                            <Plus className="h-3.5 w-3.5" />
                             New Partner
                         </Button>
                     </Link>
                 </div>
 
-                {/* Table */}
-                <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                    <table className="w-full text-xs md:text-sm">
-                        <thead>
-                            {table.getHeaderGroups().map((headerGroup) => (
-                                <tr
-                                    key={headerGroup.id}
-                                    className="border-b border-gray-200 bg-white"
-                                >
-                                    {headerGroup.headers.map((header) => (
-                                        <th
-                                            key={header.id}
-                                            className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6"
-                                        >
-                                            {header.isPlaceholder
-                                                ? null
-                                                : flexRender(
-                                                      header.column.columnDef
-                                                          .header,
-                                                      header.getContext(),
-                                                  )}
-                                        </th>
-                                    ))}
-                                </tr>
-                            ))}
-                        </thead>
-                        <tbody>
-                            {table.getRowModel().rows?.length ? (
-                                table.getRowModel().rows.map((row) => (
+                {/* Table Container */}
+                <div className="w-full overflow-hidden">
+                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+                        <table className="w-full text-xs">
+                            <thead>
+                                {table.getHeaderGroups().map((headerGroup) => (
                                     <tr
-                                        key={row.id}
-                                        className="border-b border-gray-200 hover:bg-gray-50"
+                                        key={headerGroup.id}
+                                        className="border-b border-gray-200 bg-gray-50"
                                     >
-                                        {row.getVisibleCells().map((cell) => (
-                                            <td
-                                                key={cell.id}
-                                                className="px-3 py-3 whitespace-nowrap md:px-6"
+                                        {headerGroup.headers.map((header) => (
+                                            <th
+                                                key={header.id}
+                                                style={{
+                                                    width: header.column
+                                                        .columnDef.size
+                                                        ? `${header.column.columnDef.size}px`
+                                                        : 'auto',
+                                                    minWidth: header.column
+                                                        .columnDef.size
+                                                        ? `${header.column.columnDef.size}px`
+                                                        : 'auto',
+                                                }}
+                                                className="px-3 py-2.5 text-left font-medium text-gray-600"
                                             >
-                                                {flexRender(
-                                                    cell.column.columnDef.cell,
-                                                    cell.getContext(),
-                                                )}
-                                            </td>
+                                                {header.isPlaceholder
+                                                    ? null
+                                                    : flexRender(
+                                                          header.column
+                                                              .columnDef.header,
+                                                          header.getContext(),
+                                                      )}
+                                            </th>
                                         ))}
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={columns.length}
-                                        className="h-24 px-3 py-3 text-center text-gray-500 md:px-6"
-                                    >
-                                        No partners found.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                ))}
+                            </thead>
+                            <tbody>
+                                {table.getRowModel().rows?.length ? (
+                                    table.getRowModel().rows.map((row) => (
+                                        <tr
+                                            key={row.id}
+                                            className="border-b border-gray-200 hover:bg-gray-50"
+                                        >
+                                            {row
+                                                .getVisibleCells()
+                                                .map((cell) => (
+                                                    <td
+                                                        key={cell.id}
+                                                        style={{
+                                                            width: cell.column
+                                                                .columnDef.size
+                                                                ? `${cell.column.columnDef.size}px`
+                                                                : 'auto',
+                                                            maxWidth: cell
+                                                                .column
+                                                                .columnDef.size
+                                                                ? `${cell.column.columnDef.size}px`
+                                                                : 'auto',
+                                                        }}
+                                                        className="px-3 py-2.5"
+                                                    >
+                                                        {flexRender(
+                                                            cell.column
+                                                                .columnDef.cell,
+                                                            cell.getContext(),
+                                                        )}
+                                                    </td>
+                                                ))}
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={columns.length}
+                                            className="h-24 px-3 py-2.5 text-center text-gray-500"
+                                        >
+                                            No partners found.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 {/* Pagination */}
-                <div className="mt-6 flex flex-col gap-4 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-4 flex flex-col gap-3 border-t border-gray-200 pt-3 sm:flex-row sm:items-center sm:justify-between">
                     <Button
                         variant="outline"
                         size="sm"
                         onClick={() => table.previousPage()}
                         disabled={!table.getCanPreviousPage()}
-                        className="h-9 w-full gap-2 text-sm sm:w-auto"
+                        className="h-8 w-full gap-1.5 text-xs sm:w-auto"
                     >
-                        <ChevronLeft className="h-4 w-4" />
+                        <ChevronLeft className="h-3.5 w-3.5" />
                         Previous
                     </Button>
 
@@ -503,7 +542,7 @@ export default function Index({
                             pageNum === '...' ? (
                                 <span
                                     key={`ellipsis-${idx}`}
-                                    className="flex items-center px-1 text-gray-500"
+                                    className="flex items-center px-1 text-xs text-gray-500"
                                 >
                                     ...
                                 </span>
@@ -515,7 +554,7 @@ export default function Index({
                                             (pageNum as number) - 1,
                                         )
                                     }
-                                    className={`h-10 w-10 rounded-lg text-sm font-medium ${
+                                    className={`h-8 w-8 rounded-lg text-xs font-medium ${
                                         table.getState().pagination
                                             .pageIndex ===
                                         (pageNum as number) - 1
@@ -534,10 +573,10 @@ export default function Index({
                         size="sm"
                         onClick={() => table.nextPage()}
                         disabled={!table.getCanNextPage()}
-                        className="h-9 w-full gap-2 text-sm sm:w-auto"
+                        className="h-8 w-full gap-1.5 text-xs sm:w-auto"
                     >
                         Next
-                        <ChevronRight className="h-4 w-4" />
+                        <ChevronRight className="h-3.5 w-3.5" />
                     </Button>
                 </div>
             </div>

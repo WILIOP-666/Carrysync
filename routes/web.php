@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
@@ -44,7 +45,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
-        Route::get('/detail', 'show')->name('show');
+        Route::get('/{client}/detail', 'show')->name('show');
+    });
+
+    Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{application}/detail', 'show')->name('show');
+        Route::put('/{application}', 'update')->name('update');
+        Route::delete('/{application}', 'destroy')->name('destroy');
     });
 
     Route::prefix('workflows')->controller(WorkflowController::class)->name('workflows.')->group(function(){
