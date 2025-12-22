@@ -57,6 +57,10 @@ class User extends Authenticatable
         return $this->belongsTo(OfficeBranch::class, 'office_branch_id');
     }
 
+    public function role() {
+        return $this->belongsTo(Roles::class, 'role_id', 'role_id');
+    }
+
 
     public function assignedClients() {
         return $this->hasMany(Client::class, 'assignee_id');
