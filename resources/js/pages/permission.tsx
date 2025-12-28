@@ -1,6 +1,8 @@
 import AppLayout from "@/layouts/app-layout";
 import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
+import { useState } from "react";
+import AddRoleModal from "@/components/permissions/AddRoleModal";
 
 export default function Permissions() {
   const roles = [
@@ -11,6 +13,8 @@ export default function Permissions() {
     { name: "Editor", desc: "Test Description...", count: 2 },
     { name: "Custom", desc: "Test Description", count: 60 },
   ];
+
+  const [openAddRole, setOpenAddRole] = useState(false);
 
   return (
     <AppLayout>
@@ -61,9 +65,11 @@ export default function Permissions() {
 
           {/* === Add New Role === */}
           <div className="border-b px-4 py-4 bg-gray-50">
-            <button className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:opacity-90 transition">
-              <IconAssets name="plus" className="w-6 h-6" />
-              Add New Role
+            <button
+                onClick={() => setOpenAddRole(true)}
+                className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 shadow">
+                <IconAssets name="plus" className="w-6 h-6" />
+                Add New Role
             </button>
           </div>
 
@@ -176,6 +182,10 @@ export default function Permissions() {
 
         </div>
       </div>
+        <AddRoleModal
+        open={openAddRole}
+        onClose={() => setOpenAddRole(false)}
+        />
     </AppLayout>
   );
 }
