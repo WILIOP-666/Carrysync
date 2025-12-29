@@ -24,6 +24,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
 
+    Route::get('/users', function () {
+        return Inertia::render('user');
+    })->name('users');
+
+    Route::get('/permission ', function () {
+        return Inertia::render('permission');
+    })->name('permission');
+
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');

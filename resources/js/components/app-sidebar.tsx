@@ -90,8 +90,8 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Team',
             icon: () => <IconAssets name="Team" />,
             items: [
-                { title: 'Users', href: '#' },
-                { title: 'Permissions', href: '#' },
+                { title: 'Users', href: '/users' },
+                { title: 'Permissions', href: '/permission' },
             ],
         },
     ],
