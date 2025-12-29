@@ -5,7 +5,8 @@ use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
 use App\Http\Controllers\ApplicationController;
-use App\Http\Controllers\ClientController;
+use App\Http\Controllers\Client\ClientController;
+use App\Http\Controllers\Client\ClientApplicationController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
@@ -48,7 +49,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{client}/detail', 'show')->name('show');
     });
 
-    Route::prefix('client-applications')->controller(ApplicationController::class)->name('client-applications.')->group(function () {
+    Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
@@ -81,6 +82,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{id}', 'update')->name('update');
+        Route::delete('/{id}', 'destroy')->name('destroy');
     });
 
 });
