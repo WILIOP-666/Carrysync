@@ -7,6 +7,7 @@ import { useState } from 'react';
 import ActivityFeed from '../../components/client/activityFeeds';
 import AddApplicationModal from '../../components/client/applicationComponent/addApplication';
 import ApplicationsTable from '../../components/client/applicationComponent/application';
+import ApplicationDetail from '../../components/client/applicationComponent/applicationDetailComponent/detail';
 import DeleteConfirmationDialog from '../../components/client/applicationComponent/deleteConfirmationDialog';
 import EditApplicationModal from '../../components/client/applicationComponent/editApplication';
 import FilterBar from '../../components/client/filterBar';
@@ -30,7 +31,6 @@ interface Application {
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
-    // Add these optional fields for editing
     workflow_id?: number;
     partner_id?: number;
     product_id?: number;
@@ -88,6 +88,8 @@ export default function Detail({
         string | null
     >(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [viewingApplicationDetail, setViewingApplicationDetail] =
+        useState(false);
 
     const handleEditApplication = (app: Application) => {
         setSelectedApplication(app);
@@ -97,6 +99,17 @@ export default function Detail({
     const handleDeleteClick = (applicationId: string) => {
         setApplicationToDelete(applicationId);
         setIsDeleteDialogOpen(true);
+    };
+
+    const handleViewApplication = (app: Application) => {
+        setSelectedApplication(app);
+        setViewingApplicationDetail(true);
+        setActiveTab('Applications');
+    };
+
+    const handleBackToApplicationsList = () => {
+        setViewingApplicationDetail(false);
+        setSelectedApplication(null);
     };
 
     const handleConfirmDelete = () => {
@@ -120,12 +133,30 @@ export default function Detail({
             case 'Activities':
                 return <ActivityFeed />;
             case 'Applications':
+                if (viewingApplicationDetail && selectedApplication) {
+                    return (
+                        <div>
+                            <button
+                                onClick={handleBackToApplicationsList}
+                                className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                            >
+                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M15.8346 10.0003H4.16797M4.16797 10.0003L10.0013 15.8337M4.16797 10.0003L10.0013 4.16699" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round"/>
+                                </svg>
+                                Back to Applications
+                            </button>
+                            <ApplicationDetail />
+                        </div>
+                    );
+
+                }
                 return (
                     <ApplicationsTable
                         applications={initialApplications}
                         onAddApplication={() => setIsAddModalOpen(true)}
                         onEditApplication={handleEditApplication}
                         onDeleteApplication={handleDeleteClick}
+                        onViewApplication={handleViewApplication}
                     />
                 );
             case 'Interested Services':

@@ -29,14 +29,14 @@ interface Application {
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
-    // Add these optional fields for editing
+
     workflow_id?: number;
     partner_id?: number;
     product_id?: number;
     client_id?: number;
     sales_forecast?: string;
-    raw_status?: string; // Raw database status value
-    raw_started_date?: string; // ISO format date for input
+    raw_status?: string;
+    raw_started_date?: string;
 }
 
 interface ApplicationsTableProps {
@@ -44,6 +44,7 @@ interface ApplicationsTableProps {
     onAddApplication: () => void;
     onEditApplication?: (application: Application) => void;
     onDeleteApplication?: (applicationId: string) => void;
+    onViewApplication?: (application: Application) => void;
 }
 
 const getStatusColor = (status: Application['status']) => {
@@ -64,6 +65,7 @@ export default function ApplicationsTable({
     onAddApplication,
     onEditApplication,
     onDeleteApplication,
+    onViewApplication,
 }: ApplicationsTableProps) {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 6;
@@ -92,6 +94,13 @@ export default function ApplicationsTable({
         }
 
         return pages;
+    };
+
+    const handleApplicationClick = (app: Application) => {
+        // Call the parent's view handler if provided
+        if (onViewApplication) {
+            onViewApplication(app);
+        }
     };
 
     return (
@@ -173,22 +182,22 @@ export default function ApplicationsTable({
                                         />
                                     </th>
                                     <th
-                                        style={{ width: '110px' }}
-                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
-                                    >
-                                        Workflow
-                                    </th>
-                                    <th
                                         style={{ width: '180px' }}
                                         className="px-3 py-2.5 text-left font-medium text-gray-600"
                                     >
-                                        Product
+                                        Application Name
                                     </th>
                                     <th
                                         style={{ width: '160px' }}
                                         className="px-3 py-2.5 text-left font-medium text-gray-600"
                                     >
                                         Partner
+                                    </th>
+                                    <th
+                                        style={{ width: '110px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Workflow
                                     </th>
                                     <th
                                         style={{ width: '100px' }}
@@ -236,14 +245,16 @@ export default function ApplicationsTable({
                                                 />
                                             </td>
                                             <td className="px-3 py-2.5">
-                                                <div className="text-xs font-medium text-gray-900">
-                                                    {app.workflow}
-                                                </div>
-                                            </td>
-                                            <td className="px-3 py-2.5">
-                                                <div className="text-xs text-gray-900">
+                                                <button
+                                                    onClick={() =>
+                                                        handleApplicationClick(
+                                                            app,
+                                                        )
+                                                    }
+                                                    className="text-left text-xs text-gray-900 hover:text-indigo-600 hover:underline"
+                                                >
                                                     {app.product}
-                                                </div>
+                                                </button>
                                             </td>
                                             <td className="px-3 py-2.5">
                                                 <div className="text-xs font-medium text-gray-900">
@@ -251,6 +262,11 @@ export default function ApplicationsTable({
                                                 </div>
                                                 <div className="text-[10px] text-gray-500">
                                                     {app.partnerSubtext}
+                                                </div>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs font-medium text-gray-900">
+                                                    {app.workflow}
                                                 </div>
                                             </td>
                                             <td className="px-3 py-2.5">
