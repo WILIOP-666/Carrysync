@@ -124,7 +124,9 @@ export default function Company({ branches }: Props) {
             tags.push({ label: 'Head Office', variant: 'warning' });
         }
 
-        tags.push({ label: branch.city, variant: 'info' });
+        if (branch.city) {
+            tags.push({ label: branch.city, variant: 'info' });
+        }
 
         return tags;
     };
@@ -137,14 +139,6 @@ export default function Company({ branches }: Props) {
                 <Tabs defaultValue="company" className="w-full">
                     <div className="rounded-s bg-white px-6 py-4">
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <span className="flex items-center gap-1">
-                                    <span className="text-primary">⚙</span>{' '}
-                                    Settings
-                                </span>
-                                <span>/</span>
-                                <span>Company</span>
-                            </div>
                             <div className="relative w-64">
                                 <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                                 <Input

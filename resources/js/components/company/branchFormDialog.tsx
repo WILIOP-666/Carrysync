@@ -148,7 +148,7 @@ export function BranchFormDialog({
                                             office_name: e.target.value,
                                         })
                                     }
-                                    placeholder="Nipuna Prabiddhik Sewa"
+                                    placeholder="Company Name"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -167,7 +167,7 @@ export function BranchFormDialog({
                                             })
                                         }
                                         className="rounded-l-none"
-                                        placeholder="nipunasewa.com"
+                                        placeholder="company.com"
                                     />
                                 </div>
                             </div>
