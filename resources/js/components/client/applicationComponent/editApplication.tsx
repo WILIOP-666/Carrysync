@@ -140,38 +140,38 @@ export default function EditApplicationModal({
                 <form onSubmit={handleSubmit}>
                     <div className="max-h-[calc(90vh-180px)] overflow-y-auto p-6">
                         <div className="space-y-5">
-                            {/* Workflow Selection */}
+                            {/* Product Selection */}
                             <div className="space-y-2">
                                 <Label
-                                    htmlFor="workflow_id"
+                                    htmlFor="product_id"
                                     className="text-sm font-medium text-gray-700"
                                 >
-                                    Workflow{' '}
+                                    Application Name{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
                                 <Select
-                                    value={data.workflow_id}
+                                    value={data.product_id}
                                     onValueChange={(value) =>
-                                        setData('workflow_id', value)
+                                        setData('product_id', value)
                                     }
                                 >
                                     <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                        <SelectValue placeholder="Select workflow" />
+                                        <SelectValue placeholder="Select product" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {workflows.map((workflow) => (
+                                        {products.map((product) => (
                                             <SelectItem
-                                                key={workflow.id}
-                                                value={String(workflow.id)}
+                                                key={product.id}
+                                                value={String(product.id)}
                                             >
-                                                {workflow.name}
+                                                {product.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.workflow_id && (
+                                {errors.product_id && (
                                     <p className="text-sm text-red-500">
-                                        {errors.workflow_id}
+                                        {errors.product_id}
                                     </p>
                                 )}
                             </div>
@@ -212,38 +212,38 @@ export default function EditApplicationModal({
                                 )}
                             </div>
 
-                            {/* Product Selection */}
+                            {/* Workflow Selection */}
                             <div className="space-y-2">
                                 <Label
-                                    htmlFor="product_id"
+                                    htmlFor="workflow_id"
                                     className="text-sm font-medium text-gray-700"
                                 >
-                                    Product{' '}
+                                    Workflow{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
                                 <Select
-                                    value={data.product_id}
+                                    value={data.workflow_id}
                                     onValueChange={(value) =>
-                                        setData('product_id', value)
+                                        setData('workflow_id', value)
                                     }
                                 >
                                     <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                        <SelectValue placeholder="Select product" />
+                                        <SelectValue placeholder="Select workflow" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        {products.map((product) => (
+                                        {workflows.map((workflow) => (
                                             <SelectItem
-                                                key={product.id}
-                                                value={String(product.id)}
+                                                key={workflow.id}
+                                                value={String(workflow.id)}
                                             >
-                                                {product.name}
+                                                {workflow.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                {errors.product_id && (
+                                {errors.workflow_id && (
                                     <p className="text-sm text-red-500">
-                                        {errors.product_id}
+                                        {errors.workflow_id}
                                     </p>
                                 )}
                             </div>

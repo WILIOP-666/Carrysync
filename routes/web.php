@@ -5,11 +5,13 @@ use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
 use App\Http\Controllers\ApplicationController;
-use App\Http\Controllers\ClientController;
+use App\Http\Controllers\Client\ClientController;
+use App\Http\Controllers\Client\ClientApplicationController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\OfficeBranchController;
+use App\Http\Controllers\TaskController;
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
@@ -21,6 +23,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
+
+    Route::get('/users', function () {
+        return Inertia::render('user');
+    })->name('users');
+
+    Route::get('/permission ', function () {
+        return Inertia::render('permission');
+    })->name('permission');
 
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -48,7 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{client}/detail', 'show')->name('show');
     });
 
-    Route::prefix('client-applications')->controller(ApplicationController::class)->name('client-applications.')->group(function () {
+    Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
@@ -81,6 +91,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{id}', 'update')->name('update');
+        Route::delete('/{id}', 'destroy')->name('destroy');
+    });
+
+    Route::prefix('tasks')->controller(TaskController::class)->name('tasks.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{task}/detail', 'show')->name('show');
+        Route::get('/{task}/edit', 'edit')->name('edit');
+        Route::put('/{task}', 'update')->name('update');
+        Route::delete('/{task}', 'destroy')->name('destroy');
     });
 
 });

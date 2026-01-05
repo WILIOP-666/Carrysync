@@ -9,7 +9,7 @@ class OfficeBranch extends Model
     protected $table = 'office_branches';
     protected $primaryKey = 'office_branch_id';
     protected $fillable = [
-       'company_name', 
+       'office_name', 
        'website', 
        'branch_type', 
        'registered_business_name', 
