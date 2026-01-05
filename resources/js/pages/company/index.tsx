@@ -124,7 +124,9 @@ export default function Company({ branches }: Props) {
             tags.push({ label: 'Head Office', variant: 'warning' });
         }
 
-        tags.push({ label: branch.city, variant: 'info' });
+        if (branch.city) {
+            tags.push({ label: branch.city, variant: 'info' });
+        }
 
         return tags;
     };

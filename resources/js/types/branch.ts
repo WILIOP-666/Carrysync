@@ -25,6 +25,7 @@ export interface Branch {
 }
 
 export interface BranchFormData {
+    files: File[];
     office_name: string;
     website: string;
     branch_type: string;

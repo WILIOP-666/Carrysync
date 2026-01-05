@@ -1,3 +1,4 @@
+import Dropzone from '@/components/Dropzone';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -16,7 +17,9 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { type Branch, type BranchFormData } from '@/types/branch';
-import { useEffect, useState } from 'react';
+import { City, Country, State } from 'country-state-city';
+import { useEffect, useMemo, useState } from 'react';
+import ReactSelect, { components } from 'react-select';
 
 interface BranchFormDialogProps {
     open: boolean;
@@ -26,7 +29,37 @@ interface BranchFormDialogProps {
     mode: 'add' | 'edit';
 }
 
+interface SelectOption {
+    value: string;
+    label: string;
+}
+
+interface CountryOption extends SelectOption {
+    flag: string;
+}
+
+// Custom option component with flag
+const CountryOption = (props: any) => (
+    <components.Option {...props}>
+        <div className="flex items-center gap-2">
+            <span className="text-xl">{props.data.flag}</span>
+            <span>{props.data.label}</span>
+        </div>
+    </components.Option>
+);
+
+// Custom single value component with flag
+const CountrySingleValue = (props: any) => (
+    <components.SingleValue {...props}>
+        <div className="flex items-center gap-2">
+            <span className="text-xl">{props.data.flag}</span>
+            <span>{props.data.label}</span>
+        </div>
+    </components.SingleValue>
+);
+
 const initialFormData: BranchFormData = {
+    files: [] as File[],
     office_name: '',
     website: '',
     branch_type: '',
@@ -58,9 +91,70 @@ export function BranchFormDialog({
 }: BranchFormDialogProps) {
     const [formData, setFormData] = useState<BranchFormData>(initialFormData);
 
+    // Memoize country options with flags (only loads once)
+    const countryOptions = useMemo<CountryOption[]>(
+        () =>
+            Country.getAllCountries().map((country) => ({
+                value: country.isoCode,
+                label: country.name,
+                flag: country.flag,
+            })),
+        [],
+    );
+
+    // Memoize state options for main address
+    const stateOptions = useMemo<SelectOption[]>(() => {
+        if (!formData.country) return [];
+        return State.getStatesOfCountry(formData.country).map((state) => ({
+            value: state.isoCode,
+            label: state.name,
+        }));
+    }, [formData.country]);
+
+    // Memoize city options for main address
+    const cityOptions = useMemo<SelectOption[]>(() => {
+        if (!formData.country || !formData.state) return [];
+        return City.getCitiesOfState(formData.country, formData.state).map(
+            (city) => ({
+                value: city.name,
+                label: city.name,
+            }),
+        );
+    }, [formData.country, formData.state]);
+
+    // Custom styles for react-select to match shadcn
+    const selectStyles = {
+        control: (base: any, state: any) => ({
+            ...base,
+            minHeight: '40px',
+            borderColor: state.isFocused ? '#000' : '#e5e7eb',
+            boxShadow: state.isFocused ? '0 0 0 1px #000' : 'none',
+            '&:hover': {
+                borderColor: '#000',
+            },
+        }),
+        menu: (base: any) => ({
+            ...base,
+            zIndex: 50,
+        }),
+        option: (base: any, state: any) => ({
+            ...base,
+            backgroundColor: state.isSelected
+                ? '#000'
+                : state.isFocused
+                  ? '#f3f4f6'
+                  : 'white',
+            color: state.isSelected ? 'white' : '#000',
+            '&:active': {
+                backgroundColor: '#000',
+            },
+        }),
+    };
+
     useEffect(() => {
         if (mode === 'edit' && branch) {
             setFormData({
+                files: [] as File[],
                 office_name: branch.office_name || '',
                 website: branch.website || '',
                 branch_type: branch.branch_type || '',
@@ -94,6 +188,25 @@ export function BranchFormDialog({
     const handleCancel = () => {
         onOpenChange(false);
         setFormData(initialFormData);
+    };
+
+    // Handle country change for main address
+    const handleCountryChange = (option: CountryOption | null) => {
+        setFormData({
+            ...formData,
+            country: option?.value || '',
+            state: '',
+            city: '',
+        });
+    };
+
+    // Handle state change for main address
+    const handleStateChange = (option: SelectOption | null) => {
+        setFormData({
+            ...formData,
+            state: option?.value || '',
+            city: '',
+        });
     };
 
     return (
@@ -148,7 +261,7 @@ export function BranchFormDialog({
                                             office_name: e.target.value,
                                         })
                                     }
-                                    placeholder="Nipuna Prabiddhik Sewa"
+                                    placeholder="enter company name"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -167,7 +280,7 @@ export function BranchFormDialog({
                                             })
                                         }
                                         className="rounded-l-none"
-                                        placeholder="nipunasewa.com"
+                                        placeholder="enter website"
                                     />
                                 </div>
                             </div>
@@ -213,7 +326,7 @@ export function BranchFormDialog({
                                                 e.target.value,
                                         })
                                     }
-                                    placeholder="Nipuna Prabiddhik Sewa"
+                                    placeholder="enter registered business name"
                                 />
                             </div>
                             <div className="space-y-2">
@@ -231,7 +344,7 @@ export function BranchFormDialog({
                                                     e.target.value,
                                             })
                                         }
-                                        placeholder="123456789"
+                                        placeholder="enter registration number"
                                     />
                                     <div className="flex items-center gap-2">
                                         <input
@@ -261,42 +374,45 @@ export function BranchFormDialog({
                         </h3>
                         <div className="flex items-center gap-4">
                             <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
-                                <span className="text-2xl font-bold text-white">
-                                    NPS
-                                </span>
+                                {formData.files && formData.files.length > 0 ? (
+                                    <img
+                                        src={URL.createObjectURL(
+                                            formData.files[0],
+                                        )}
+                                        alt="Logo preview"
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : formData.profile_url ? (
+                                    <img
+                                        src={formData.profile_url}
+                                        alt="Logo"
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    <span className="text-2xl font-bold text-white">
+                                        {formData.office_name
+                                            ? formData.office_name
+                                                  .split(' ')
+                                                  .map((word) =>
+                                                      word
+                                                          .charAt(0)
+                                                          .toUpperCase(),
+                                                  )
+                                                  .join('')
+                                                  .slice(0, 3)
+                                            : 'Co'}
+                                    </span>
+                                )}
                             </div>
                             <div className="flex-1">
-                                <div className="rounded-lg border-2 border-dashed p-6 text-center">
-                                    <div className="flex flex-col items-center gap-2">
-                                        <div className="rounded-full bg-muted p-3">
-                                            <svg
-                                                className="h-6 w-6 text-muted-foreground"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                viewBox="0 0 24 24"
-                                            >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    strokeWidth={2}
-                                                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                                                />
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <span className="cursor-pointer text-sm text-primary">
-                                                Click to upload
-                                            </span>
-                                            <span className="text-sm text-muted-foreground">
-                                                {' '}
-                                                or drag and drop
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">
-                                            PNG, JPG or pdf (max. 2mb)
-                                        </p>
-                                    </div>
-                                </div>
+                                <Dropzone
+                                    onChange={(files) =>
+                                        setFormData({
+                                            ...formData,
+                                            files: files,
+                                        })
+                                    }
+                                />
                             </div>
                         </div>
                     </div>
@@ -345,7 +461,7 @@ export function BranchFormDialog({
                                                 address: e.target.value,
                                             })
                                         }
-                                        placeholder="Pokhara"
+                                        placeholder="enter address"
                                         className="flex-1"
                                     />
                                     <div className="flex items-center gap-2">
@@ -355,7 +471,8 @@ export function BranchFormDialog({
                                             onChange={(e) =>
                                                 setFormData({
                                                     ...formData,
-                                                    is_default: e.target.checked,
+                                                    is_default:
+                                                        e.target.checked,
                                                 })
                                             }
                                             className="h-4 w-4 rounded text-purple-600"
@@ -368,62 +485,67 @@ export function BranchFormDialog({
                         <div className="grid grid-cols-3 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="country">Country</Label>
-                                <Select
-                                    value={formData.country}
-                                    onValueChange={(value) =>
-                                        setFormData({
-                                            ...formData,
-                                            country: value,
-                                        })
-                                    }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select country" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Nepal">
-                                            🇳🇵 Nepal
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <ReactSelect
+                                    id="country"
+                                    options={countryOptions}
+                                    value={countryOptions.find(
+                                        (opt) => opt.value === formData.country,
+                                    )}
+                                    onChange={handleCountryChange}
+                                    placeholder="Select country"
+                                    styles={selectStyles}
+                                    components={{
+                                        Option: CountryOption,
+                                        SingleValue: CountrySingleValue,
+                                    }}
+                                    isClearable
+                                    isSearchable
+                                />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="state">State</Label>
-                                <Input
+                                <ReactSelect
                                     id="state"
-                                    value={formData.state}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            state: e.target.value,
-                                        })
+                                    options={stateOptions}
+                                    value={stateOptions.find(
+                                        (opt) => opt.value === formData.state,
+                                    )}
+                                    onChange={handleStateChange}
+                                    placeholder={
+                                        formData.country
+                                            ? 'Select state'
+                                            : 'Select country first'
                                     }
-                                    placeholder="MADESH PROVINCE"
+                                    styles={selectStyles}
+                                    isClearable
+                                    isSearchable
+                                    isDisabled={!formData.country}
                                 />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="city">City</Label>
-                                <Select
-                                    value={formData.city}
-                                    onValueChange={(value) =>
+                                <ReactSelect
+                                    id="city"
+                                    options={cityOptions}
+                                    value={cityOptions.find(
+                                        (opt) => opt.value === formData.city,
+                                    )}
+                                    onChange={(option) =>
                                         setFormData({
                                             ...formData,
-                                            city: value,
+                                            city: option?.value || '',
                                         })
                                     }
-                                >
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select city" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Birgunj">
-                                            Birgunj
-                                        </SelectItem>
-                                        <SelectItem value="Pokhara">
-                                            Pokhara
-                                        </SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                    placeholder={
+                                        formData.state
+                                            ? 'Select city'
+                                            : 'Select state first'
+                                    }
+                                    styles={selectStyles}
+                                    isClearable
+                                    isSearchable
+                                    isDisabled={!formData.state}
+                                />
                             </div>
                         </div>
                         <div className="grid grid-cols-3 gap-4">
@@ -438,7 +560,7 @@ export function BranchFormDialog({
                                             zipcode: e.target.value,
                                         })
                                     }
-                                    placeholder="44300"
+                                    placeholder="enter zipcode"
                                 />
                             </div>
                         </div>
@@ -486,21 +608,25 @@ export function BranchFormDialog({
                                             onChange={(e) =>
                                                 setFormData({
                                                     ...formData,
-                                                    phone_number: e.target.value,
+                                                    phone_number:
+                                                        e.target.value,
                                                 })
                                             }
                                             className="rounded-l-none"
-                                            placeholder="9847859623"
+                                            placeholder="enter phone number"
                                         />
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <input
                                             type="checkbox"
-                                            checked={formData.is_prefered_number}
+                                            checked={
+                                                formData.is_prefered_number
+                                            }
                                             onChange={(e) =>
                                                 setFormData({
                                                     ...formData,
-                                                    is_prefered_number: e.target.checked,
+                                                    is_prefered_number:
+                                                        e.target.checked,
                                                 })
                                             }
                                             className="h-4 w-4 rounded text-purple-600"
@@ -555,7 +681,7 @@ export function BranchFormDialog({
                                             })
                                         }
                                         className="flex-1"
-                                        placeholder="raja.swarnkar@gmail.com"
+                                        placeholder="enter email address"
                                     />
                                     <div className="flex items-center gap-2">
                                         <input
@@ -564,7 +690,8 @@ export function BranchFormDialog({
                                             onChange={(e) =>
                                                 setFormData({
                                                     ...formData,
-                                                    is_prefered_email: e.target.checked,
+                                                    is_prefered_email:
+                                                        e.target.checked,
                                                 })
                                             }
                                             className="h-4 w-4 rounded text-purple-600"
@@ -578,7 +705,7 @@ export function BranchFormDialog({
                         </div>
                     </div>
                 </div>
-
+                
                 <DialogFooter>
                     <Button variant="outline" onClick={handleCancel}>
                         Cancel
