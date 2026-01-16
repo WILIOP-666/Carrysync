@@ -23,6 +23,10 @@ createInertiaApp({
                 <App {...props} />
             </StrictMode>,
         );
+
+        if ('serviceWorker' in navigator && import.meta.env.PROD) {
+            navigator.serviceWorker.register('/service-worker.js');
+        }
     },
     progress: {
         color: '#4B5563',
@@ -30,4 +34,4 @@ createInertiaApp({
 });
 
 // This will set light / dark mode on load...
-initializeTheme();
+// initializeTheme();

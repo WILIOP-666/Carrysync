@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Roles;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -13,13 +13,35 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Create Roles first
+        $adminRole = Roles::firstOrCreate(
+            ['role_name' => 'Super Admin'],
+            ['role_name' => 'Super Admin']
+        );
 
+        $userRole = Roles::firstOrCreate(
+            ['role_name' => 'User'],
+            ['role_name' => 'User']
+        );
+
+        // Create Admin User
         User::firstOrCreate(
-            ['email' => 'test@example.com'],
+            ['email' => 'admin@gmail.com'],
+            [
+                'name' => 'Admin User',
+                'password' => bcrypt('password'),
+                'role_id' => $adminRole->role_id,
+                'email_verified_at' => now(),
+            ]
+        );
+        
+        // Create Test User
+        User::firstOrCreate(
+            ['email' => 'user@gmail.com'],
             [
                 'name' => 'Test User',
-                'password' => 'password',
+                'password' => bcrypt('password'),
+                'role_id' => $userRole->role_id,
                 'email_verified_at' => now(),
             ]
         );

@@ -135,20 +135,140 @@ export default function Detail({
             case 'Applications':
                 if (viewingApplicationDetail && selectedApplication) {
                     return (
-                        <div>
-                            <button
-                                onClick={handleBackToApplicationsList}
-                                className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-                            >
-                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M15.8346 10.0003H4.16797M4.16797 10.0003L10.0013 15.8337M4.16797 10.0003L10.0013 4.16699" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round"/>
-                                </svg>
-                                Back to Applications
-                            </button>
-                            <ApplicationDetail />
+                        <div className="px-6 pb-6">
+                            {/* Application Details Header Card */}
+                            <div className="mb-6 rounded-lg border border-gray-200 bg-white shadow-sm">
+                                <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+                                    <div>
+                                        <h2 className="mb-1 text-sm font-semibold text-gray-900">
+                                            Application details
+                                        </h2>
+                                        <div className="flex items-center gap-2 text-sm">
+                                            <span className="font-medium text-blue-600">
+                                                {selectedApplication.product}
+                                            </span>
+                                            <span className="text-gray-400">
+                                                •
+                                            </span>
+                                            <span className="font-medium text-blue-600">
+                                                {selectedApplication.partner}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <button
+                                            onClick={
+                                                handleBackToApplicationsList
+                                            }
+                                            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                                        >
+                                            <svg
+                                                width="16"
+                                                height="16"
+                                                viewBox="0 0 16 16"
+                                                fill="none"
+                                                xmlns="http://www.w3.org/2000/svg"
+                                            >
+                                                <path
+                                                    d="M12.6668 8H3.3335M3.3335 8L8.00016 12.6667M3.3335 8L8.00016 3.33333"
+                                                    stroke="#667085"
+                                                    strokeWidth="1.5"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                />
+                                            </svg>
+                                            Back
+                                        </button>
+                                        <button className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                            Previous
+                                        </button>
+                                        <button className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700">
+                                            Next Stage
+                                            <svg
+                                                width="16"
+                                                height="16"
+                                                viewBox="0 0 16 16"
+                                                fill="none"
+                                                xmlns="http://www.w3.org/2000/svg"
+                                            >
+                                                <path
+                                                    d="M3.3335 8H12.6668M12.6668 8L8.00016 3.33333M12.6668 8L8.00016 12.6667"
+                                                    stroke="white"
+                                                    strokeWidth="1.5"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                />
+                                            </svg>
+                                        </button>
+                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
+                                            Discontinue
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-8 px-6 py-3 text-xs">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-500">
+                                            Workflow:
+                                        </span>
+                                        <span className="font-medium text-gray-900">
+                                            {selectedApplication.workflow}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-500">
+                                            Application ID:
+                                        </span>
+                                        <span className="font-medium text-gray-900">
+                                            {selectedApplication.id}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-500">
+                                            Status:
+                                        </span>
+                                        <span
+                                            className={`font-medium ${
+                                                selectedApplication.status ===
+                                                'Completed'
+                                                    ? 'text-green-600'
+                                                    : selectedApplication.status ===
+                                                        'In Progress'
+                                                      ? 'text-blue-600'
+                                                      : selectedApplication.status ===
+                                                          'At halt'
+                                                        ? 'text-yellow-600'
+                                                        : 'text-red-600'
+                                            }`}
+                                        >
+                                            {selectedApplication.status}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-500">
+                                            Last Updated:
+                                        </span>
+                                        <span className="font-medium text-gray-900">
+                                            {selectedApplication.lastUpdated ||
+                                                'N/A'}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-500">
+                                            Started at:
+                                        </span>
+                                        <span className="font-medium text-gray-900">
+                                            {selectedApplication.startedDate}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Application Detail Component with Second-Level Tabs */}
+                            <ApplicationDetail
+                                application={selectedApplication}
+                            />
                         </div>
                     );
-
                 }
                 return (
                     <ApplicationsTable
@@ -237,7 +357,7 @@ export default function Detail({
                 workflows={workflows}
                 partners={partners}
                 products={products}
-                clients={[client]} // Pass current client for display
+                clients={[client]}
             />
 
             {/* Edit Application Modal */}

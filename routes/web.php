@@ -14,9 +14,9 @@ use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
 
 Route::get('/', function () {
-    return Inertia::render('welcome', [
-        'canRegister' => Features::enabled(Features::registration()),
-    ]);
+    return auth()->check() 
+        ? redirect()->route('dashboard') 
+        : Inertia::render('auth/login');
 })->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {

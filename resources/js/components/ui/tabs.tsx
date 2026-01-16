@@ -27,9 +27,9 @@ const TabsList = React.forwardRef<
     className={cn(
       "inline-flex h-9 w-fit items-center justify-center",
       variant === "default" &&
-        "rounded-lg bg-muted p-[3px] text-muted-foreground",
+        "rounded-lg p-[3px] text-muted-foreground",
       variant === "underline" &&
-        "justify-start gap-6 border-b border-border",
+        "justify-start gap-6 ",
       className
     )}
     {...props}
@@ -49,7 +49,7 @@ const TabsTrigger = React.forwardRef<
     className={cn(
       "inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium disabled:pointer-events-none disabled:opacity-50",
       variant === "default" &&
-        "h-[calc(100%-1px)] flex-1 rounded-md border border-transparent px-2 py-1 data-[state=active]:bg-background data-[state=active]:shadow-sm",
+        "h-[calc(100%-0.5px)] flex-1 border  px-2 data-[state=active]:bg-background ",
       variant === "underline" &&
         "border-b-2 border-transparent px-1 pb-3 data-[state=active]:border-primary",
       className
