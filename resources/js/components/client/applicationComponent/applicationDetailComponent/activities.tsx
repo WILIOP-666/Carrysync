@@ -25,31 +25,6 @@ export default function Activities() {
 
     return (
         <div className="flex-1 rounded-lg border border-gray-200 bg-white shadow-sm">
-            {/* Activities Panel */}
-            <div className="border-b border-gray-200 p-4">
-                <div className="flex gap-2">
-                    {[
-                        'Activities',
-                        'Documents',
-                        'Task',
-                        'Notes',
-                        'Schedule Payment',
-                        'Other Details',
-                    ].map((tab) => (
-                        <button
-                            key={tab}
-                            className={`rounded-md px-4 py-2 text-sm ${
-                                tab === 'Activities'
-                                    ? 'bg-gray-100 font-medium text-gray-900'
-                                    : 'text-gray-600 hover:bg-gray-50'
-                            }`}
-                        >
-                            {tab}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
             <div className="p-6">
                 {activities.map((activity, index) => (
                     <div key={activity.id} className="flex gap-4">
