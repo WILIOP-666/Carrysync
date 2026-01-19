@@ -27,6 +27,10 @@ Route::middleware('auth')->group(function () {
         return Inertia::render('settings/company');
     })->name('company.edit');
 
+        Route::get('settings/email', function () {
+        return Inertia::render('settings/email');
+    })->name('email.edit');
+
     Route::get('settings/two-factor', [TwoFactorAuthenticationController::class, 'show'])
         ->name('two-factor.show');
 });
