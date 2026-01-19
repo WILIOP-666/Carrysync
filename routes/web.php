@@ -15,9 +15,9 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ComposedEmailController;
 
 Route::get('/', function () {
-    return Inertia::render('welcome', [
-        'canRegister' => Features::enabled(Features::registration()),
-    ]);
+    return auth()->check() 
+        ? redirect()->route('dashboard') 
+        : Inertia::render('auth/login');
 })->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
