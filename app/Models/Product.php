@@ -30,7 +30,7 @@ class Product extends Model
     }
 
     public function productType(){
-        return $this->belongsTo(productType::class,'product_type_id');
+        return $this->belongsTo(ProductType::class,'product_type_id');
     }
 
     public function branches(){
