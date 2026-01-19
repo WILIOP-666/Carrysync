@@ -24,6 +24,8 @@ import products from "@/routes/products";
 import workflows from "@/routes/workflows";
 import companys from "@/routes/companys";
 import clients from "@/routes/clients";
+import composedEmail from "@/routes/composed-email";
+
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 
@@ -63,7 +65,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
     { title: "Manage Tags", href: "#", icon: () => <IconAssets name="Manage Tags" /> },
     { title: "Workflows", href: workflows.index().url, icon: () => <IconAssets name="Workflow" /> },
     { title: "Templates", href: "#", icon: () => <IconAssets name="Templates" /> },
-    { title: "Email", href: "#", icon: () => <IconAssets name="mail-setting" /> },
+    { title: "Email", href: composedEmail.index().url, icon: () => <IconAssets name="mail-setting" /> },
     { title: "Subscription", href: "#", icon: () => <IconAssets name="Quotation" /> },
     { title: "Import Files", href: "#", icon: () => <IconAssets name="Import" /> },
     { title: "Custom Fields", href: "#", icon: () => <IconAssets name="Custom Fields" /> },
