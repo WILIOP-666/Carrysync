@@ -13,7 +13,7 @@ class ComposedEmailController extends Controller
      */
     public function index()
     {
-        return inertia::render('settings/email', []);
+        return inertia::render('email/index', []);
     }
 
     /**

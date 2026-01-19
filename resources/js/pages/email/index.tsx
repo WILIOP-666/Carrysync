@@ -1,3 +1,11 @@
+import {
+    AddEmailAccountDialog,
+    ContentEmail,
+    EditEmailAccountDialog,
+    EmailBreadcrumb,
+    type EmailAccount,
+    type FormData,
+} from '@/components/email';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -6,14 +14,6 @@ import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
-import {
-    EmailBreadcrumb,
-    EditEmailAccountDialog,
-    AddEmailAccountDialog,
-    ContentEmail,
-    type EmailAccount,
-    type FormData,
-} from '@/components/email';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -73,9 +73,7 @@ const emailAccounts: EmailAccountWithStatus[] = [
         email: 'marketing@nipunasewa.com',
         phone: '(977) 1234567878',
         status: 'inactive',
-        sharedUsers: [
-            { id: 6, name: 'David Lee', avatar: '' },
-        ],
+        sharedUsers: [{ id: 6, name: 'David Lee', avatar: '' }],
         tags: [{ label: 'Pokhara', variant: 'outline' }],
     },
     {
@@ -121,9 +119,13 @@ const emailAccounts: EmailAccountWithStatus[] = [
 export default function EmailSettings() {
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [addDialogOpen, setAddDialogOpen] = useState(false);
-    const [selectedEmailAccount, setSelectedEmailAccount] = useState<EmailAccountWithStatus | null>(null);
-    const [accounts, setAccounts] = useState<EmailAccountWithStatus[]>(emailAccounts);
-    const [selectedTab, setSelectedTab] = useState<'all' | 'active' | 'inactive'>('all');
+    const [selectedEmailAccount, setSelectedEmailAccount] =
+        useState<EmailAccountWithStatus | null>(null);
+    const [accounts, setAccounts] =
+        useState<EmailAccountWithStatus[]>(emailAccounts);
+    const [selectedTab, setSelectedTab] = useState<
+        'all' | 'active' | 'inactive'
+    >('all');
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [copiedId, setCopiedId] = useState<number | null>(null);
@@ -146,7 +148,7 @@ export default function EmailSettings() {
             selectedTab === 'all' ||
             (selectedTab === 'active' && account.status === 'active') ||
             (selectedTab === 'inactive' && account.status === 'inactive');
-        
+
         const matchesSearch =
             searchQuery === '' ||
             account.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -158,10 +160,13 @@ export default function EmailSettings() {
     // Pagination
     const totalPages = Math.ceil(filteredAccounts.length / itemsPerPage);
     const startIndex = (currentPage - 1) * itemsPerPage;
-    const paginatedAccounts = filteredAccounts.slice(startIndex, startIndex + itemsPerPage);
+    const paginatedAccounts = filteredAccounts.slice(
+        startIndex,
+        startIndex + itemsPerPage,
+    );
 
     const handleEditClick = (emailAccount: EmailAccountWithStatus | any) => {
-        const account = accounts.find(a => a.id === emailAccount.id);
+        const account = accounts.find((a) => a.id === emailAccount.id);
         if (account) {
             setSelectedEmailAccount(account);
             setFormData({
@@ -178,11 +183,19 @@ export default function EmailSettings() {
     };
 
     const handleToggleStatus = (id: number) => {
-        setAccounts(accounts.map(account => 
-            account.id === id 
-                ? { ...account, status: account.status === 'active' ? 'inactive' : 'active' }
-                : account
-        ));
+        setAccounts(
+            accounts.map((account) =>
+                account.id === id
+                    ? {
+                          ...account,
+                          status:
+                              account.status === 'active'
+                                  ? 'inactive'
+                                  : 'active',
+                      }
+                    : account,
+            ),
+        );
     };
 
     const handleCopyEmail = (email: string, id: number) => {
@@ -193,7 +206,7 @@ export default function EmailSettings() {
 
     const handleSelectAll = (checked: boolean) => {
         if (checked) {
-            setSelectedIds(paginatedAccounts.map(account => account.id));
+            setSelectedIds(paginatedAccounts.map((account) => account.id));
         } else {
             setSelectedIds([]);
         }
@@ -203,23 +216,29 @@ export default function EmailSettings() {
         if (checked) {
             setSelectedIds([...selectedIds, id]);
         } else {
-            setSelectedIds(selectedIds.filter(selectedId => selectedId !== id));
+            setSelectedIds(
+                selectedIds.filter((selectedId) => selectedId !== id),
+            );
         }
     };
 
     const handleSave = () => {
         if (selectedEmailAccount) {
-            setAccounts(accounts.map(account => 
-                account.id === selectedEmailAccount.id 
-                    ? { 
-                        ...account, 
-                        name: formData.displayName || account.name, 
-                        email: formData.emailId,
-                        status: formData.enableEmailStatus ? 'active' : 'inactive',
-                        sharedUsers: formData.selectedUsers,
-                    }
-                    : account
-            ));
+            setAccounts(
+                accounts.map((account) =>
+                    account.id === selectedEmailAccount.id
+                        ? {
+                              ...account,
+                              name: formData.displayName || account.name,
+                              email: formData.emailId,
+                              status: formData.enableEmailStatus
+                                  ? 'active'
+                                  : 'inactive',
+                              sharedUsers: formData.selectedUsers,
+                          }
+                        : account,
+                ),
+            );
         }
         setEditDialogOpen(false);
     };
@@ -253,51 +272,75 @@ export default function EmailSettings() {
     };
 
     return (
-        <AppLayout>
+        <AppLayout breadcrumbs={[]}>
             <Head title="Email Settings" />
 
-            <div className="flex h-full flex-1 flex-col pl-1 pt-2 bg-gray-200">
-                    {/* Header */}
-                    <div className="px-6 pt-2 border-b bg-white rounded-sm flex justify-between">
-                        <EmailBreadcrumb />
-                        <div className="relative w-64">
-                            <Search className="absolute left-2.5 top-1/3 size-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input
-                                type="search"
-                                placeholder="Search emails..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="pl-9"
-                            />
-                        </div>
+            <div className="flex h-full flex-1 flex-col bg-gray-200 pt-2 pl-1">
+                {/* Header */}
+                <div className="flex justify-between rounded-sm border-b bg-white px-6 pt-2">
+                    <EmailBreadcrumb />
+                    <div className="relative w-64">
+                        <Search className="absolute top-1/3 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            type="search"
+                            placeholder="Search emails..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-9"
+                        />
                     </div>
-                <div className="bg-white roundend-sm">
-
+                </div>
+                <div className="roundend-sm bg-white">
                     {/* Title and Actions */}
-                    <div className="px-6 py-4 border-b bg-gray-200">
+                    <div className="border-b bg-gray-200 px-6 py-4">
                         <div className="flex items-center justify-between">
                             <div>
                                 <h2 className="text-lg font-semibold text-primary">
                                     Email Management
                                 </h2>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                    Manage and configure email accounts for your organization
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Manage and configure email accounts for your
+                                    organization
                                 </p>
                             </div>
                         </div>
                     </div>
 
                     {/* Search and Filters */}
-                    <div className="px-6 rounded-sm py-4 flex items-center justify-between border-b">
-                        <Button onClick={handleAddEmailAccount} className="gap-2 bg-cyan-700">
+                    <div className="flex items-center justify-between rounded-sm border-b px-6 py-4">
+                        <Button
+                            onClick={handleAddEmailAccount}
+                            className="gap-2 bg-cyan-700"
+                        >
                             <Plus className="h-4 w-4" />
                             Add New
                         </Button>
-                        <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as any)} className="w-auto">
-                            <TabsList className="bg-transparent border-0 p-0 h-auto">
-                                <TabsTrigger value="all" className="border-0 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-b-primary data-[state=active]:shadow-none rounded-none">All</TabsTrigger>
-                                <TabsTrigger value="active" className="border-0 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-b-primary data-[state=active]:shadow-none rounded-none">Active</TabsTrigger>
-                                <TabsTrigger value="inactive" className="border-0 bg-transparent shadow-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-b-primary data-[state=active]:shadow-none rounded-none">Inactive</TabsTrigger>
+                        <Tabs
+                            value={selectedTab}
+                            onValueChange={(value) =>
+                                setSelectedTab(value as any)
+                            }
+                            className="w-auto"
+                        >
+                            <TabsList className="h-auto border-0 bg-transparent p-0">
+                                <TabsTrigger
+                                    value="all"
+                                    className="rounded-none border-0 bg-transparent shadow-none data-[state=active]:border-b-2 data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                                >
+                                    All
+                                </TabsTrigger>
+                                <TabsTrigger
+                                    value="active"
+                                    className="rounded-none border-0 bg-transparent shadow-none data-[state=active]:border-b-2 data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                                >
+                                    Active
+                                </TabsTrigger>
+                                <TabsTrigger
+                                    value="inactive"
+                                    className="rounded-none border-0 bg-transparent shadow-none data-[state=active]:border-b-2 data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                                >
+                                    Inactive
+                                </TabsTrigger>
                             </TabsList>
                         </Tabs>
                     </div>
@@ -305,8 +348,12 @@ export default function EmailSettings() {
                     {/* Table */}
                     {paginatedAccounts.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16">
-                            <p className="text-muted-foreground text-lg mb-2">No email accounts found</p>
-                            <p className="text-sm text-muted-foreground">Try adjusting your search or filters</p>
+                            <p className="mb-2 text-lg text-muted-foreground">
+                                No email accounts found
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                Try adjusting your search or filters
+                            </p>
                         </div>
                     ) : (
                         <ContentEmail
