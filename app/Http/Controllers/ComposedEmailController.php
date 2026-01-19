@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ComposedEmail;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class ComposedEmailController extends Controller
 {
@@ -12,7 +13,7 @@ class ComposedEmailController extends Controller
      */
     public function index()
     {
-        //
+        return inertia::render('email/index', []);
     }
 
     /**

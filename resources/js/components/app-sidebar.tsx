@@ -25,6 +25,7 @@ import partners from '@/routes/partners';
 import products from '@/routes/products';
 import tasks from '@/routes/tasks';
 import workflows from '@/routes/workflows';
+import composedEmail from '@/routes/composed-email';
 import type { NavGroup, NavItem } from '@/types/index';
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
@@ -119,7 +120,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         },
         {
             title: 'Email',
-            href: '#',
+            href: composedEmail.index().url,
             icon: () => <IconAssets name="mail-setting" />,
         },
         {
