@@ -12,6 +12,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\ComposedEmailController;
 
 Route::get('/', function () {
     return Inertia::render('welcome', [
@@ -87,6 +88,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', 'store')->name('store');
         Route::get('/{workflow}/edit', 'edit')->name('edit');
         Route::put('/{workflow}', 'update')->name('update');
+    });
+
+    Route::prefix('composed-email')->controller(ComposedEmailController::class)->name('composed-email.')->group(function(){
+        Route::get('/', 'index')->name('index');
     });
 
     Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {
