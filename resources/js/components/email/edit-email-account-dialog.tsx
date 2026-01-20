@@ -1,0 +1,66 @@
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { EmailAccountForm, type FormData } from './email-account-form';
+import type { EmailAccount } from './email-account-card';
+
+interface EditEmailAccountDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    emailAccount: EmailAccount | null;
+    formData: FormData;
+    onFormDataChange: (data: FormData) => void;
+    onSave: () => void;
+}
+
+export function EditEmailAccountDialog({
+    open,
+    onOpenChange,
+    emailAccount,
+    formData,
+    onFormDataChange,
+    onSave,
+}: EditEmailAccountDialogProps) {
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                                <span>All Emails</span>
+                                <span>/</span>
+                                <span>My Email</span>
+                                <span>/</span>
+                                <span className="text-foreground">{emailAccount?.name}</span>
+                            </div>
+                            <DialogTitle>Edit Email - {emailAccount?.name}</DialogTitle>
+                        </div>
+                    </div>
+                </DialogHeader>
+                
+                <div className="py-4">
+                    <EmailAccountForm
+                        formData={formData}
+                        onFormDataChange={onFormDataChange}
+                        idPrefix="edit-"
+                    />
+                </div>
+                
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                        Cancel
+                    </Button>
+                    <Button onClick={onSave} className="bg-primary">
+                        Save Changes
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
