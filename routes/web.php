@@ -14,8 +14,8 @@ use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
 
 Route::get('/', function () {
-    return auth()->check() 
-        ? redirect()->route('dashboard') 
+    return auth()->check()
+        ? redirect()->route('dashboard')
         : Inertia::render('auth/login');
 })->name('home');
 
@@ -31,6 +31,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/permission ', function () {
         return Inertia::render('permission');
     })->name('permission');
+
+    Route::get('/templates', function () {
+        return Inertia::render('Templates/Index');
+    })->name('templates.index');
 
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -66,7 +70,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{application}', 'update')->name('update');
         Route::delete('/{application}', 'destroy')->name('destroy');
     });
-    
+
     Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
