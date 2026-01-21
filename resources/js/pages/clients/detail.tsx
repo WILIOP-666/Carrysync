@@ -13,6 +13,11 @@ import EditApplicationModal from '../../components/client/applicationComponent/e
 import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
+import tasks from '@/routes/tasks';
+import {FileText, Plus} from 'lucide-react';
+import CreateTaskForm from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/createTaskForm';
+import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotes';
+
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -77,6 +82,8 @@ export default function Detail({
     partners,
     products,
 }: Props) {
+    const [isTaskPanelOpen, setIsTaskPanelOpen] = useState(false);
+    const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('Activities');
     const [searchQuery, setSearchQuery] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -297,8 +304,11 @@ export default function Detail({
                 );
             case 'Notes & Terms':
                 return (
-                    <div className="p-6">
-                        Notes & Terms content coming soon...
+                    <div className="flex justify-center items-center h-90">
+                        <div className="text-center">
+                            <FileText className="mx-auto mb-4 text-4xl text-grey-400" />
+                            <p className="text-xl text-grey-400">No notes & terms available.</p>
+                        </div>
                     </div>
                 );
             case 'Quotations':
@@ -318,7 +328,14 @@ export default function Detail({
                     </div>
                 );
             case 'Tasks':
-                return <div className="p-6">Tasks content coming soon...</div>;
+                return (
+                <div className="flex justify-center items-center h-90">
+                    <div className="text-center">
+                        <FileText className="mx-auto mb-4 text-4xl text-grey-400" />
+                        <p className="text-xl text-grey-400">No tasks available.</p>
+                    </div>
+                </div>
+                );
             case 'Education':
                 return (
                     <div className="p-6">Education content coming soon...</div>
@@ -342,12 +359,66 @@ export default function Detail({
 
     return (
         <AppLayout breadcrumbs={[]}>
-            <Head title={`${client.name} - Client Details`} />
-            <div className="bg-app-bg min-h-screen">
-                <Header activeTab={activeTab} onTabChange={setActiveTab} />
+        <Head title={`${client.name} - Client Details`} />
+        <div className="bg-app-bg min-h-screen">
+            <Header activeTab={activeTab} onTabChange={setActiveTab} />
+            <div className="flex items-center justify-between bg-white border-b border-gray-200">
+            {/* FilterBar mengambil sisa ruang yang ada */}
+            <div className="flex-1 min-w-0">
                 <FilterBar onSearch={setSearchQuery} />
-                <div className="max-w-7xl">{renderTabContent()}</div>
             </div>
+
+            {/* Tombol Add New muncul di sebelah kanan FilterBar */}
+            {(activeTab === 'Notes & Terms' || activeTab === 'Tasks') && (
+            <div className="pr-6 flex-shrink-0">
+                <button 
+                    onClick={() => {
+                        // Logika langsung di dalam onClick agar lebih aman
+                        if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
+                        if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
+                    }}
+                    className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 transition-all"
+                >
+                    <Plus size={18} />
+                    <span>Add New</span>
+                </button>
+            </div>
+            )}
+        </div>
+
+        <div className="max-w-7xl">{renderTabContent()}</div>
+        </div>
+        {isTaskPanelOpen && (
+            <div className="fixed inset-0 z-[100] flex justify-end">
+                {/* Backdrop Gelap */}
+                <div 
+                    className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" 
+                    onClick={() => setIsTaskPanelOpen(false)} 
+                />
+                
+                {/* Panel Konten (Setengah Halaman) */}
+                <div className="relative w-[50%] bg-[#EDEDF3] shadow-2xl p-6 h-screen overflow-y-auto animate-in slide-in-from-right duration-300">
+                    <CreateTaskForm open={isTaskPanelOpen} onClose={() => setIsTaskPanelOpen(false)} />
+                </div>
+            </div>
+        )}
+
+        {/* 2. Modal Note (Tengah Halaman) */}
+        {isNoteModalOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                {/* Backdrop Gelap */}
+                <div 
+                    className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" 
+                    onClick={() => setIsNoteModalOpen(false)} 
+                />
+                
+                {/* Card Konten (Tengah) */}
+                <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
+                    <CreateNoteForm onClose={() => setIsNoteModalOpen(false)} />
+                </div>
+            </div>
+        )}
+    
 
             {/* Add Application Modal */}
             <AddApplicationModal

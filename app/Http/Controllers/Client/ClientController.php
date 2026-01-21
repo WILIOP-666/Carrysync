@@ -16,12 +16,58 @@ class ClientController extends Controller
      */
     public function index()
     {
-        $clients = Client::with([
-            'applications.workflow',
-            'applications.partner',
-            'applications.product',
-            'assignee'
-        ])->get();
+        // 1. KOMENTARI KODE LAMA (Database Query)
+        // $clients = Client::with([...])->get();
+
+        // 2. BUAT DATA HARDCODE (Dummy)
+        // Struktur ini harus SAMA PERSIS dengan apa yang diharapkan oleh file index.tsx
+        $dummyClients = [
+            [
+                'id' => '1',
+                'name' => 'Nisha Giri',
+                'email' => 'example@gmail.com',
+                'addedFrom' => 'System',
+                'tags' => ['VIP', 'New'],
+                'internalId' => 'INT-001',
+                'clientId' => 'CP-005',
+                'phoneNo' => '+977 1234567894',
+                'clientPortal' => 'Active',
+                'assignee' => [
+                    'name' => 'John Doe',
+                    'company' => 'Interlace',
+                    'avatar' => 'https://i.pravatar.cc/150?img=3',
+                ],
+                'followers' => [
+                    'count' => 5,
+                    'avatars' => [],
+                ],
+                'status' => [
+                    'colors' => ['green', 'blue'],
+                    'count' => 2,
+                ],
+                'application' => 3,
+                'lastUpdated' => '12-01-2025',
+                'avatar' => null,
+                'applications' => [
+                    [
+                        'id' => '101',
+                        'name' => 'Student Visa 500',
+                        'workflow' => 'Visa Service',
+                        'currentState' => 'Assessment',
+                        'salesForecast' => '1500.00AUD',
+                        'status' => 'In Progress',
+                        'startedDate' => '01-01-2025',
+                        'lastUpdated' => '10-01-2025'
+                    ]
+                ]
+            ],
+            // Silakan copy-paste array di atas untuk menambah baris ke-2, ke-3, ds
+        ];
+
+        // 3. KIRIM DATA DUMMY KE FRONTEND
+        return Inertia::render('clients/index', [
+            'clients' => $dummyClients,
+        ]);
 
         return Inertia::render('clients/index', [
             'clients' => $clients->map(function ($client) {
@@ -59,6 +105,7 @@ class ClientController extends Controller
             })
         ]);
     }
+
 
     /**
      * Map applications to frontend format
@@ -135,37 +182,54 @@ class ClientController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Client $client)
+    public function show($id)
     {
-        // Load the applications with their related models
-        $client->load([
-            'applications.workflow',
-            'applications.partner',
-            'applications.product'
-        ]);
+        // DATA DUMMY UNTUK DETAIL (Harus sesuai struktur Props di detail.tsx)
         
-        return Inertia('clients/detail', [
-            'client' => [
-                'id' => $client->client_id,
-                'name' => $client->name,
-                'email' => $client->email,
-                'phone' => $client->phone ?? null,
-            ],
-            'applications' => $this->mapApplications($client->applications),
-            
-            // Add these for the modal dropdowns
-            'workflows' => \App\Models\Workflow::all()->map(fn($w) => [
-                'id' => $w->workflow_id,
-                'name' => $w->workflow_name,
-            ]),
-            'partners' => \App\Models\Partner::all()->map(fn($p) => [
-                'id' => $p->partner_id,
-                'name' => $p->partner_name,
-            ]),
-            'products' => \App\Models\Product::all()->map(fn($p) => [
-                'id' => $p->product_id,
-                'name' => $p->name,
-            ]),
+        // 1. Client Dummy
+        $dummyClient = [
+            'id' => 1,
+            'name' => 'Nisha Giri',
+            'email' => 'example@gmail.com',
+            'phone' => '+977 1234567894',
+            // Tambahkan field lain jika detail.tsx butuh (misal address, dll)
+        ];
+
+        // 2. Applications Dummy
+        $dummyApplications = [
+            [
+                'id' => '101',
+                'workflow' => 'Visa Service',
+                'product' => 'Student Visa(Subclass 500)',
+                'partner' => 'Depart. of home affairs',
+                'partnerSubtext' => 'Doha',
+                'salesForecast' => '1500.00AUD',
+                'status' => 'In Progress',
+                'startedDate' => '01-01-2025',
+                'lastUpdated' => '10-01-2025',
+                // Field raw untuk edit modal
+                'workflow_id' => 1,
+                'partner_id' => 1,
+                'product_id' => 1,
+                'client_id' => 1,
+                'sales_forecast' => 1500,
+                'raw_status' => 'in_progress',
+                'raw_started_date' => '2025-01-01',
+            ]
+        ];
+
+        // 3. Dropdown Data Dummies (Agar Modal Edit/Add tidak error)
+        $dummyWorkflows = [ ['id' => 1, 'name' => 'Visa Service'] ];
+        $dummyPartners = [ ['id' => 1, 'name' => 'Depart. of home affairs'] ];
+        $dummyProducts = [ ['id' => 1, 'name' => 'Student Visa(Subclass 500)'] ];
+
+        // RETURN KE INERTIA
+        return Inertia::render('clients/detail', [
+            'client' => $dummyClient,
+            'applications' => $dummyApplications,
+            'workflows' => $dummyWorkflows,
+            'partners' => $dummyPartners,
+            'products' => $dummyProducts,
         ]);
     }
 
