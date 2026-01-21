@@ -32,4 +32,9 @@ class OfficeBranch extends Model
     public function workflowOffice() {
         return $this->hasMany(WorkflowStage::class, 'workflow_id');
     }
+
+    public function users()
+    {
+        return $this->hasMany(User::class, 'office_branch_id', 'office_branch_id');
+    }
 }
