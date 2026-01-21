@@ -1,173 +1,187 @@
-import { X, Calendar, User } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import {
+    Sheet,
+    SheetContent,
+} from "@/components/ui/sheet"; // Menggunakan komponen Sheet asli
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { X } from 'lucide-react'; // Icon X manual agar posisi pas
 
 interface Props {
     isOpen: boolean;
     onClose: () => void;
-    serviceData: any; // Data yang akan diedit
+    serviceData: any;
 }
 
 export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props) {
-    const [isVisible, setIsVisible] = useState(false);
-
-    // Animasi slide-in
-    useEffect(() => {
-        if (isOpen) {
-            setIsVisible(true);
-        } else {
-            setTimeout(() => setIsVisible(false), 300); // Tunggu animasi selesai sebelum unmount logika
-        }
-    }, [isOpen]);
-
-    if (!isOpen && !isVisible) return null;
-
-    // Helper classes untuk styling form
-    const labelClass = "block text-xs font-semibold text-gray-700 mb-1.5";
-    const inputClass = "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#6363AE] focus:border-transparent bg-white";
+    // Styles konsisten
+    const labelClass = "text-xs font-semibold text-gray-700 mb-1.5 block";
+    // Override border & ring focus agar sesuai warna ungu desain Anda
+    const inputClass = "h-[38px] text-sm border-gray-300 focus-visible:ring-[#6363AE]";
 
     return (
-        <div className="fixed inset-0 z-50 flex justify-end">
-            {/* Backdrop (Background Gelap) */}
-            <div
-                className={`fixed inset-0 bg-black/30 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`}
-                onClick={onClose}
-            />
+        <Sheet open={isOpen} onOpenChange={onClose}>
+            {/* className="p-0 gap-0" PENTING! 
+         Ini menghapus padding bawaan shadcn agar kita bisa atur sendiri layoutnya 
+         supaya tidak ada gap aneh.
+      */}
+            <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0 flex flex-col [&>button]:hidden">
 
-            {/* Slide-over Panel */}
-            <div
-                className={`relative w-full max-w-xl h-full bg-white shadow-2xl transform transition-transform duration-300 ease-in-out flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
-            >
-                {/* 1. HEADER */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+                {/* === 1. HEADER === */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 shrink-0">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-gray-200 rounded-full">
-                            {/* Icon placeholder untuk Application */}
+                        {/* Icon Box */}
+                        <div className="flex items-center justify-center w-10 h-10 bg-gray-100 rounded-lg text-gray-500">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                                 <line x1="3" y1="9" x2="21" y2="9"></line>
                                 <line x1="9" y1="21" x2="9" y2="9"></line>
                             </svg>
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-800">
-                            {serviceData?.name || 'Application Name'}
-                        </h3>
+                        <div>
+                            <h3 className="text-lg font-bold text-gray-900 leading-tight">
+                                {serviceData?.name || 'Australia Education International'}
+                            </h3>
+                            <p className="text-xs text-gray-400 mt-0.5">Service ID: #SRV-2024-001</p>
+                        </div>
                     </div>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200">
+                    {/* Tombol Close Manual */}
+                    <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-600">
                         <X className="w-5 h-5" />
-                    </button>
+                    </Button>
                 </div>
 
-                {/* 2. META INFO (Added By, Status) - Seperti Gambar 2 */}
-                <div className="px-6 py-4 border-b border-gray-200 bg-white">
-                    <div className="flex justify-between items-start mb-2">
-                        <div className="text-xs text-gray-500 space-y-1">
-                            <p>Added By</p>
-                            <p>Added On</p>
-                            <p>Status</p>
-                        </div>
-                        <div className="text-xs text-gray-900 font-medium space-y-1 text-right">
+                {/* === 2. SCROLLABLE CONTENT === */}
+                <div className="flex-1 overflow-y-auto">
+
+                    {/* META INFO (Grid Layout agar sejajar) */}
+                    <div className="px-6 py-5 border-b border-gray-100 bg-white">
+                        <div className="grid grid-cols-2 gap-y-3 text-xs">
+                            {/* Row 1 */}
+                            <div className="text-gray-500 font-medium flex items-center">Added By</div>
                             <div className="flex items-center justify-end gap-2">
-                                <span className="text-gray-900">Nisha Giri Puri</span>
-                                <div className="w-5 h-5 rounded-full bg-gray-200 overflow-hidden">
-                                    <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nisha" alt="avatar" />
-                                </div>
+                                <span className="text-gray-900 font-semibold">Nisha Giri Puri</span>
+                                <img
+                                    src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nisha"
+                                    alt="avatar"
+                                    className="w-5 h-5 rounded-full bg-gray-200"
+                                />
                             </div>
-                            <p>2024-02-12</p>
-                            <span className="inline-block px-2 py-0.5 rounded text-[10px] bg-gray-100 text-gray-600 border border-gray-200">
-                                {serviceData?.status || 'In Draft'}
-                            </span>
+                            {/* Row 2 */}
+                            <div className="text-gray-500 font-medium flex items-center">Added On</div>
+                            <div className="text-right text-gray-900 font-semibold">12 Feb 2024</div>
+                            {/* Row 3 */}
+                            <div className="text-gray-500 font-medium flex items-center">Status</div>
+                            <div className="text-right">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                    {serviceData?.status || 'In Draft'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* FORM INPUTS */}
+                    <div className="p-6 space-y-5">
+                        {/* Status & Workflow */}
+                        <div className="grid grid-cols-2 gap-5">
+                            <div>
+                                <span className={labelClass}>Status</span>
+                                <Select defaultValue="In Draft">
+                                    <SelectTrigger className={inputClass}><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="In Draft">In Draft</SelectItem>
+                                        <SelectItem value="Active">Active</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <span className={labelClass}>Workflow</span>
+                                <Input className={inputClass} defaultValue="Follow Up" />
+                            </div>
+                        </div>
+
+                        {/* Partner & Branch */}
+                        <div className="grid grid-cols-2 gap-5">
+                            <div>
+                                <span className={labelClass}>Partner</span>
+                                <Select defaultValue="abc">
+                                    <SelectTrigger className={inputClass}><SelectValue placeholder="Select" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="abc">ABC Global Pty Ltd</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div>
+                                <span className={labelClass}>Branch</span>
+                                <Select defaultValue="bali">
+                                    <SelectTrigger className={inputClass}><SelectValue placeholder="Select" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="bali">Bali Branch</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        {/* Product */}
+                        <div>
+                            <span className={labelClass}>Product</span>
+                            <Select defaultValue="visa">
+                                <SelectTrigger className={inputClass}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="visa">Visa</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* Dates */}
+                        <div className="grid grid-cols-2 gap-5">
+                            <div>
+                                <span className={labelClass}>Expected Start Date</span>
+                                <Input type="date" className={`${inputClass} text-gray-500`} defaultValue="2024-02-12" />
+                                <p className="text-[10px] text-gray-400 mt-1.5">YYYY-MM-DD format.</p>
+                            </div>
+                            <div>
+                                <span className={labelClass}>Expected Win Date</span>
+                                <Input type="date" className={`${inputClass} text-gray-500`} defaultValue="2024-02-12" />
+                                <p className="text-[10px] text-gray-400 mt-1.5">YYYY-MM-DD format.</p>
+                            </div>
+                        </div>
+
+                        {/* Comment */}
+                        <div>
+                            <span className={labelClass}>Comment</span>
+                            <Textarea
+                                className="min-h-[100px] resize-none text-sm border-gray-300 focus-visible:ring-[#6363AE]"
+                                placeholder="Enter comment here."
+                            />
+                            <p className="text-[10px] text-gray-400 mt-1.5">This is a hint text to help user.</p>
                         </div>
                     </div>
                 </div>
 
-                {/* 3. FORM CONTENT (Scrollable) */}
-                <div className="flex-1 overflow-y-auto p-6 space-y-5">
-
-                    {/* Status & Workflow */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className={labelClass}>Status</label>
-                            <select className={inputClass} defaultValue="In Draft">
-                                <option>In Draft</option>
-                                <option>Active</option>
-                                <option>Completed</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className={labelClass}>Workflow</label>
-                            <input type="text" className={inputClass} defaultValue="Follow Up" />
-                        </div>
-                    </div>
-
-                    {/* Partner & Branch */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className={labelClass}>Partner</label>
-                            <select className={inputClass} defaultValue="ABC Global Pty Ltd">
-                                <option>ABC Global Pty Ltd</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className={labelClass}>Branch</label>
-                            <select className={inputClass} defaultValue="Bali Branch">
-                                <option>Bali Branch</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    {/* Product */}
-                    <div>
-                        <label className={labelClass}>Product</label>
-                        <select className={inputClass} defaultValue="Visa">
-                            <option>Visa</option>
-                        </select>
-                    </div>
-
-                    {/* Dates */}
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className={labelClass}>Expected Start Date</label>
-                            <div className="relative">
-                                <input type="date" className={inputClass} defaultValue="2024-02-12" />
-                            </div>
-                            <p className="text-[10px] text-gray-400 mt-1">Date must be in YYYY-MM-DD format.</p>
-                        </div>
-                        <div>
-                            <label className={labelClass}>Expected Win Date</label>
-                            <div className="relative">
-                                <input type="date" className={inputClass} defaultValue="2024-02-12" />
-                            </div>
-                            <p className="text-[10px] text-gray-400 mt-1">Date must be in YYYY-MM-DD format.</p>
-                        </div>
-                    </div>
-
-                    {/* Comment */}
-                    <div>
-                        <label className={labelClass}>Comment</label>
-                        <textarea
-                            className={`${inputClass} min-h-[100px] resize-none`}
-                            placeholder="Enter comment here."
-                        ></textarea>
-                        <p className="text-[10px] text-gray-400 mt-1">This is a hint text to help user.</p>
-                    </div>
-
-                </div>
-
-                {/* 4. FOOTER ACTIONS */}
-                <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-between items-center">
-                    <button className="text-red-500 text-sm font-medium px-4 py-2 border border-red-200 rounded hover:bg-red-50 transition-colors">
+                {/* === 3. FOOTER === */}
+                <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 shrink-0 flex items-center justify-between">
+                    <Button variant="outline" className="text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700 h-9">
                         Delete Task
-                    </button>
+                    </Button>
                     <div className="flex gap-3">
-                        <button onClick={onClose} className="text-gray-600 text-sm font-medium px-4 py-2 hover:bg-gray-200 rounded transition-colors">
+                        <Button variant="outline" onClick={onClose} className="h-9 text-gray-700">
                             Cancel
-                        </button>
-                        <button className="bg-[#6363AE] text-white text-sm font-medium px-6 py-2 rounded hover:bg-[#525296] transition-colors">
+                        </Button>
+                        <Button className="bg-[#6363AE] hover:bg-[#525296] text-white h-9 px-6">
                             Update
-                        </button>
+                        </Button>
                     </div>
                 </div>
-            </div>
-        </div>
+
+            </SheetContent>
+        </Sheet>
     );
 }
