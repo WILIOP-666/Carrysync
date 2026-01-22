@@ -13,7 +13,7 @@ import EditApplicationModal from '../../components/client/applicationComponent/e
 import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
-import InterestedServices from './interestedService/interestedService';
+import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
 
 const breadcrumbs: BreadcrumbItem[] = [

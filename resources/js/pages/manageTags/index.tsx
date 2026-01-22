@@ -6,6 +6,7 @@ import {
     X,
     HelpCircle,
     Search,
+    Check,
 } from 'lucide-react';
 
 // --- COMPONENTS ---
@@ -21,6 +22,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+
+// Definisi Pilihan Warna (Sesuai Gambar)
+const PRESET_COLORS = [
+    '#1e293b', // Black (Default)
+    '#6366f1', // Purple/Indigo
+    '#f59e0b', // Orange/Amber
+    '#22c55e', // Green
+    '#ef4444', // Red
+];
 
 // --- TYPES ---
 import { type BreadcrumbItem } from '@/types';
@@ -105,18 +115,21 @@ export default function ManageTags({ tagGroups = [] }: Props) {
                     </Button>
 
                     <div className="flex items-center gap-6 text-sm font-medium">
+                        {/* 1. TOMBOL ACTIVE (Hijau saat dipilih) */}
                         <button
                             onClick={() => setFilterStatus('Active')}
                             className={`pb-1 border-b-2 transition-colors ${filterStatus === 'Active' ? 'border-green-500 text-green-600 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
                         >
                             Active
                         </button>
+                        {/* 2. TOMBOL INACTIVE (Merah saat dipilih) */}
                         <button
                             onClick={() => setFilterStatus('Inactive')}
-                            className={`pb-1 border-b-2 transition-colors ${filterStatus === 'Inactive' ? 'border-gray-500 text-gray-700 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                            className={`pb-1 border-b-2 transition-colors ${filterStatus === 'Inactive' ? 'border-red-500 text-red-600 font-bold' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
                         >
                             Inactive
                         </button>
+                        {/* 3. TOMBOL ALL (Abu/Hitam saat dipilih) */}
                         <button
                             onClick={() => setFilterStatus('All')}
                             className={`pb-1 border-b-2 transition-colors ${filterStatus === 'All' ? 'border-gray-500 text-gray-900 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
@@ -132,6 +145,7 @@ export default function ManageTags({ tagGroups = [] }: Props) {
                         <TagGroupCard
                             key={group.id}
                             group={group}
+                            filterStatus={filterStatus} // <--- TAMBAHKAN INI (Kirim status filter ke anak)
                         />
                     ))}
 
@@ -145,53 +159,69 @@ export default function ManageTags({ tagGroups = [] }: Props) {
 }
 
 // --- SUB-COMPONENT: GROUP CARD ---
-function TagGroupCard({ group }: { group: TagGroup }) {
+// --- SUB-COMPONENT: GROUP CARD ---
+// 1. Terima props 'filterStatus'
+function TagGroupCard({ group, filterStatus }: { group: TagGroup, filterStatus: 'Active' | 'Inactive' | 'All' }) {
+
+    // State Lokal (Data Master)
+    const [localItems, setLocalItems] = useState(group.items);
+
     const [isExpanded, setIsExpanded] = useState(true);
     const [isAdding, setIsAdding] = useState(false);
     const [newItemName, setNewItemName] = useState("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Function Simpan Data (Persiapan Database)
+    // State Warna & Picker
+    const [newTagColor, setNewTagColor] = useState(PRESET_COLORS[0]);
+    const [showColorPicker, setShowColorPicker] = useState(false);
+
+    // --- LOGIC FILTERING ---
+    // Kita filter 'localItems' berdasarkan 'filterStatus' yang diterima dari Parent
+    const displayedItems = localItems.filter((item) => {
+        if (filterStatus === 'All') return true;
+        if (filterStatus === 'Active') return item.is_active === true;
+        if (filterStatus === 'Inactive') return item.is_active === false;
+        return true;
+    });
+
+    // Function Simpan (Versi Frontend Only)
     const handleSave = () => {
         if (!newItemName.trim()) return;
 
-        setIsSubmitting(true);
-        router.post(route('tags.store'), {
-            // Data yang dikirim ke Controller
-            group_id: group.id, // ID Group (priority/status/branches)
+        const newDummyItem: TagItem = {
+            id: Math.random(),
             name: newItemName,
-            color: '#64748b', // Default warna (bisa dirandom nanti)
-            is_active: true
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setNewItemName(""); // Reset input
-                setIsSubmitting(false);
-                // setIsAdding(false); // Opsional: tutup form jika mau
-            },
-            onError: () => {
-                setIsSubmitting(false);
-            }
-        });
+            color: newTagColor,
+            is_active: true // Default Active
+        };
+
+        // Masukkan ke MASTER data (localItems), bukan displayedItems
+        setLocalItems([...localItems, newDummyItem]);
+
+        setNewItemName("");
+        setNewTagColor(PRESET_COLORS[0]);
     };
 
     return (
-        <Card className="overflow-hidden border border-gray-200 shadow-sm transition-all hover:shadow-md bg-white p-0 gap-0">
+        <Card className="overflow-hidden border border-gray-200 shadow-sm transition-all hover:shadow-md bg-white p-0 gap-0 overflow-visible">
 
             {/* HEADER GROUP */}
             <div className="flex items-start justify-between px-6 py-4 bg-gray-50/80 border-b border-gray-200">
-                <div className="flex flex-col space-y-1">
+                <div
+                    onClick={() => setIsExpanded(!isExpanded)}
+                    className="flex flex-col space-y-1 cursor-pointer select-none flex-1 pr-4"
+                >
                     <h3 className="text-sm font-bold text-gray-900 leading-none">{group.title}</h3>
 
-                    <button
-                        onClick={() => setIsExpanded(!isExpanded)}
-                        className="flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-700 font-medium focus:outline-none"
-                    >
-                        {isExpanded ? `Hide ${group.items.length} Status` : `Show ${group.items.length} Status`}
+                    <div className="flex items-center gap-1 text-[11px] text-blue-600 font-medium">
+                        {/* Gunakan displayedItems.length agar jumlahnya sesuai filter */}
+                        {isExpanded
+                            ? `Hide ${displayedItems.length} Status`
+                            : `Show ${displayedItems.length} Status`
+                        }
                         <span className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>
                             <ChevronDown className="size-3" />
                         </span>
-                    </button>
+                    </div>
                 </div>
 
                 {group.can_add_new && (
@@ -199,7 +229,8 @@ function TagGroupCard({ group }: { group: TagGroup }) {
                         variant="outline"
                         size="sm"
                         className="h-8 gap-1 text-xs text-gray-600 border-gray-300 bg-white hover:bg-white hover:text-primary shadow-sm"
-                        onClick={() => {
+                        onClick={(e) => {
+                            e.stopPropagation();
                             if (!isExpanded) setIsExpanded(true);
                             setIsAdding(true);
                         }}
@@ -210,28 +241,26 @@ function TagGroupCard({ group }: { group: TagGroup }) {
                 )}
             </div>
 
-            {/* List Items & Content */}
+            {/* List Items */}
             {isExpanded && (
                 <CardContent className="p-0 animate-in fade-in zoom-in-95 duration-200">
                     <div className="divide-y divide-gray-100">
 
-                        {/* 1. EMPTY STATE CHECK */}
-                        {group.items.length === 0 && !isAdding && (
+                        {/* Empty State: Jika hasil filter kosong */}
+                        {displayedItems.length === 0 && !isAdding && (
                             <div className="px-6 py-8 text-center">
-                                <p className="text-sm text-gray-500 italic">No tags found in this group.</p>
-                                <button
-                                    onClick={() => setIsAdding(true)}
-                                    className="text-xs text-primary hover:underline mt-1 font-medium"
-                                >
-                                    Create new tag
-                                </button>
+                                <p className="text-sm text-gray-500 italic">
+                                    No {filterStatus !== 'All' ? filterStatus.toLowerCase() : ''} tags found in this group.
+                                </p>
+                                {filterStatus !== 'Inactive' && (
+                                    <button onClick={() => setIsAdding(true)} className="text-xs text-primary hover:underline mt-1 font-medium">Create new tag</button>
+                                )}
                             </div>
                         )}
 
-                        {/* 2. ITEM LIST LOOP */}
-                        {group.items.map((item) => (
+                        {/* --- LOOPING DATA HASIL FILTER (displayedItems) --- */}
+                        {displayedItems.map((item) => (
                             <div key={item.id} className="group flex items-center justify-between px-6 py-3 hover:bg-gray-50 transition-colors">
-                                {/* Kiri: Warna & Nama */}
                                 <div className="flex items-center gap-4">
                                     <div
                                         className="size-5 rounded-full shadow-sm ring-1 ring-inset ring-black/5"
@@ -239,13 +268,16 @@ function TagGroupCard({ group }: { group: TagGroup }) {
                                     />
                                     <span className="text-sm font-medium text-gray-700">{item.name}</span>
                                 </div>
-
-                                {/* Kanan: Toggle & Actions */}
                                 <div className="flex items-center gap-4">
                                     <div className="flex items-center gap-3">
                                         <Switch
                                             checked={item.is_active}
-                                            // Nanti tambahkan logic toggle di sini
+                                            onCheckedChange={(checked) => {
+                                                // Update state Master (localItems)
+                                                setLocalItems(localItems.map(i =>
+                                                    i.id === item.id ? { ...i, is_active: checked } : i
+                                                ));
+                                            }}
                                             className="data-[state=checked]:bg-green-500 scale-90"
                                         />
                                         <span className="text-sm text-gray-500 w-12">{item.is_active ? 'Active' : 'Inactive'}</span>
@@ -255,14 +287,45 @@ function TagGroupCard({ group }: { group: TagGroup }) {
                             </div>
                         ))}
 
-                        {/* 3. FORM ADD NEW */}
+                        {/* FORM ADD NEW */}
                         {isAdding && (
-                            <div className="flex items-center gap-4 px-6 py-3 bg-gray-50/50 animate-in fade-in slide-in-from-top-1 border-t border-gray-100">
-                                <div className="size-5 rounded-full bg-gray-200 shadow-sm border border-gray-300" />
+                            <div className="flex items-center gap-4 px-6 py-3 bg-gray-50/50 animate-in fade-in slide-in-from-top-1 border-t border-gray-100 relative">
+
+                                <div className="relative">
+                                    <button
+                                        onClick={() => setShowColorPicker(!showColorPicker)}
+                                        className="size-5 rounded-full shadow-sm ring-1 ring-inset ring-gray-300 hover:ring-gray-400 transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary block"
+                                        style={{ backgroundColor: newTagColor }}
+                                        title="Select Color"
+                                    />
+                                    {showColorPicker && (
+                                        <>
+                                            <div className="fixed inset-0 z-10" onClick={() => setShowColorPicker(false)} />
+                                            <div className="absolute bottom-full left-0 mb-2 z-20 flex gap-2 p-2 bg-white rounded-lg shadow-xl border border-gray-100 animate-in fade-in zoom-in-95">
+                                                {PRESET_COLORS.map((color) => (
+                                                    <button
+                                                        key={color}
+                                                        onClick={() => {
+                                                            setNewTagColor(color);
+                                                            setShowColorPicker(false);
+                                                        }}
+                                                        className={`size-6 rounded-full shadow-sm ring-1 ring-inset ring-black/5 hover:scale-110 transition-transform flex items-center justify-center`}
+                                                        style={{ backgroundColor: color }}
+                                                    >
+                                                        {newTagColor === color && (
+                                                            <Check className="size-3 text-white stroke-[3]" />
+                                                        )}
+                                                    </button>
+                                                ))}
+                                                <div className="absolute -bottom-1 left-2 size-2 bg-white border-b border-r border-gray-100 transform rotate-45"></div>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+
                                 <div className="relative flex-1">
                                     <Input
                                         autoFocus
-                                        disabled={isSubmitting}
                                         placeholder="Enter Status Name Here (Press Enter)"
                                         className="h-9 border-none bg-transparent shadow-none focus-visible:ring-0 px-0 text-sm placeholder:text-gray-400"
                                         value={newItemName}
