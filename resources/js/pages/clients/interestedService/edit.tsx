@@ -1,10 +1,13 @@
 import {
     Sheet,
     SheetContent,
-} from "@/components/ui/sheet"; // Menggunakan komponen Sheet asli
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
     Select,
     SelectContent,
@@ -12,7 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { X } from 'lucide-react'; // Icon X manual agar posisi pas
+import { X } from 'lucide-react';
 
 interface Props {
     isOpen: boolean;
@@ -21,17 +24,11 @@ interface Props {
 }
 
 export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props) {
-    // Styles konsisten
-    const labelClass = "text-xs font-semibold text-gray-700 mb-1.5 block";
     // Override border & ring focus agar sesuai warna ungu desain Anda
     const inputClass = "h-[38px] text-sm border-gray-300 focus-visible:ring-[#6363AE]";
 
     return (
         <Sheet open={isOpen} onOpenChange={onClose}>
-            {/* className="p-0 gap-0" PENTING! 
-            Ini menghapus padding bawaan shadcn agar kita bisa atur sendiri layoutnya 
-            supaya tidak ada gap aneh.
-            */}
             <SheetContent side="right" className="w-full sm:max-w-xl p-0 gap-0 flex flex-col [&>button]:hidden">
 
                 {/* === 1. HEADER === */}
@@ -68,11 +65,10 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                             <div className="text-gray-500 font-medium flex items-center">Added By</div>
                             <div className="flex items-center justify-end gap-2">
                                 <span className="text-gray-900 font-semibold">Nisha Giri Puri</span>
-                                <img
-                                    src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nisha"
-                                    alt="avatar"
-                                    className="w-5 h-5 rounded-full bg-gray-200"
-                                />
+                                <Avatar className="w-5 h-5">
+                                    <AvatarImage src="https://api.dicebear.com/7.x/avataaars/svg?seed=Nisha" alt="avatar" />
+                                    <AvatarFallback className="text-[9px]">NG</AvatarFallback>
+                                </Avatar>
                             </div>
                             {/* Row 2 */}
                             <div className="text-gray-500 font-medium flex items-center">Added On</div>
@@ -80,9 +76,9 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                             {/* Row 3 */}
                             <div className="text-gray-500 font-medium flex items-center">Status</div>
                             <div className="text-right">
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600 border border-gray-200">
+                                <Badge variant="outline" className="bg-gray-100 text-gray-600 border-gray-200 text-[10px] font-medium px-2.5 py-0.5 pointer-events-none">
                                     {serviceData?.status || 'In Draft'}
-                                </span>
+                                </Badge>
                             </div>
                         </div>
                     </div>
@@ -91,8 +87,8 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                     <div className="p-6 space-y-5">
                         {/* Status & Workflow */}
                         <div className="grid grid-cols-2 gap-5">
-                            <div>
-                                <span className={labelClass}>Status</span>
+                            <div className="grid gap-1.5">
+                                <Label className="text-xs font-semibold text-gray-700">Status</Label>
                                 <Select defaultValue="In Draft">
                                     <SelectTrigger className={inputClass}><SelectValue /></SelectTrigger>
                                     <SelectContent>
@@ -101,16 +97,16 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div>
-                                <span className={labelClass}>Workflow</span>
+                            <div className="grid gap-1.5">
+                                <Label className="text-xs font-semibold text-gray-700">Workflow</Label>
                                 <Input className={inputClass} defaultValue="Follow Up" />
                             </div>
                         </div>
 
                         {/* Partner & Branch */}
                         <div className="grid grid-cols-2 gap-5">
-                            <div>
-                                <span className={labelClass}>Partner</span>
+                            <div className="grid gap-1.5">
+                                <Label className="text-xs font-semibold text-gray-700">Partner</Label>
                                 <Select defaultValue="abc">
                                     <SelectTrigger className={inputClass}><SelectValue placeholder="Select" /></SelectTrigger>
                                     <SelectContent>
@@ -118,8 +114,8 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div>
-                                <span className={labelClass}>Branch</span>
+                            <div className="grid gap-1.5">
+                                <Label className="text-xs font-semibold text-gray-700">Branch</Label>
                                 <Select defaultValue="bali">
                                     <SelectTrigger className={inputClass}><SelectValue placeholder="Select" /></SelectTrigger>
                                     <SelectContent>
@@ -130,8 +126,8 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                         </div>
 
                         {/* Product */}
-                        <div>
-                            <span className={labelClass}>Product</span>
+                        <div className="grid gap-1.5">
+                            <Label className="text-xs font-semibold text-gray-700">Product</Label>
                             <Select defaultValue="visa">
                                 <SelectTrigger className={inputClass}><SelectValue /></SelectTrigger>
                                 <SelectContent>
@@ -142,26 +138,26 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
 
                         {/* Dates */}
                         <div className="grid grid-cols-2 gap-5">
-                            <div>
-                                <span className={labelClass}>Expected Start Date</span>
+                            <div className="grid gap-1.5">
+                                <Label className="text-xs font-semibold text-gray-700">Expected Start Date</Label>
                                 <Input type="date" className={`${inputClass} text-gray-500`} defaultValue="2024-02-12" />
-                                <p className="text-[10px] text-gray-400 mt-1.5">YYYY-MM-DD format.</p>
+                                <p className="text-[10px] text-gray-400">YYYY-MM-DD format.</p>
                             </div>
-                            <div>
-                                <span className={labelClass}>Expected Win Date</span>
+                            <div className="grid gap-1.5">
+                                <Label className="text-xs font-semibold text-gray-700">Expected Win Date</Label>
                                 <Input type="date" className={`${inputClass} text-gray-500`} defaultValue="2024-02-12" />
-                                <p className="text-[10px] text-gray-400 mt-1.5">YYYY-MM-DD format.</p>
+                                <p className="text-[10px] text-gray-400">YYYY-MM-DD format.</p>
                             </div>
                         </div>
 
                         {/* Comment */}
-                        <div>
-                            <span className={labelClass}>Comment</span>
+                        <div className="grid gap-1.5">
+                            <Label className="text-xs font-semibold text-gray-700">Comment</Label>
                             <Textarea
                                 className="min-h-[100px] resize-none text-sm border-gray-300 focus-visible:ring-[#6363AE]"
                                 placeholder="Enter comment here."
                             />
-                            <p className="text-[10px] text-gray-400 mt-1.5">This is a hint text to help user.</p>
+                            <p className="text-[10px] text-gray-400">This is a hint text to help user.</p>
                         </div>
                     </div>
                 </div>

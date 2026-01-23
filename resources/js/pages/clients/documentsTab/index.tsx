@@ -31,9 +31,9 @@ export default function DocumentsTab() {
                 </div>
 
                 {/* Tombol Add Document dengan Dropdown */}
-                <DropdownMenu>
+                <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
-                        <Button className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700">
+                        <Button className="mr-6 flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700">
                             <DropdownIcon />
                             ADD DOCUMENT
                         </Button>
