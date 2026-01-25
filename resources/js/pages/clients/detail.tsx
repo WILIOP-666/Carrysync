@@ -13,6 +13,8 @@ import EditApplicationModal from '../../components/client/applicationComponent/e
 import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
+import InterestedServices from './interestedService';
+import DocumentsTab from './documentsTab';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -91,6 +93,8 @@ export default function Detail({
     const [viewingApplicationDetail, setViewingApplicationDetail] =
         useState(false);
 
+    const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+
     const handleEditApplication = (app: Application) => {
         setSelectedApplication(app);
         setIsEditModalOpen(true);
@@ -125,6 +129,12 @@ export default function Detail({
                 setIsDeleting(false);
             },
         });
+    };
+
+    const handleAddService = () => {
+        setIsAddServiceModalOpen(true);
+        // Nanti disini logika untuk membuka Modal Add Service
+        console.log("Open Add Service Modal");
     };
 
     // Function to render content based on active tab
@@ -227,18 +237,17 @@ export default function Detail({
                                             Status:
                                         </span>
                                         <span
-                                            className={`font-medium ${
-                                                selectedApplication.status ===
+                                            className={`font-medium ${selectedApplication.status ===
                                                 'Completed'
-                                                    ? 'text-green-600'
+                                                ? 'text-green-600'
+                                                : selectedApplication.status ===
+                                                    'In Progress'
+                                                    ? 'text-blue-600'
                                                     : selectedApplication.status ===
-                                                        'In Progress'
-                                                      ? 'text-blue-600'
-                                                      : selectedApplication.status ===
-                                                          'At halt'
+                                                        'At halt'
                                                         ? 'text-yellow-600'
                                                         : 'text-red-600'
-                                            }`}
+                                                }`}
                                         >
                                             {selectedApplication.status}
                                         </span>
@@ -281,14 +290,12 @@ export default function Detail({
                 );
             case 'Interested Services':
                 return (
-                    <div className="p-6">
-                        Interested Services coming soon...
-                    </div>
+                    // Tidak perlu props onAdd lagi karena sudah dihandle di dalam komponen
+                    <InterestedServices services={[]} />
                 );
             case 'Documents':
-                return (
-                    <div className="p-6">Documents content coming soon...</div>
-                );
+                // Ganti div placeholder lama dengan komponen baru
+                return <DocumentsTab />;
             case 'Appointments':
                 return (
                     <div className="p-6">

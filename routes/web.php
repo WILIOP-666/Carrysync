@@ -13,10 +13,11 @@ use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ComposedEmailController;
+use App\Http\Controllers\TagController;
 
 Route::get('/', function () {
-    return auth()->check() 
-        ? redirect()->route('dashboard') 
+    return auth()->check()
+        ? redirect()->route('dashboard')
         : Inertia::render('auth/login');
 })->name('home');
 
@@ -67,7 +68,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{application}', 'update')->name('update');
         Route::delete('/{application}', 'destroy')->name('destroy');
     });
-    
+
     Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
@@ -81,7 +82,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/{id}/assign', 'assign')->name('assign');
     });
 
-    Route::prefix('workflows')->controller(WorkflowController::class)->name('workflows.')->group(function(){
+    Route::prefix('workflows')->controller(WorkflowController::class)->name('workflows.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::patch('/{workflow}/toggle-status', 'toggleStatus')->name('toggle-status');
         Route::get('/create', 'create')->name('create');
@@ -90,7 +91,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{workflow}', 'update')->name('update');
     });
 
-    Route::prefix('composed-email')->controller(ComposedEmailController::class)->name('composed-email.')->group(function(){
+    Route::prefix('composed-email')->controller(ComposedEmailController::class)->name('composed-email.')->group(function () {
         Route::get('/', 'index')->name('index');
     });
 
@@ -111,6 +112,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{task}', 'destroy')->name('destroy');
     });
 
+    Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{tag}', 'update')->name('update');
+        Route::delete('/{tag}', 'destroy')->name('destroy');
+    });
 });
 
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';
