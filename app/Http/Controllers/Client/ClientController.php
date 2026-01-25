@@ -116,6 +116,7 @@ class ClientController extends Controller
         ]);
     }
 
+
     /**
      * Map applications to frontend format
      */
