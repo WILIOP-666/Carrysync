@@ -117,7 +117,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         },
         {
             title: 'Templates',
-            href: '#',
+            href: '/templates',
             icon: () => <IconAssets name="Templates" />,
         },
         {

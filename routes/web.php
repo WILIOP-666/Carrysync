@@ -34,6 +34,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('permission');
     })->name('permission');
 
+    Route::get('/templates', function () {
+        return Inertia::render('Templates/Index');
+    })->name('templates.index');
+
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
