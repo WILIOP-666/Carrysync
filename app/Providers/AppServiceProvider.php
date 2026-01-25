@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Route::bind('role', function ($value) {
+        //     return Role::where('role_id', $value)->firstOrFail();
+        // });
     }
 }

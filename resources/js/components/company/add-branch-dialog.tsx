@@ -1,55 +1,90 @@
+import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogFooter,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { BranchForm, type FormData } from './branch-form';
+import { useState } from 'react';
+import { BranchForm, type BranchFormData } from './branch-form';
 
 interface AddBranchDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    formData: FormData;
-    onFormDataChange: (data: FormData) => void;
-    onSave: () => void;
+    onSave: (formData: BranchFormData) => void;
 }
+
+const initialFormData: BranchFormData = {
+    files: [],
+    office_name: '',
+    website: '',
+    branch_type: '',
+    registered_business_name: '',
+    registration_number: '',
+    is_active: true,
+    profile_url: '',
+    address_type: '',
+    is_default: true,
+    address: '',
+    country: '',
+    state: '',
+    city: '',
+    zipcode: '',
+    contact_type: '',
+    phone_number: '',
+    is_prefered_number: true,
+    email_type: '',
+    email_address: '',
+    is_prefered_email: true,
+};
 
 export function AddBranchDialog({
     open,
     onOpenChange,
-    formData,
-    onFormDataChange,
     onSave,
 }: AddBranchDialogProps) {
+    const [formData, setFormData] = useState<BranchFormData>(initialFormData);
+
+    const handleSave = () => {
+        onSave(formData);
+        // Reset form after save
+        setFormData(initialFormData);
+    };
+
+    const handleCancel = () => {
+        onOpenChange(false);
+        setFormData(initialFormData);
+    };
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[800px]">
                 <DialogHeader>
                     <div className="flex items-center justify-between">
                         <div>
                             <DialogTitle>Add New Branch</DialogTitle>
-                            <p className="text-sm text-muted-foreground mt-2">
-                                Create a comprehensive branch profile with all essential information
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                Create a comprehensive branch profile with all
+                                essential information
                             </p>
                         </div>
                     </div>
                 </DialogHeader>
-                
+
                 <div className="py-4">
                     <BranchForm
                         formData={formData}
-                        onFormDataChange={onFormDataChange}
+                        onFormDataChange={setFormData}
                         idPrefix="new-"
                     />
                 </div>
-                
+
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button variant="outline" onClick={handleCancel}>
                         Cancel
                     </Button>
-                    <Button onClick={onSave} className="bg-primary">
+                    <Button onClick={handleSave} className="bg-primary">
                         Add Branch
                     </Button>
                 </DialogFooter>

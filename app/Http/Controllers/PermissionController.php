@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Permission;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class PermissionController extends Controller
 {
@@ -16,7 +17,6 @@ class PermissionController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
      */
     public function create()
     {
