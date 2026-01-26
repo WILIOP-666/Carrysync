@@ -14,6 +14,7 @@ interface AddEmailAccountDialogProps {
     formData: FormData;
     onFormDataChange: (data: FormData) => void;
     onSave: () => void;
+    availableUsers?: Array<{ id: number; name: string }>;
 }
 
 export function AddEmailAccountDialog({
@@ -22,6 +23,7 @@ export function AddEmailAccountDialog({
     formData,
     onFormDataChange,
     onSave,
+    availableUsers = [],
 }: AddEmailAccountDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,6 +41,7 @@ export function AddEmailAccountDialog({
                         formData={formData}
                         onFormDataChange={onFormDataChange}
                         idPrefix="new-"
+                        availableUsers={availableUsers}
                     />
                 </div>
                 

@@ -1,6 +1,7 @@
 import AppLayout from "@/layouts/app-layout";
 import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
+import { type BreadcrumbItem } from '@/types';
 
 export default function Users() {
   // BADGE COLOR MAPPING (UI EXACT COLORS)
@@ -72,8 +73,19 @@ export default function Users() {
     },
   ];
 
+  const breadcrumbs: BreadcrumbItem[] = [
+          {
+              title: 'Teams',
+              href: '/team',
+          },
+          {
+              title: 'User',
+              href: '/team/user',
+          },
+      ];
+
   return (
-    <AppLayout>
+    <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Users" />
 
       <div className="flex flex-col gap-6">

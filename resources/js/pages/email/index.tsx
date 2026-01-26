@@ -10,24 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
-import { useState } from 'react';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Settings',
-        href: '/settings',
-    },
-    {
-        title: 'Email',
-        href: '/settings/email',
-    },
-];
+import { useEffect, useState } from 'react';
 
 interface EmailAccountWithStatus extends EmailAccount {
     status: 'active' | 'inactive';
+    emailSignature?: string;
     sharedUsers?: Array<{
         id: number;
         name: string;
@@ -35,94 +24,21 @@ interface EmailAccountWithStatus extends EmailAccount {
     }>;
 }
 
-const emailAccounts: EmailAccountWithStatus[] = [
-    {
-        id: 1,
-        name: 'Support Team',
-        location: 'Gandaki, Pokhara Nepal-33700',
-        email: 'support@nipunasewa.com',
-        phone: '(977) 1234567878',
-        status: 'active',
-        sharedUsers: [
-            { id: 1, name: 'John Doe', avatar: '' },
-            { id: 2, name: 'Jane Smith', avatar: '' },
-            { id: 3, name: 'Bob Johnson', avatar: '' },
-        ],
-        tags: [
-            { label: 'Head Office', variant: 'warning' },
-            { label: 'Home Branch', variant: 'secondary' },
-        ],
-    },
-    {
-        id: 2,
-        name: 'Sales Team',
-        location: 'Gandaki, Pokhara Nepal-33700',
-        email: 'sales@nipunasewa.com',
-        phone: '(977) 1234567878',
-        status: 'active',
-        sharedUsers: [
-            { id: 4, name: 'Alice Brown', avatar: '' },
-            { id: 5, name: 'Charlie Wilson', avatar: '' },
-        ],
-        tags: [{ label: 'Birgunj', variant: 'info' }],
-    },
-    {
-        id: 3,
-        name: 'Marketing Team',
-        location: 'Gandaki, Pokhara Nepal-33700',
-        email: 'marketing@nipunasewa.com',
-        phone: '(977) 1234567878',
-        status: 'inactive',
-        sharedUsers: [{ id: 6, name: 'David Lee', avatar: '' }],
-        tags: [{ label: 'Pokhara', variant: 'outline' }],
-    },
-    {
-        id: 4,
-        name: 'HR Department',
-        location: 'Gandaki, Pokhara Nepal-33700',
-        email: 'hr@nipunasewa.com',
-        phone: '(977) 1234567878',
-        status: 'active',
-        sharedUsers: [
-            { id: 7, name: 'Emma Davis', avatar: '' },
-            { id: 8, name: 'Frank Miller', avatar: '' },
-            { id: 9, name: 'Grace Taylor', avatar: '' },
-            { id: 10, name: 'Henry Anderson', avatar: '' },
-        ],
-        tags: [{ label: 'Pokhara', variant: 'outline' }],
-    },
-    {
-        id: 5,
-        name: 'Finance Team',
-        location: 'Gandaki, Pokhara Nepal-33700',
-        email: 'finance@nipunasewa.com',
-        phone: '(977) 1234567878',
-        status: 'inactive',
-        sharedUsers: [],
-        tags: [{ label: 'Nepalgunj', variant: 'destructive' }],
-    },
-    {
-        id: 6,
-        name: 'IT Support',
-        location: 'Gandaki, Pokhara Nepal-33700',
-        email: 'it@nipunasewa.com',
-        phone: '(977) 1234567878',
-        status: 'active',
-        sharedUsers: [
-            { id: 11, name: 'Ivy Martinez', avatar: '' },
-            { id: 12, name: 'Jack Robinson', avatar: '' },
-        ],
-        tags: [{ label: 'Kathmandu', variant: 'warning' }],
-    },
-];
+interface EmailSettingsPageProps {
+    accounts?: EmailAccountWithStatus[];
+    availableUsers?: Array<{ id: number; name: string }>;
+}
 
 export default function EmailSettings() {
+    const { accounts: accountsFromServer, availableUsers = [] } =
+        usePage<EmailSettingsPageProps>().props;
+    const initialAccounts = accountsFromServer ?? [];
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [addDialogOpen, setAddDialogOpen] = useState(false);
     const [selectedEmailAccount, setSelectedEmailAccount] =
         useState<EmailAccountWithStatus | null>(null);
     const [accounts, setAccounts] =
-        useState<EmailAccountWithStatus[]>(emailAccounts);
+        useState<EmailAccountWithStatus[]>(initialAccounts);
     const [selectedTab, setSelectedTab] = useState<
         'all' | 'active' | 'inactive'
     >('all');
@@ -175,7 +91,7 @@ export default function EmailSettings() {
                 enableEmailStatus: account.status === 'active',
                 incomingEmailsRule: 'all',
                 selectedUsers: account.sharedUsers || [],
-                emailSignature: '',
+                emailSignature: account.emailSignature || '',
                 attachments: [],
             });
             setEditDialogOpen(true);
@@ -183,19 +99,9 @@ export default function EmailSettings() {
     };
 
     const handleToggleStatus = (id: number) => {
-        setAccounts(
-            accounts.map((account) =>
-                account.id === id
-                    ? {
-                          ...account,
-                          status:
-                              account.status === 'active'
-                                  ? 'inactive'
-                                  : 'active',
-                      }
-                    : account,
-            ),
-        );
+        router.patch(`/settings/email/${id}/toggle-status`, undefined, {
+            preserveScroll: true,
+        });
     };
 
     const handleCopyEmail = (email: string, id: number) => {
@@ -223,24 +129,27 @@ export default function EmailSettings() {
     };
 
     const handleSave = () => {
-        if (selectedEmailAccount) {
-            setAccounts(
-                accounts.map((account) =>
-                    account.id === selectedEmailAccount.id
-                        ? {
-                              ...account,
-                              name: formData.displayName || account.name,
-                              email: formData.emailId,
-                              status: formData.enableEmailStatus
-                                  ? 'active'
-                                  : 'inactive',
-                              sharedUsers: formData.selectedUsers,
-                          }
-                        : account,
-                ),
-            );
+        if (!selectedEmailAccount) {
+            return;
         }
-        setEditDialogOpen(false);
+
+        router.put(
+            `/settings/email/${selectedEmailAccount.id}`,
+            {
+                emailId: formData.emailId,
+                displayName: formData.displayName,
+                enableEmailStatus: formData.enableEmailStatus,
+                incomingEmailsRule: formData.incomingEmailsRule,
+                selectedUsers: formData.selectedUsers,
+                emailSignature: formData.emailSignature,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setEditDialogOpen(false);
+                },
+            },
+        );
     };
 
     const handleAddEmailAccount = () => {
@@ -257,19 +166,43 @@ export default function EmailSettings() {
     };
 
     const handleSaveNewEmailAccount = () => {
-        const newAccount: EmailAccountWithStatus = {
-            id: accounts.length + 1,
-            name: formData.displayName || 'New Email Account',
-            location: '',
-            email: formData.emailId,
-            phone: '',
-            status: formData.enableEmailStatus ? 'active' : 'inactive',
-            sharedUsers: formData.selectedUsers,
-            tags: [],
-        };
-        setAccounts([...accounts, newAccount]);
-        setAddDialogOpen(false);
+        router.post(
+            '/settings/email',
+            {
+                emailId: formData.emailId,
+                displayName: formData.displayName,
+                enableEmailStatus: formData.enableEmailStatus,
+                incomingEmailsRule: formData.incomingEmailsRule,
+                selectedUsers: formData.selectedUsers,
+                emailSignature: formData.emailSignature,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setAddDialogOpen(false);
+                    setFormData({
+                        emailId: '',
+                        displayName: '',
+                        enableEmailStatus: false,
+                        incomingEmailsRule: 'all',
+                        selectedUsers: [],
+                        emailSignature: '',
+                        attachments: [],
+                    });
+                },
+            },
+        );
     };
+
+    const handleDelete = (id: number) => {
+        router.delete(`/settings/email/${id}`, {
+            preserveScroll: true,
+        });
+    };
+
+    useEffect(() => {
+        setAccounts(initialAccounts);
+    }, [initialAccounts]);
 
     return (
         <AppLayout breadcrumbs={[]}>
@@ -365,6 +298,7 @@ export default function EmailSettings() {
                             onEditClick={handleEditClick}
                             onToggleStatus={handleToggleStatus}
                             onCopyEmail={handleCopyEmail}
+                            onDelete={handleDelete}
                             currentPage={currentPage}
                             totalPages={totalPages}
                             startIndex={startIndex}
@@ -383,6 +317,7 @@ export default function EmailSettings() {
                 formData={formData}
                 onFormDataChange={setFormData}
                 onSave={handleSave}
+                availableUsers={availableUsers}
             />
             <AddEmailAccountDialog
                 open={addDialogOpen}
@@ -390,6 +325,7 @@ export default function EmailSettings() {
                 formData={formData}
                 onFormDataChange={setFormData}
                 onSave={handleSaveNewEmailAccount}
+                availableUsers={availableUsers}
             />
         </AppLayout>
     );

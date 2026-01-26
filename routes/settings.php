@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\TwoFactorAuthenticationController;
+use App\Http\Controllers\ComposedEmailController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -27,9 +28,16 @@ Route::middleware('auth')->group(function () {
     //     return Inertia::render('settings/company');
     // })->name('company.edit');
 
-        Route::get('settings/email', function () {
-        return Inertia::render('settings/email');
-    })->name('email.edit');
+    Route::get('settings/email', [ComposedEmailController::class, 'index'])
+        ->name('email.edit');
+    Route::post('settings/email', [ComposedEmailController::class, 'store'])
+        ->name('email.store');
+    Route::put('settings/email/{manageEmail}', [ComposedEmailController::class, 'update'])
+        ->name('email.update');
+    Route::delete('settings/email/{manageEmail}', [ComposedEmailController::class, 'destroy'])
+        ->name('email.destroy');
+    Route::patch('settings/email/{manageEmail}/toggle-status', [ComposedEmailController::class, 'toggleStatus'])
+        ->name('email.toggle-status');
 
     Route::get('settings/two-factor', [TwoFactorAuthenticationController::class, 'show'])
         ->name('two-factor.show');
