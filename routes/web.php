@@ -111,7 +111,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{workflow}', 'update')->name('update');
     });
 
-    Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('composed-email.')->group(function(){
+    Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('manage-email.')->group(function(){
         Route::get('/', 'index')->name('index');
     });
 

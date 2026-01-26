@@ -28,7 +28,6 @@ import role from '@/routes/roles';
 import tasks from '@/routes/tasks';
 import users from '@/routes/users';
 import workflows from '@/routes/workflows';
-import composedEmail from '@/routes/composed-email';
 import tags from '@/routes/tags';
 import type { NavGroup, NavItem } from '@/types/index';
 
