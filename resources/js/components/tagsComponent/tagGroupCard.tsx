@@ -16,16 +16,7 @@ import {
 
 import InlineEdit from './inlineEdit';
 import { TagGroup } from './types';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import DeleteConfirmationDialog from './deleteConfirmationDialog';
 
 import TagItemRow from './tagItemRow';
 import NewTagForm from './newTagForm';
@@ -45,34 +36,34 @@ export default function TagGroupCard({
     globalExpandState,
     searchQuery = "" // Default empty
 }: TagGroupCardProps) {
-    // 1. State Lokal Data Items
+    // 1. Local Items Data State
     const [localItems, setLocalItems] = useState(group.items);
 
-    // 2. State untuk Expand/Collapse
+    // 2. Expand/Collapse State
     const [isExpanded, setIsExpanded] = useState(true);
 
-    // 3. State UI Lainnya
+    // 3. Other UI States
     const [isAdding, setIsAdding] = useState(false);
     const [deleteContext, setDeleteContext] = useState<{ type: 'group' | 'item'; id?: number; name?: string } | null>(null);
 
-    // --- EFFECT: Sinkronisasi Data dari Database ---
+    // --- EFFECT: Data Synchronization from Database ---
     useEffect(() => {
         if (JSON.stringify(group.items) !== JSON.stringify(localItems)) {
             setLocalItems(group.items);
         }
     }, [group.items]);
 
-    // --- EFFECT BARU: Sinkronisasi Expand/Collapse Global ---
+    // --- NEW EFFECT: Global Expand/Collapse Synchronization ---
     useEffect(() => {
         if (globalExpandState === 'expand') {
             setIsExpanded(true);
         } else if (globalExpandState === 'collapse') {
             setIsExpanded(false);
         }
-        // Jika globalExpandState tidak berubah (user klik manual), effect ini tidak jalan
+        // If globalExpandState doesn't change (user clicks manually), this effect won't run
     }, [globalExpandState]);
 
-    // --- EFFECT BARU: Auto-Expand saat Search ---
+    // --- NEW EFFECT: Auto-Expand on Search ---
     useEffect(() => {
         if (searchQuery.trim().length > 0) {
             setIsExpanded(true);
@@ -118,7 +109,7 @@ export default function TagGroupCard({
             router.delete(`/tags/item/${deleteContext.id}`, {
                 preserveScroll: true,
                 onFinish: () => setDeleteContext(null),
-                onError: () => { /* Logic rollback jika perlu */ }
+                onError: () => { /* Rollback logic if needed */ }
             });
         }
     };
@@ -132,7 +123,7 @@ export default function TagGroupCard({
         }, {
             preserveScroll: true,
             onSuccess: () => setIsAdding(false),
-            onError: (errors) => console.error("Gagal menyimpan item:", errors)
+            onError: (errors) => console.error("Failed to save item:", errors)
         });
     };
 
@@ -251,30 +242,13 @@ export default function TagGroupCard({
                 </CollapsibleContent>
             </Card>
 
-            {/* ALERT DIALOG CONFIRMATION */}
-            <AlertDialog open={!!deleteContext} onOpenChange={(open) => !open && setDeleteContext(null)}>
-                <AlertDialogContent className="top-[10%] translate-y-0 bg-white">
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            {deleteContext?.type === 'group' ? "Delete Group" : "Delete Tag"}
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            {deleteContext?.type === 'group'
-                                ? `Are you sure you want to delete the group "${deleteContext.name}"? All items inside will be deleted.`
-                                : `Are you sure you want to delete the tag "${deleteContext?.name}"?`}
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleConfirmDelete}
-                            className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
-                        >
-                            Delete
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            {/* DELETE CONFIRMATION DIALOG */}
+            <DeleteConfirmationDialog
+                open={!!deleteContext}
+                onOpenChange={(open) => !open && setDeleteContext(null)}
+                deleteContext={deleteContext}
+                onConfirm={handleConfirmDelete}
+            />
         </Collapsible>
     );
 }

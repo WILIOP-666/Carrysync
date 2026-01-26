@@ -3,9 +3,8 @@ import { router } from '@inertiajs/react';
 import { Head } from '@inertiajs/react';
 import {
     Plus,
-    Search,
     Check,
-    ChevronDown
+    Search,
 } from 'lucide-react';
 
 // --- COMPONENTS ---
@@ -14,19 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 // --- NEW COMPONENTS ---
 import TagGroupCard from '@/components/tagsComponent/tagGroupCard';
 import { TagGroup } from '@/components/tagsComponent/types';
 
 // --- TYPES ---
 import { type BreadcrumbItem } from '@/types';
+import ManageTagsHeader from '@/components/tagsComponent/manageTagsHeader';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Settings', href: '/settings' },
@@ -64,18 +57,18 @@ export default function ManageTags({ tagGroups = [] }: Props) {
         }
     };
 
-    // Handle Edit Judul Group
+    // Handle Edit Group Title
     const handleUpdateGroupTitle = (groupId: string, newTitle: string) => {
-        // Optimistic Update (Update lokal dulu biar cepat)
+        // Optimistic Update
         setLocalGroups(localGroups.map(group =>
             group.id === groupId ? { ...group, title: newTitle } : group
         ));
 
-        // Kirim ke Backend
+        // Send to Backend
         router.put(`/tags/${groupId}`, {
             title: newTitle
         }, {
-            preserveScroll: true // Jaga posisi scroll
+            preserveScroll: true // Keep scroll position
         });
     };
 
@@ -84,18 +77,18 @@ export default function ManageTags({ tagGroups = [] }: Props) {
     const handleSaveNewType = () => {
         if (!newTypeName.trim()) return;
 
-        // Menggunakan string URL manual '/tags' sesuai route di web.php
+        // Using manual URL '/tags' matching the route in web.php
         router.post('/tags', {
             title: newTypeName
         }, {
-            preserveScroll: true, // <--- TAMBAHAN PENTING: Agar layar tidak scroll ke atas
+            preserveScroll: true, // IMPORTANT: Prevent scrolling to top
             onSuccess: () => {
                 setNewTypeName("");     // Reset input
-                setIsAddingType(false); // Tutup form input di bawah
-                // Tidak perlu update state manual, useEffect akan handle sinkronisasi data
+                setIsAddingType(false); // Close input form below
+                // No need to manual state update, useEffect will handle data sync
             },
             onError: (errors) => {
-                console.error("Gagal menyimpan tipe baru:", errors);
+                console.error("Failed to save new type:", errors);
             }
         });
     };
@@ -109,12 +102,7 @@ export default function ManageTags({ tagGroups = [] }: Props) {
         setLocalGroups(tagGroups);
     }, [tagGroups]);
 
-    // Helper untuk menampilkan teks yang sedang dipilih
-    const getDropdownLabel = () => {
-        if (globalExpand === 'expand') return 'Expand All';
-        if (globalExpand === 'collapse') return 'Collapse All';
-        return 'Display View';
-    };
+
 
     // --- SEARCH FILTERING (LIFTED TO PARENT) ---
     const filteredGroups = localGroups.filter(group => {
@@ -139,82 +127,15 @@ export default function ManageTags({ tagGroups = [] }: Props) {
             <Head title="Manage Tags" />
             <div className="flex flex-col w-full min-h-full bg-white">
 
-                {/* BANNER SECTION */}
-                <div className="px-6 py-6 bg-[#F4F4F8] border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <h2 className="text-xl font-bold text-[#5c5c9a]">Tag Management</h2>
-                        <p className="text-sm text-gray-500 mt-1">Add Custom Tags to Track Status</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <div className="relative w-64 hidden md:block">
-                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
-                            <Input
-                                type="search"
-                                placeholder="Search"
-                                className="pl-9 h-9 bg-white border-gray-200 focus:border-primary transition-all shadow-sm"
-                                value={searchQuery}
-                                onChange={handleSearch}
-                            />
-                        </div>
-                        {/* Bagian Dropdown Expand/Collapse (Menggunakan DropdownMenu agar tidak Scroll Lock) */}
-                        <div className="bg-white rounded-md shadow-sm">
-                            {/* TAMBAHKAN modal={false} DISINI */}
-                            <DropdownMenu modal={false}>
-                                <DropdownMenuTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        className="w-[140px] h-9 border-gray-200 justify-between font-normal bg-white hover:bg-gray-50 text-gray-700 focus:ring-0"
-                                    >
-                                        {getDropdownLabel()}
-                                        <ChevronDown className="ml-2 size-4 opacity-50" />
-                                    </Button>
-                                </DropdownMenuTrigger>
-
-                                <DropdownMenuContent align="end" className="w-[140px]">
-                                    <DropdownMenuItem
-                                        onClick={() => setGlobalExpand('expand')}
-                                        className="cursor-pointer justify-between"
-                                    >
-                                        Expand All
-                                        {globalExpand === 'expand' && <Check className="size-4" />}
-                                    </DropdownMenuItem>
-
-                                    <DropdownMenuItem
-                                        onClick={() => setGlobalExpand('collapse')}
-                                        className="cursor-pointer justify-between"
-                                    >
-                                        Collapse All
-                                        {globalExpand === 'collapse' && <Check className="size-4" />}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                    </div>
-                </div>
-
-                {/* ACTION BAR */}
-                <div className="px-6 py-4 bg-white border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <Button onClick={handleAddTypeClick} className="bg-[#5c5c9a] hover:bg-[#4a4a8a] text-white gap-2 shadow-sm">
-                        <Plus className="size-4" />
-                        Add Type
-                    </Button>
-                    <div className="flex items-center gap-6 text-sm font-medium">
-                        {['Active', 'Inactive', 'All'].map((status) => (
-                            <button
-                                key={status}
-                                onClick={() => setFilterStatus(status as any)}
-                                className={`pb-1 border-b-2 transition-colors ${filterStatus === status
-                                    ? status === 'Active' ? 'border-green-500 text-green-600 font-bold'
-                                        : status === 'Inactive' ? 'border-red-500 text-red-600 font-bold'
-                                            : 'border-gray-500 text-gray-900 font-bold'
-                                    : 'border-transparent text-gray-400 hover:text-gray-700'
-                                    }`}
-                            >
-                                {status}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+                <ManageTagsHeader
+                    searchQuery={searchQuery}
+                    onSearchChange={handleSearch}
+                    globalExpand={globalExpand}
+                    setGlobalExpand={setGlobalExpand}
+                    filterStatus={filterStatus}
+                    setFilterStatus={setFilterStatus}
+                    onAddType={handleAddTypeClick}
+                />
 
                 {/* CONTENT AREA */}
                 <div className="flex-1 bg-white p-6 space-y-6">
