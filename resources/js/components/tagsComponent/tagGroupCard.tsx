@@ -1,0 +1,280 @@
+import { useState, useEffect } from 'react';
+import { router } from '@inertiajs/react';
+import {
+    ChevronDown,
+    Plus,
+    Trash2
+} from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+
+import InlineEdit from './inlineEdit';
+import { TagGroup } from './types';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+import TagItemRow from './tagItemRow';
+import NewTagForm from './newTagForm';
+
+interface TagGroupCardProps {
+    group: TagGroup;
+    filterStatus: 'Active' | 'Inactive' | 'All';
+    onUpdateTitle: (title: string) => void;
+    globalExpandState: string;
+    searchQuery?: string; // <-- New Prop
+}
+
+export default function TagGroupCard({
+    group,
+    filterStatus,
+    onUpdateTitle,
+    globalExpandState,
+    searchQuery = "" // Default empty
+}: TagGroupCardProps) {
+    // 1. State Lokal Data Items
+    const [localItems, setLocalItems] = useState(group.items);
+
+    // 2. State untuk Expand/Collapse
+    const [isExpanded, setIsExpanded] = useState(true);
+
+    // 3. State UI Lainnya
+    const [isAdding, setIsAdding] = useState(false);
+    const [deleteContext, setDeleteContext] = useState<{ type: 'group' | 'item'; id?: number; name?: string } | null>(null);
+
+    // --- EFFECT: Sinkronisasi Data dari Database ---
+    useEffect(() => {
+        if (JSON.stringify(group.items) !== JSON.stringify(localItems)) {
+            setLocalItems(group.items);
+        }
+    }, [group.items]);
+
+    // --- EFFECT BARU: Sinkronisasi Expand/Collapse Global ---
+    useEffect(() => {
+        if (globalExpandState === 'expand') {
+            setIsExpanded(true);
+        } else if (globalExpandState === 'collapse') {
+            setIsExpanded(false);
+        }
+        // Jika globalExpandState tidak berubah (user klik manual), effect ini tidak jalan
+    }, [globalExpandState]);
+
+    // --- EFFECT BARU: Auto-Expand saat Search ---
+    useEffect(() => {
+        if (searchQuery.trim().length > 0) {
+            setIsExpanded(true);
+        }
+    }, [searchQuery]);
+
+    // --- Filtering Logic ---
+    const displayedItems = localItems.filter((item) => {
+        // 1. Filter Check (Status)
+        const matchesStatus =
+            filterStatus === 'All' ? true :
+                filterStatus === 'Active' ? item.is_active === true :
+                    filterStatus === 'Inactive' ? item.is_active === false : true;
+
+        // 2. Search Check
+        const lowerQuery = searchQuery.toLowerCase();
+        const matchesSearch = item.name.toLowerCase().includes(lowerQuery) || group.title.toLowerCase().includes(lowerQuery);
+
+        return matchesStatus && matchesSearch;
+    });
+
+    // --- HANDLERS: DELETE ---
+    const handleDeleteGroup = () => {
+        setDeleteContext({ type: 'group', name: group.title });
+    };
+
+    const handleDeleteItem = (itemId: number, itemName: string) => {
+        setDeleteContext({ type: 'item', id: itemId, name: itemName });
+    };
+
+    const handleConfirmDelete = () => {
+        if (!deleteContext) return;
+
+        if (deleteContext.type === 'group') {
+            router.delete(`/tags/${group.id}`, {
+                preserveScroll: true,
+                onSuccess: () => setDeleteContext(null)
+            });
+        } else if (deleteContext.type === 'item' && deleteContext.id) {
+            // Optimistic UI Update
+            setLocalItems(localItems.filter(item => item.id !== deleteContext.id));
+
+            router.delete(`/tags/item/${deleteContext.id}`, {
+                preserveScroll: true,
+                onFinish: () => setDeleteContext(null),
+                onError: () => { /* Logic rollback jika perlu */ }
+            });
+        }
+    };
+
+    // --- HANDLERS: CRUD ITEM ---
+    const handleSaveNewItem = (name: string, color: string) => {
+        router.post('/tags/item', {
+            group_id: group.id,
+            name: name,
+            color: color
+        }, {
+            preserveScroll: true,
+            onSuccess: () => setIsAdding(false),
+            onError: (errors) => console.error("Gagal menyimpan item:", errors)
+        });
+    };
+
+    const handleUpdateItemName = (id: number, newName: string) => {
+        setLocalItems(localItems.map(item => item.id === id ? { ...item, name: newName } : item));
+        router.put(`/tags/item/${id}`, { name: newName }, { preserveScroll: true });
+    };
+
+    const handleUpdateItemColor = (id: number, newColor: string) => {
+        setLocalItems(localItems.map(item => item.id === id ? { ...item, color: newColor } : item));
+        router.put(`/tags/item/${id}`, { color: newColor }, { preserveScroll: true });
+    };
+
+    const handleToggleActive = (id: number, checked: boolean) => {
+        setLocalItems(localItems.map(i => i.id === id ? { ...i, is_active: checked } : i));
+        router.put(`/tags/item/${id}`, { is_active: checked }, { preserveScroll: true });
+    };
+
+    // --- SEARCH FILTERING (Internal Item Filter) ---
+    // Note: Parent already decided to show this Group if Title matched OR Item matched.
+    // Here we just filter the Items list to show relevant items.
+
+    // --- HIDE GROUP IF SEARCHING & NO MATCHES ---
+    // Removed: Parent component 'manageTags/index.tsx' now handles the group visibility.
+    // If the group is rendered, it means either the Title matched OR some Items matched.
+
+    return (
+        <Collapsible
+            open={isExpanded}
+            onOpenChange={setIsExpanded}
+            className="group/collapsible"
+        >
+            <Card className="overflow-hidden border border-gray-200 shadow-sm transition-all hover:shadow-md bg-white p-0 gap-0 overflow-visible">
+
+                {/* HEADER GROUP */}
+                <div className="flex items-start justify-between px-6 py-4 bg-gray-50/80 border-b border-gray-200">
+                    <CollapsibleTrigger asChild>
+                        <div className="flex flex-col space-y-1 cursor-pointer select-none flex-1 pr-4">
+                            <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
+                                <InlineEdit
+                                    value={group.title}
+                                    onSave={onUpdateTitle}
+                                    className="text-sm font-bold text-gray-900 leading-none"
+                                />
+                            </div>
+
+                            <div className="flex items-center gap-1 text-[11px] text-blue-600 font-medium">
+                                {isExpanded ? `Hide ${displayedItems.length} Status` : `Show ${displayedItems.length} Status`}
+                                <span className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>
+                                    <ChevronDown className="size-3" />
+                                </span>
+                            </div>
+                        </div>
+                    </CollapsibleTrigger>
+
+                    {/* ACTION HEADER: ADD NEW & DELETE */}
+                    <div className="flex items-center gap-2">
+                        {group.can_add_new && (
+                            <Button
+                                variant="outline" size="sm"
+                                className="h-8 gap-1 text-xs text-gray-600 border-gray-300 bg-white hover:bg-white hover:text-primary shadow-sm"
+                                onClick={(e) => { e.stopPropagation(); if (!isExpanded) setIsExpanded(true); setIsAdding(true); }}
+                            >
+                                <Plus className="size-3.5" /> Add New
+                            </Button>
+                        )}
+
+                        <Button
+                            variant="ghost" size="icon"
+                            className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50"
+                            onClick={(e) => { e.stopPropagation(); handleDeleteGroup(); }}
+                            title="Delete Group"
+                        >
+                            <Trash2 className="size-4" />
+                        </Button>
+                    </div>
+                </div>
+
+                {/* LIST ITEMS */}
+                <CollapsibleContent className="animate-in fade-in zoom-in-95 duration-200">
+                    <CardContent className="p-0">
+                        {/* Changed max-h from 250px to 310px to fit ~5 items (approx 60px each) */}
+                        <div className="divide-y divide-gray-100 max-h-[310px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full">
+
+                            {/* Empty State */}
+                            {displayedItems.length === 0 && !isAdding && (
+                                <div className="px-6 py-8 text-center">
+                                    <p className="text-sm text-gray-500 italic">No {filterStatus !== 'All' ? filterStatus.toLowerCase() : ''} tags found.</p>
+                                    {filterStatus !== 'Inactive' && (
+                                        <button onClick={() => setIsAdding(true)} className="text-xs text-primary hover:underline mt-1 font-medium">Create new tag</button>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* LOOP ITEMS */}
+                            {displayedItems.map((item) => (
+                                <TagItemRow
+                                    key={item.id}
+                                    item={item}
+                                    onUpdateName={handleUpdateItemName}
+                                    onUpdateColor={handleUpdateItemColor}
+                                    onToggleActive={handleToggleActive}
+                                    onDelete={handleDeleteItem}
+                                />
+                            ))}
+
+                            {/* FORM ADD NEW */}
+                            {isAdding && (
+                                <NewTagForm
+                                    onSave={handleSaveNewItem}
+                                    onCancel={() => setIsAdding(false)}
+                                />
+                            )}
+                        </div>
+                    </CardContent>
+                </CollapsibleContent>
+            </Card>
+
+            {/* ALERT DIALOG CONFIRMATION */}
+            <AlertDialog open={!!deleteContext} onOpenChange={(open) => !open && setDeleteContext(null)}>
+                <AlertDialogContent className="top-[10%] translate-y-0 bg-white">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            {deleteContext?.type === 'group' ? "Delete Group" : "Delete Tag"}
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            {deleteContext?.type === 'group'
+                                ? `Are you sure you want to delete the group "${deleteContext.name}"? All items inside will be deleted.`
+                                : `Are you sure you want to delete the tag "${deleteContext?.name}"?`}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleConfirmDelete}
+                            className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </Collapsible>
+    );
+}

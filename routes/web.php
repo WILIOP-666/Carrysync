@@ -115,8 +115,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::put('/{tag}', 'update')->name('update');
+        Route::put('/{id}', 'update')->name('update');
         Route::delete('/{tag}', 'destroy')->name('destroy');
+
+        // --- KHUSUS ITEM ---
+        Route::post('/item', 'storeItem')->name('item.store');
+        Route::put('/item/{id}', 'updateItem')->name('item.update');
+
+        // --- TAMBAHKAN INI (Route Delete Item) ---
+        Route::delete('/item/{id}', 'destroyItem')->name('item.destroy');
     });
 });
 

@@ -13,6 +13,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+
+        $this->call([
+            TagsSeeder::class,
+            // seeder lainnya...
+        ]);
+
         // Create Roles first
         $adminRole = Roles::firstOrCreate(
             ['role_name' => 'Super Admin'],
@@ -34,7 +40,7 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
-        
+
         // Create Test User
         User::firstOrCreate(
             ['email' => 'user@gmail.com'],
