@@ -21,9 +21,12 @@ import { dashboard } from '@/routes';
 import applications from '@/routes/applications';
 import clients from '@/routes/clients';
 import companys from '@/routes/companys';
+import manageEmail from '@/routes/manage-email';
 import partners from '@/routes/partners';
 import products from '@/routes/products';
+import role from '@/routes/roles';
 import tasks from '@/routes/tasks';
+import users from '@/routes/users';
 import workflows from '@/routes/workflows';
 import composedEmail from '@/routes/composed-email';
 import tags from '@/routes/tags';
@@ -92,8 +95,8 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Team',
             icon: () => <IconAssets name="Team" />,
             items: [
-                { title: 'Users', href: '/users' },
-                { title: 'Permissions', href: '/permission' },
+                { title: 'Users', href: users.index().url },
+                { title: 'Permissions', href: role.index().url },
             ],
         },
     ],
@@ -122,7 +125,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         },
         {
             title: 'Email',
-            href: composedEmail.index().url,
+            href: manageEmail.index().url,
             icon: () => <IconAssets name="mail-setting" />,
         },
         {

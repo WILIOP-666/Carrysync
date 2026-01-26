@@ -55,12 +55,12 @@ class User extends Authenticatable
         ];
     }
 
-    public function office_branch() {
+    public function officeBranch() {
         return $this->belongsTo(OfficeBranch::class, 'office_branch_id');
     }
 
     public function role() {
-        return $this->belongsTo(Roles::class, 'role_id', 'role_id');
+        return $this->belongsTo(Role::class, 'role_id', 'role_id');
     }
 
 
@@ -80,4 +80,46 @@ class User extends Authenticatable
     public function followers() {
         return $this->hasMany(TaskFollower::class, 'user_id');
     }
+
+    // /**
+    //  * Check if user has a specific permission
+    //  */
+    // public function hasPermission(string $permissionName): bool
+    // {
+    //     return $this->role?->hasPermission($permissionName) ?? false;
+    // }
+
+    // /**
+    //  * Check if user can perform action on resource
+    //  */
+    // public function can(string $action, string $resource = null): bool
+    // {
+    //     if (!$this->role) {
+    //         return false;
+    //     }
+
+    //     $permission = $this->role->permissions()
+    //         ->when($resource, fn($q) => $q->where('resource', $resource))
+    //         ->first();
+
+    //     if (!$permission) {
+    //         return false;
+    //     }
+
+    //     return match($action) {
+    //         'create' => $permission->can_create,
+    //         'read' => $permission->can_read,
+    //         'update' => $permission->can_update,
+    //         'delete' => $permission->can_delete,
+    //         default => false,
+    //     };
+    // }
+
+    // /**
+    //  * Get all permissions for this user
+    //  */
+    // public function getPermissions()
+    // {
+    //     return $this->role?->permissions ?? collect([]);
+    // }
 }
