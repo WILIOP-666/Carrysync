@@ -40,6 +40,7 @@ export default function EditRoleModal({
         description: '',
     });
 
+    const [isCreatingNewResource, setIsCreatingNewResource] = useState(false);
     const [selectedPermissions, setSelectedPermissions] = useState<number[]>([]);
     const [expandedResources, setExpandedResources] = useState<{
         [key: string]: boolean;
@@ -147,8 +148,10 @@ export default function EditRoleModal({
             can_update: false,
             can_delete: false,
         });
+        setIsCreatingNewResource(false);
         setShowAddNewPermission(false);
     };
+
 
     const removeNewPermission = (tempId: string) => {
         setCreatingNewPermissions((prev) => {
@@ -165,7 +168,6 @@ export default function EditRoleModal({
         setIsSubmitting(true);
         setErrors({});
 
-        // Convert new permissions with CRUD flags to individual permissions
         const newPermissionsArray: Array<{
             permission_name: string;
             resource: string;
@@ -194,7 +196,6 @@ export default function EditRoleModal({
             });
         });
 
-        // ✅ ADD THIS VALIDATION
         if (selectedPermissions.length === 0 && newPermissionsArray.length === 0) {
             setErrors({ permissions: 'Please select at least one permission or create a new one' });
             setIsSubmitting(false);
@@ -206,7 +207,7 @@ export default function EditRoleModal({
             {
                 role_name: formData.role_name,
                 description: formData.description,
-                permissions: selectedPermissions.length > 0 ? selectedPermissions : [], // ✅ Handle empty array
+                permissions: selectedPermissions.length > 0 ? selectedPermissions : [],
                 new_permissions: newPermissionsArray,
             },
             {
@@ -396,46 +397,68 @@ export default function EditRoleModal({
                                         <label className="text-sm font-medium">
                                             Module/Resource *
                                         </label>
-                                        <select
-                                            value={newPermTemp.resource}
-                                            onChange={(e) => {
-                                                setNewPermTemp({
-                                                    ...newPermTemp,
-                                                    resource: e.target.value,
-                                                });
-                                            }}
-                                            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-                                        >
-                                            <option value="">-- Select Existing or Type Below --</option>
-                                            {/* Existing resources from database */}
-                                            {[...new Set(allPermissions.map(p => p.resource))].sort().map((resource) => (
-                                                <option key={resource} value={resource}>
-                                                    {resource}
-                                                </option>
-                                            ))}
-                                            <option value="__new__">+ Create New Resource</option>
-                                        </select>
-
-                                        {/* Show text input if "Create New Resource" is selected */}
-                                        {newPermTemp.resource === '__new__' && (
-                                            <input
-                                                type="text"
-                                                placeholder="Enter new resource name (e.g., HR, Finance)"
-                                                onChange={(e) => {
-                                                    setNewPermTemp({
-                                                        ...newPermTemp,
-                                                        resource: e.target.value,
-                                                    });
-                                                }}
-                                                className="mt-2 w-full rounded-md border px-3 py-2 text-sm"
-                                                autoFocus
-                                            />
+                                        {!isCreatingNewResource ? (
+                                            <div>
+                                                <select
+                                                    value={newPermTemp.resource}
+                                                    onChange={(e) => {
+                                                        if (e.target.value === '__new__') {
+                                                            setIsCreatingNewResource(true);
+                                                            setNewPermTemp({
+                                                                ...newPermTemp,
+                                                                resource: '',
+                                                            });
+                                                        } else {
+                                                            setNewPermTemp({
+                                                                ...newPermTemp,
+                                                                resource: e.target.value,
+                                                            });
+                                                        }
+                                                    }}
+                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                                                >
+                                                    <option value="">-- Select or Create New --</option>
+                                                    {[...new Set(allPermissions.map(p => p.resource))].sort().map((resource) => (
+                                                        <option key={resource} value={resource}>
+                                                            {resource}
+                                                        </option>
+                                                    ))}
+                                                    <option value="__new__">+ Create New Resource</option>
+                                                </select>
+                                                <p className="mt-1 text-xs text-gray-500">
+                                                    Existing modules: {[...new Set(allPermissions.map(p => p.resource))].join(', ') || 'None yet'}
+                                                </p>
+                                            </div>
+                                        ) : (
+                                            <div>
+                                                <input
+                                                    type="text"
+                                                    value={newPermTemp.resource}
+                                                    placeholder="Enter new resource name (e.g., HR, Finance)"
+                                                    onChange={(e) => {
+                                                        setNewPermTemp({
+                                                            ...newPermTemp,
+                                                            resource: e.target.value,
+                                                        });
+                                                    }}
+                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                                                    autoFocus
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsCreatingNewResource(false);
+                                                        setNewPermTemp({
+                                                            ...newPermTemp,
+                                                            resource: '',
+                                                        });
+                                                    }}
+                                                    className="mt-2 text-xs text-blue-600 hover:text-blue-800"
+                                                >
+                                                    ← Back to select existing
+                                                </button>
+                                            </div>
                                         )}
-
-                                        {/* Helper text showing existing modules */}
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            Existing modules: {[...new Set(allPermissions.map(p => p.resource))].join(', ') || 'None yet'}
-                                        </p>
                                     </div>
                                 </div>
                                 <div className="mt-3 flex items-center gap-4">

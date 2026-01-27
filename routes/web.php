@@ -47,10 +47,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Permissions Management
     Route::prefix('permissions')->name('permissions.')->group(function () {
-        Route::get('/', [PermissionController::class, 'index'])->name('index');
-        Route::post('/store', [PermissionController::class, 'store'])->name('store');
-        Route::put('/{permission}', [PermissionController::class, 'update'])->name('update');
         Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('destroy');
+        Route::post('/delete-resource', [PermissionController::class, 'destroyByResource'])->name('destroyResource');
     });
 
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
