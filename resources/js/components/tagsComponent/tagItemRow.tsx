@@ -1,14 +1,8 @@
 import {
-    Check,
     HelpCircle,
     Trash2
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover';
 import {
     Tooltip,
     TooltipContent,
@@ -16,16 +10,7 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import InlineEdit from './inlineEdit';
-import { useState } from 'react';
-
-// NOTE: Duplicated temporarily, ideally should be shared
-const PRESET_COLORS = [
-    '#101828', // Dark (Default)
-    '#6363AE', // Purple
-    '#F79009', // Orange
-    '#079455', // Green
-    '#FF452C', // Red
-];
+import ColorSelector from './colorSelector';
 
 interface TagItemRowProps {
     item: any; // Ideally this should be a proper type from types.ts
@@ -42,41 +27,17 @@ export default function TagItemRow({
     onToggleActive,
     onDelete
 }: TagItemRowProps) {
-    const [editingColorId, setEditingColorId] = useState<number | null>(null);
 
     return (
         <div className="group flex items-center justify-between px-6 py-3 hover:bg-gray-50 transition-colors">
             <div className="flex items-center gap-4 relative">
                 {/* Color Picker */}
-                <Popover
-                    open={editingColorId === item.id}
-                    onOpenChange={(isOpen) => setEditingColorId(isOpen ? item.id : null)}
-                >
-                    <PopoverTrigger asChild>
-                        <button
-                            className="size-5 rounded-full shadow-sm ring-1 ring-inset ring-black/5 hover:scale-110 transition-transform block"
-                            style={{ backgroundColor: item.color }}
-                            title="Change Color"
-                        />
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-2" align="start">
-                        <div className="flex gap-2">
-                            {PRESET_COLORS.map((color) => (
-                                <button
-                                    key={color}
-                                    onClick={() => {
-                                        onUpdateColor(item.id, color);
-                                        setEditingColorId(null);
-                                    }}
-                                    className="size-6 rounded-full shadow-sm ring-1 ring-inset ring-black/5 hover:scale-110 transition-transform flex items-center justify-center"
-                                    style={{ backgroundColor: color }}
-                                >
-                                    {item.color === color && <Check className="size-3 text-white stroke-[3]" />}
-                                </button>
-                            ))}
-                        </div>
-                    </PopoverContent>
-                </Popover>
+                <ColorSelector
+                    selectedColor={item.color}
+                    onSelect={(color) => onUpdateColor(item.id, color)}
+                    side="bottom"
+                    align="center"
+                />
 
                 {/* Name Edit */}
                 <InlineEdit

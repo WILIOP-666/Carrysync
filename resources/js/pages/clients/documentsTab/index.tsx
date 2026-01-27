@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, FolderPlus, FileText } from 'lucide-react';
+import { Search, FolderPlus, FileText, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,11 +9,11 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-// Import komponen Documents sesuai path Anda
+// Import Documents component according to your path
 import Documents from '@/components/client/applicationComponent/applicationDetailComponent/documentComponent/document';
 
 export default function DocumentsTab() {
-    // State dokumen (dummy)
+    // Document state (dummy)
     const [documents, setDocuments] = useState([1]);
 
     return (
@@ -30,11 +30,11 @@ export default function DocumentsTab() {
                     />
                 </div>
 
-                {/* Tombol Add Document dengan Dropdown */}
+                {/* Add Document Button with Dropdown */}
                 <DropdownMenu modal={false}>
                     <DropdownMenuTrigger asChild>
                         <Button className="mr-6 flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700">
-                            <DropdownIcon />
+                            <Plus className="h-4 w-4" />
                             ADD DOCUMENT
                         </Button>
                     </DropdownMenuTrigger>
@@ -51,7 +51,7 @@ export default function DocumentsTab() {
                 </DropdownMenu>
             </div>
 
-            {/* KONDISIONAL RENDERING */}
+            {/* CONDITIONAL RENDERING */}
             {documents.length > 0 ? (
                 <Documents />
             ) : (
@@ -77,7 +77,7 @@ export default function DocumentsTab() {
                             size="icon"
                             className="h-10 w-10 rounded-full text-blue-400 shadow-sm"
                         >
-                            <DropdownIcon className="h-5 w-5" />
+                            <Plus className="h-5 w-5" />
                         </Button>
                         <Button
                             variant="outline"
@@ -93,24 +93,3 @@ export default function DocumentsTab() {
     );
 }
 
-// Icon sederhana untuk tombol +
-function DropdownIcon({ className }: { className?: string }) {
-    return (
-        <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className={className}
-        >
-            <path
-                d="M12 5V19M5 12H19"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-            />
-        </svg>
-    );
-}

@@ -20,7 +20,7 @@ const EmptyStateIllustration = () => (
     </svg>
 );
 
-// DATA HARDCODE (Dummy Data untuk visualisasi Gambar)
+// HARDCODED DATA (Dummy Data for Image visualization)
 const interestedServices = [
     {
         id: 1,
@@ -63,9 +63,8 @@ export default function InterestedServices({ services = [] }: Props) {
     const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
     const [selectedService, setSelectedService] = useState<any>(null);
 
-    // Gunakan data dummy jika props services kosong (untuk keperluan demo ini)
+    // Use dummy data if services props is empty (for this demo's purpose)
     const displayServices = services.length > 0 ? services : interestedServices;
-    // const displayServices = services; // Gunakan baris ini nanti jika ingin logic real empty state
 
     const handleEdit = (service: any) => {
         setSelectedService(service);

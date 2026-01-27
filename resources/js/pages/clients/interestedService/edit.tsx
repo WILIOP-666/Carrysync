@@ -24,7 +24,7 @@ interface Props {
 }
 
 export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props) {
-    // Override border & ring focus agar sesuai warna ungu desain Anda
+    // Override border & ring focus to match your design's purple color
     const inputClass = "h-[38px] text-sm border-gray-300 focus-visible:ring-[#6363AE]";
 
     return (
@@ -49,7 +49,7 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                             <p className="text-xs text-gray-400 mt-0.5">Service ID: #SRV-2024-001</p>
                         </div>
                     </div>
-                    {/* Tombol Close Manual */}
+                    {/* Manual Close Button */}
                     <Button variant="ghost" size="icon" onClick={onClose} className="h-8 w-8 rounded-full text-gray-400 hover:text-gray-600">
                         <X className="w-5 h-5" />
                     </Button>
@@ -58,7 +58,7 @@ export default function EditServiceSheet({ isOpen, onClose, serviceData }: Props
                 {/* === 2. SCROLLABLE CONTENT === */}
                 <div className="flex-1 overflow-y-auto">
 
-                    {/* META INFO (Grid Layout agar sejajar) */}
+                    {/* META INFO (Grid Layout to align) */}
                     <div className="px-6 py-5 border-b border-gray-100 bg-white">
                         <div className="grid grid-cols-2 gap-y-3 text-xs">
                             {/* Row 1 */}

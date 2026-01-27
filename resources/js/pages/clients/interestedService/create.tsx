@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label"; // Pastikan file label.tsx ada
+import { Label } from "@/components/ui/label"; // Ensure label.tsx file exists
 import { Input } from "@/components/ui/input";
 import {
     Select,
@@ -31,7 +31,7 @@ export default function AddServiceModal({ isOpen, onClose }: Props) {
         onClose();
     };
 
-    // Helper function untuk update state
+    // Helper function to update state
     const updateField = (key: string, value: string) => {
         setFormData((prev) => ({ ...prev, [key]: value }));
     };

@@ -2,19 +2,16 @@ import { useState, useRef, useEffect } from 'react';
 import { router } from '@inertiajs/react';
 import { Head } from '@inertiajs/react';
 import {
-    Plus,
-    Check,
     Search,
 } from 'lucide-react';
 
 // --- COMPONENTS ---
 import AppLayout from '@/layouts/app-layout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button'; // Still needed if used elsewhere, check usage.
 
-// --- NEW COMPONENTS ---
+import CreateTagGroupForm from '@/components/tagsComponent/createTagGroupForm';
 import TagGroupCard from '@/components/tagsComponent/tagGroupCard';
+
 import { TagGroup } from '@/components/tagsComponent/types';
 
 // --- TYPES ---
@@ -164,32 +161,14 @@ export default function ManageTags({ tagGroups = [] }: Props) {
                     ))}
 
                     {/* Form Add New Type */}
-                    {isAddingType && (
-                        <div ref={bottomInputRef} className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-                            <Card className="border border-blue-200 shadow-md bg-white p-0 overflow-hidden ring-2 ring-blue-100">
-                                <div className="flex items-center justify-between px-6 py-4 bg-white">
-                                    <div className="flex-1 flex items-center gap-3">
-                                        <div className="h-5 w-1 bg-[#5c5c9a] rounded-full"></div>
-                                        <Input
-                                            autoFocus
-                                            placeholder="Write Title Here (e.g. Department)"
-                                            className="h-9 w-full md:w-1/2 border-gray-200 bg-gray-50 focus:bg-white transition-all font-semibold text-gray-900 placeholder:font-normal"
-                                            value={newTypeName}
-                                            onChange={(e) => setNewTypeName(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') handleSaveNewType();
-                                                if (e.key === 'Escape') handleCancelType();
-                                            }}
-                                        />
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <Button variant="ghost" size="sm" onClick={handleCancelType} className="text-gray-500 hover:text-red-600 hover:bg-red-50">Cancel</Button>
-                                        <Button size="sm" onClick={handleSaveNewType} className="bg-[#5c5c9a] hover:bg-[#4a4a8a] text-white gap-1"><Check className="size-4" /> Save</Button>
-                                    </div>
-                                </div>
-                            </Card>
-                        </div>
-                    )}
+                    <CreateTagGroupForm
+                        isVisible={isAddingType}
+                        inputRef={bottomInputRef}
+                        value={newTypeName}
+                        onChange={setNewTypeName}
+                        onSave={handleSaveNewType}
+                        onCancel={handleCancelType}
+                    />
                     <div className="h-20"></div>
                 </div>
             </div>
