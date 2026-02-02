@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
@@ -70,6 +70,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
 
     const ITEMS_PER_PAGE = 6;
     const [currentPage, setCurrentPage] = useState(1);
+    const jumpToLastPageRef = useRef(false);
 
     // --- HANDLERS ---
     const handleTabChange = (tab: string) => {
@@ -136,6 +137,10 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             onSuccess: () => {
                 setIsAdding(false);
                 setNewEntry({ category: defaultCat, type: '', status: 'Active' });
+
+                // Trigger delayed jump to the last page (handled by useEffect)
+                jumpToLastPageRef.current = true;
+
                 showNotification('success', 'Item Added Successfully.');
             },
             onError: () => showNotification('error', 'Failed to add item.')
@@ -232,6 +237,26 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
         (currentPage - 1) * ITEMS_PER_PAGE,
         currentPage * ITEMS_PER_PAGE
     );
+
+    // Auto-Pagination Logic: Redirect to previous page if current page is empty
+    useEffect(() => {
+        if (totalPages > 0 && currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        } else if (totalPages === 0 && currentPage !== 1) {
+            setCurrentPage(1);
+        }
+    }, [totalPages, currentPage]);
+
+    // Handle delayed jump to last page (after adding new item)
+    useEffect(() => {
+        if (jumpToLastPageRef.current) {
+            const newTotalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+            if (newTotalPages > 0) {
+                setCurrentPage(newTotalPages);
+            }
+            jumpToLastPageRef.current = false;
+        }
+    }, [filteredData.length]);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

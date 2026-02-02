@@ -59,6 +59,14 @@ const ServiceTable = ({
     // ... state tempValue dan logic lainnya tetap sama ...
     const [tempValue, setTempValue] = useState("");
     const newTypeInputRef = useRef<HTMLInputElement>(null);
+    const bottomRef = useRef<HTMLTableRowElement>(null); // Ref for auto-scroll
+
+    // Auto-scroll to input row when adding new item
+    useEffect(() => {
+        if (isAdding && bottomRef.current) {
+            bottomRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }, [isAdding]);
 
     useEffect(() => {
         if (editingCell && editingCell.field === 'type') {
@@ -263,7 +271,7 @@ const ServiceTable = ({
 
                         {/* ADD NEW ROW (Tidak Berubah) */}
                         {isAdding && (
-                            <tr className="bg-white border-b border-gray-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                            <tr ref={bottomRef} className="bg-white border-b border-gray-50 animate-in fade-in slide-in-from-top-2 duration-200">
                                 <td className="pl-6 border-r border-gray-50 py-4 align-top">
                                     <div className="w-4 h-4 rounded border border-gray-300 bg-gray-50 mt-2" />
                                 </td>
