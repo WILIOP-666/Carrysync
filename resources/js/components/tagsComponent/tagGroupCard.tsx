@@ -243,12 +243,17 @@ export default function TagGroupCard({
             </Card>
 
             {/* DELETE CONFIRMATION DIALOG */}
-            <DeleteConfirmationDialog
-                open={!!deleteContext}
-                onOpenChange={(open) => !open && setDeleteContext(null)}
-                deleteContext={deleteContext}
-                onConfirm={handleConfirmDelete}
-            />
+            {deleteContext && (
+                <DeleteConfirmationDialog
+                    open={!!deleteContext}
+                    onOpenChange={(open) => !open && setDeleteContext(null)}
+                    title={deleteContext.type === 'group' ? "Delete Group" : "Delete Tag"}
+                    description={deleteContext.type === 'group'
+                        ? `Are you sure you want to delete the group "${deleteContext.name}"? All items inside will be deleted.`
+                        : `Are you sure you want to delete the tag "${deleteContext.name}"?`}
+                    onConfirm={handleConfirmDelete}
+                />
+            )}
         </Collapsible>
     );
 }

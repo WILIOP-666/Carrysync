@@ -6,13 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class ProductType extends Model
 {
-     protected $table = 'product_types';
+    protected $table = 'product_types';
     protected $primaryKey = 'product_type_id';
+
     protected $fillable = [
-        'type', 	
+        'type',
+        'master_category_id', // Tambahan
+        'is_active'           // Tambahan
     ];
 
-    public function products() {
-        return $this->hasMany(Products::class, 'product_type_id', 'product_type_id');
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'product_type_id', 'product_type_id');
+    }
+
+    // Relasi ke Master Category (Penting untuk UI)
+    public function masterCategory()
+    {
+        return $this->belongsTo(MasterCategory::class, 'master_category_id', 'master_category_id');
     }
 }

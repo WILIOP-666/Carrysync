@@ -12,29 +12,29 @@ import {
 interface DeleteConfirmationDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    deleteContext: { type: 'group' | 'item'; id?: number; name?: string } | null;
+    title: string;
+    description: React.ReactNode;
     onConfirm: () => void;
 }
 
 export default function DeleteConfirmationDialog({
     open,
     onOpenChange,
-    deleteContext,
+    title,
+    description,
     onConfirm
 }: DeleteConfirmationDialogProps) {
-    if (!deleteContext) return null;
+    if (!open) return null;
 
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
             <AlertDialogContent className="top-[10%] translate-y-0 bg-white">
                 <AlertDialogHeader>
                     <AlertDialogTitle>
-                        {deleteContext?.type === 'group' ? "Delete Group" : "Delete Tag"}
+                        {title}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        {deleteContext?.type === 'group'
-                            ? `Are you sure you want to delete the group "${deleteContext.name}"? All items inside will be deleted.`
-                            : `Are you sure you want to delete the tag "${deleteContext?.name}"?`}
+                        {description}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

@@ -16,7 +16,8 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             TagsSeeder::class,
-            // seeder lainnya...
+            ServiceSettingsSeeder::class,
+            // other seeder ...
         ]);
 
         // Create Roles first

@@ -14,6 +14,7 @@ use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ComposedEmailController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\ServiceSettingsController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -118,12 +119,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{id}', 'update')->name('update');
         Route::delete('/{tag}', 'destroy')->name('destroy');
 
-        // --- KHUSUS ITEM ---
+        // --- ITEM ---
         Route::post('/item', 'storeItem')->name('item.store');
         Route::put('/item/{id}', 'updateItem')->name('item.update');
 
-        // --- TAMBAHKAN INI (Route Delete Item) ---
+        // --- DELETE ITEM ---
         Route::delete('/item/{id}', 'destroyItem')->name('item.destroy');
+    });
+
+    Route::prefix('service-settings')->name('serviceSettings.')->group(function () {
+        // Menampilkan halaman (Index)
+        Route::get('/', [ServiceSettingsController::class, 'index'])->name('index');
+
+        // Menyimpan data baru (Product Type / Partner Type / Discontinue)
+        Route::post('/', [ServiceSettingsController::class, 'store'])->name('store');
+
+        // Update data (Inline Edit & Status Toggle)
+        Route::put('/{id}', [ServiceSettingsController::class, 'update'])->name('update');
+
+        // Delete data
+        Route::delete('/{id}', [ServiceSettingsController::class, 'destroy'])->name('destroy');
     });
 });
 
