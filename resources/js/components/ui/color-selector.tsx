@@ -7,7 +7,7 @@ import {
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export const PRESET_COLORS = [
+export const DEFAULT_PRESET_COLORS = [
     '#101828', // Dark (Default)
     '#6363AE', // Purple
     '#F79009', // Orange
@@ -18,6 +18,7 @@ export const PRESET_COLORS = [
 interface ColorSelectorProps {
     selectedColor: string;
     onSelect: (color: string) => void;
+    colors?: string[];
     side?: "top" | "bottom" | "left" | "right";
     align?: "start" | "center" | "end";
     className?: string;
@@ -27,6 +28,7 @@ interface ColorSelectorProps {
 export default function ColorSelector({
     selectedColor,
     onSelect,
+    colors = DEFAULT_PRESET_COLORS,
     side = "top",
     align = "start",
     className,
@@ -59,7 +61,7 @@ export default function ColorSelector({
                 {...popoverContentProps}
             >
                 <div className="flex gap-2">
-                    {PRESET_COLORS.map((color) => (
+                    {colors.map((color) => (
                         <button
                             key={color}
                             onClick={() => handleSelect(color)}

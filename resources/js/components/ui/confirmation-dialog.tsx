@@ -8,22 +8,29 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
 
-interface DeleteConfirmationDialogProps {
+interface ConfirmationDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     title: string;
     description: React.ReactNode;
     onConfirm: () => void;
+    confirmText?: string;
+    cancelText?: string;
+    variant?: 'default' | 'destructive';
 }
 
-export default function DeleteConfirmationDialog({
+export default function ConfirmationDialog({
     open,
     onOpenChange,
     title,
     description,
-    onConfirm
-}: DeleteConfirmationDialogProps) {
+    onConfirm,
+    confirmText = "Continue",
+    cancelText = "Cancel",
+    variant = 'destructive'
+}: ConfirmationDialogProps) {
     if (!open) return null;
 
     return (
@@ -38,12 +45,17 @@ export default function DeleteConfirmationDialog({
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{cancelText}</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={onConfirm}
-                        className="bg-red-600 hover:bg-red-700 focus:ring-red-600 text-white"
+                        className={cn(
+                            "text-white transition-colors",
+                            variant === 'destructive'
+                                ? "bg-red-600 hover:bg-red-700 focus:ring-red-600"
+                                : "bg-blue-600 hover:bg-blue-700 focus:ring-blue-600"
+                        )}
                     >
-                        Delete
+                        {confirmText}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

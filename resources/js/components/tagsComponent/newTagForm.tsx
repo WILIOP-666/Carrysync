@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
-import ColorSelector, { PRESET_COLORS } from './colorSelector';
+import ColorSelector, { DEFAULT_PRESET_COLORS } from '@/components/ui/color-selector';
 
 interface NewTagFormProps {
     onSave: (name: string, color: string) => void;
@@ -10,7 +10,7 @@ interface NewTagFormProps {
 
 export default function NewTagForm({ onSave, onCancel }: NewTagFormProps) {
     const [newItemName, setNewItemName] = useState("");
-    const [newTagColor, setNewTagColor] = useState(PRESET_COLORS[0]);
+    const [newTagColor, setNewTagColor] = useState(DEFAULT_PRESET_COLORS[0]);
 
     // Auto focus logic can be handled by autoFocus prop on Input mainly
 
@@ -19,7 +19,7 @@ export default function NewTagForm({ onSave, onCancel }: NewTagFormProps) {
         onSave(newItemName, newTagColor);
         // Reset local state if needed, though parent likely unmounts this
         setNewItemName("");
-        setNewTagColor(PRESET_COLORS[0]);
+        setNewTagColor(DEFAULT_PRESET_COLORS[0]);
     };
 
     return (

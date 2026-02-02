@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Inbox } from 'lucide-react'; // Tambahkan icon Inbox
+import { Search, Inbox } from 'lucide-react';
 
-interface CategorySelectProps {
+interface SearchableSelectProps {
     value?: string;
     onChange: (val: string) => void;
     options: string[];
@@ -9,9 +9,23 @@ interface CategorySelectProps {
     onClose?: () => void;
     onConfirm?: () => void;
     dropUp?: boolean;
+    placeholder?: string;
+    searchPlaceholder?: string;
+    emptyMessage?: string;
 }
 
-const CategorySelect = ({ value, onChange, options = [], autoFocus = false, onClose, onConfirm, dropUp = false }: CategorySelectProps) => {
+const SearchableSelect = ({
+    value,
+    onChange,
+    options = [],
+    autoFocus = false,
+    onClose,
+    onConfirm,
+    dropUp = false,
+    placeholder = "Select option...",
+    searchPlaceholder = "Type name...",
+    emptyMessage = "No results found"
+}: SearchableSelectProps) => {
     const [isOpen, setIsOpen] = useState(autoFocus);
     const [search, setSearch] = useState("");
     const [previewValue, setPreviewValue] = useState<string | null>(null);
@@ -42,23 +56,23 @@ const CategorySelect = ({ value, onChange, options = [], autoFocus = false, onCl
 
     const filtered = options.filter(c => c.toLowerCase().includes(search.toLowerCase()));
 
-    const handleSelect = (cat: string) => {
-        onChange(cat);
+    const handleSelect = (val: string) => {
+        onChange(val);
         setIsOpen(false);
         if (onClose) onClose();
         if (onConfirm) onConfirm();
     };
 
-    const displayValue = (isOpen && previewValue) ? previewValue : (value || "Select Category");
+    const displayValue = (isOpen && previewValue) ? previewValue : (value || placeholder);
 
     return (
         <div ref={wrapperRef} className="relative w-full">
-            {/* TRIGGER (Tetap sama) */}
+            {/* TRIGGER */}
             <div
                 onClick={() => setIsOpen(!isOpen)}
                 className={`flex items-center justify-between w-full h-9 px-2 bg-white border border-blue-500 ring-2 ring-blue-100 rounded shadow-sm cursor-pointer transition-all`}
             >
-                <span className={`text-[15px] ${displayValue !== "Select Category" ? 'text-gray-900' : 'text-gray-400'}`}>
+                <span className={`text-[15px] ${displayValue !== placeholder ? 'text-gray-900' : 'text-gray-400'}`}>
                     {displayValue}
                 </span>
             </div>
@@ -70,29 +84,29 @@ const CategorySelect = ({ value, onChange, options = [], autoFocus = false, onCl
                         <input
                             ref={inputRef}
                             type="text"
-                            placeholder="Type name..."
+                            placeholder={searchPlaceholder}
                             className="w-full pl-9 pr-3 h-10 text-sm bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#5c5c9a]"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                         />
                     </div>
                     <div className="max-h-[240px] overflow-y-auto">
-                        {/* --- LOGIKA BARU: EMPTY STATE --- */}
+                        {/* EMPTY STATE */}
                         {filtered.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-6 text-gray-400">
                                 <Inbox className="size-8 mb-2 opacity-50" />
-                                <span className="text-sm">Category not found</span>
+                                <span className="text-sm">{emptyMessage}</span>
                             </div>
                         ) : (
-                            filtered.map((cat) => (
+                            filtered.map((opt) => (
                                 <div
-                                    key={cat}
-                                    onMouseEnter={() => setPreviewValue(cat)}
-                                    onClick={() => handleSelect(cat)}
-                                    className={`px-3 py-2.5 text-sm font-medium rounded-md cursor-pointer transition-colors hover:bg-gray-50 ${value === cat ? 'bg-[#F4F4F8]' : ''}`}
+                                    key={opt}
+                                    onMouseEnter={() => setPreviewValue(opt)}
+                                    onClick={() => handleSelect(opt)}
+                                    className={`px-3 py-2.5 text-sm font-medium rounded-md cursor-pointer transition-colors hover:bg-gray-50 ${value === opt ? 'bg-[#F4F4F8]' : ''}`}
                                 >
-                                    <span className={value === cat ? 'font-bold text-gray-900' : 'text-gray-700'}>
-                                        {cat}
+                                    <span className={value === opt ? 'font-bold text-gray-900' : 'text-gray-700'}>
+                                        {opt}
                                     </span>
                                 </div>
                             ))
@@ -104,4 +118,4 @@ const CategorySelect = ({ value, onChange, options = [], autoFocus = false, onCl
     );
 };
 
-export default CategorySelect;
+export default SearchableSelect;

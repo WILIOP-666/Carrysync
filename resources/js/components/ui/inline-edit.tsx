@@ -20,12 +20,12 @@ export default function InlineEdit({
     const [tempValue, setTempValue] = useState(value);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Reset tempValue jika props value berubah
+    // Reset tempValue if props value changes
     useEffect(() => {
         setTempValue(value);
     }, [value]);
 
-    // Auto focus saat mode edit aktif
+    // Auto focus when edit mode is active
     useEffect(() => {
         if (isEditing && inputRef.current) {
             inputRef.current.focus();
@@ -36,7 +36,7 @@ export default function InlineEdit({
         if (tempValue.trim() !== "") {
             onSave(tempValue);
         } else {
-            setTempValue(value); // Revert jika kosong
+            setTempValue(value); // Revert if empty
         }
         setIsEditing(false);
     };
@@ -68,7 +68,7 @@ export default function InlineEdit({
     return (
         <span
             onClick={(e) => {
-                e.stopPropagation(); // Mencegah trigger parent (seperti collapse)
+                e.stopPropagation(); // Prevent parent trigger (like collapse)
                 setIsEditing(true);
             }}
             className={`cursor-text hover:bg-gray-100 hover:text-gray-900 rounded px-1 -ml-1 transition-colors duration-200 border border-transparent hover:border-gray-200 ${className}`}

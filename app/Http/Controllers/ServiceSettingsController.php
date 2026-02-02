@@ -77,7 +77,7 @@ class ServiceSettingsController extends Controller
         ]);
     }
 
-    // ... method store dan update tetap sama ...
+    // ... store and update methods remain the same ...
     public function store(Request $request)
     {
         $tab = $request->input('tab');

@@ -14,9 +14,9 @@ import {
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 
-import InlineEdit from './inlineEdit';
-import { TagGroup } from './types';
-import DeleteConfirmationDialog from './deleteConfirmationDialog';
+import InlineEdit from '@/components/ui/inline-edit';
+import { TagGroup, TagItem } from './types';
+import DeleteConfirmationDialog from '@/components/ui/confirmation-dialog';
 
 import TagItemRow from './tagItemRow';
 import NewTagForm from './newTagForm';
@@ -116,14 +116,30 @@ export default function TagGroupCard({
 
     // --- HANDLERS: CRUD ITEM ---
     const handleSaveNewItem = (name: string, color: string) => {
+        // Optimistic Update: Create a temporary item and add it immediately
+        const optimisticId = Date.now() * -1;
+        const optimisticItem: TagItem = {
+            id: optimisticId,
+            name: name,
+            color: color,
+            is_active: true,
+        };
+
+        setLocalItems((prevItems) => [...prevItems, optimisticItem]);
+        setIsAdding(false);
+
         router.post('/tags/item', {
             group_id: group.id,
             name: name,
             color: color
         }, {
             preserveScroll: true,
-            onSuccess: () => setIsAdding(false),
-            onError: (errors) => console.error("Failed to save item:", errors)
+            onError: (errors) => {
+                console.error("Failed to save item:", errors);
+                // Rollback: Remove the optimistic item if request fails
+                setLocalItems((prevItems) => prevItems.filter(item => item.id !== optimisticId));
+                setIsAdding(true); // Re-open form
+            }
         });
     };
 
@@ -252,6 +268,8 @@ export default function TagGroupCard({
                         ? `Are you sure you want to delete the group "${deleteContext.name}"? All items inside will be deleted.`
                         : `Are you sure you want to delete the tag "${deleteContext.name}"?`}
                     onConfirm={handleConfirmDelete}
+                    confirmText="Delete"
+                    variant="destructive"
                 />
             )}
         </Collapsible>

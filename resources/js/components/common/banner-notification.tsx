@@ -1,14 +1,20 @@
 import { AlertCircle, X } from 'lucide-react';
-import { NotificationState } from './types';
+
+export interface NotificationState {
+    type: 'success' | 'error';
+    message: string;
+}
+
+interface BannerNotificationProps {
+    notification: NotificationState | null;
+    onClose: () => void;
+}
 
 // Banner Notification (Unified: Success & Error)
 const BannerNotification = ({
     notification,
     onClose
-}: {
-    notification: NotificationState,
-    onClose: () => void
-}) => {
+}: BannerNotificationProps) => {
     if (!notification) return null;
 
     const isError = notification.type === 'error';

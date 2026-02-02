@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { IconAssets } from '@/components/icon-assets';
-import CategorySelect from './categorySelect';
+import SearchableSelect from '@/components/ui/searchable-select';
 import StatusSelect from './statusSelect';
 import { ServiceItem, EditingCell, TabType } from './types';
 
@@ -33,7 +33,7 @@ interface ServiceTableProps {
     totalPages: number;
     onPageChange: (page: number) => void;
     activeTab: TabType;
-    onDeleteItem: (id: number) => void; // 2. Tambahkan Prop onDeleteItem
+    onDeleteItem: (id: number) => void; // 2. Add onDeleteItem Prop
 }
 
 const ServiceTable = ({
@@ -53,7 +53,7 @@ const ServiceTable = ({
     onPageChange,
     activeTab,
     masterCategories,
-    onDeleteItem, // 3. Terima Prop
+    onDeleteItem, // 3. Receive Prop
 }: ServiceTableProps) => {
 
     // ... state tempValue dan logic lainnya tetap sama ...
@@ -133,7 +133,7 @@ const ServiceTable = ({
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-50">
-                        {/* LOGIKA EMPTY STATE */}
+                        {/* EMPTY STATE LOGIC */}
                         {data.length === 0 && !isAdding && (
                             <tr>
                                 <td colSpan={4} className="py-12 text-center">
@@ -159,16 +159,18 @@ const ServiceTable = ({
                                         <Checkbox className="border-gray-300 rounded-[4px] mt-2" />
                                     </td>
 
-                                    {/* COLUMN 1: CATEGORY (Tetap Sama) */}
+                                    {/* COLUMN 1: CATEGORY (Remains Same) */}
                                     <td className="border-r border-gray-50 py-4 px-4 align-top relative">
                                         {isEditingCategory ? (
-                                            <CategorySelect
+                                            <SearchableSelect
                                                 dropUp={shouldDropUp}
                                                 autoFocus
                                                 value={item.category}
                                                 onChange={(val: string) => onUpdateItem(item.id, 'category', val)}
                                                 onClose={() => setEditingCell(null)}
                                                 options={masterCategories}
+                                                placeholder="Select Category"
+                                                emptyMessage="Category not found"
                                             />
                                         ) : (
                                             <div
@@ -250,11 +252,11 @@ const ServiceTable = ({
                                             </div>
 
                                             {/* UI DELETE (TRASH2) */}
-                                            {/* Diberi border kiri agar mirip dengan style Discontinue Reasons */}
+                                            {/* Added left border to match Discontinue Reasons style */}
                                             <div className="pl-3 border-l border-gray-200 flex-shrink-0">
                                                 <button
                                                     onClick={(e) => {
-                                                        e.stopPropagation(); // Mencegah trigger edit status saat klik hapus
+                                                        e.stopPropagation(); // Prevent status edit trigger when clicking delete
                                                         onDeleteItem(item.id);
                                                     }}
                                                     className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
@@ -269,20 +271,22 @@ const ServiceTable = ({
                             );
                         })}
 
-                        {/* ADD NEW ROW (Tidak Berubah) */}
+                        {/* ADD NEW ROW (Unchanged) */}
                         {isAdding && (
                             <tr ref={bottomRef} className="bg-white border-b border-gray-50 animate-in fade-in slide-in-from-top-2 duration-200">
                                 <td className="pl-6 border-r border-gray-50 py-4 align-top">
                                     <div className="w-4 h-4 rounded border border-gray-300 bg-gray-50 mt-2" />
                                 </td>
                                 <td className="border-r border-gray-50 py-3 px-3 align-top relative">
-                                    <CategorySelect
+                                    <SearchableSelect
                                         dropUp
                                         autoFocus
                                         value={newEntry.category}
                                         onChange={(val: string) => setNewEntry({ ...newEntry, category: val })}
                                         options={masterCategories}
                                         onConfirm={() => newTypeInputRef.current?.focus()}
+                                        placeholder="Select Category"
+                                        emptyMessage="Category not found"
                                     />
                                 </td>
                                 <td className="border-r border-gray-50 py-3 px-3 align-top relative">
@@ -315,7 +319,7 @@ const ServiceTable = ({
                 </table>
             </div>
 
-            {/* Pagination Footer (Tetap Sama) */}
+            {/* Pagination Footer (Remains Same) */}
             <div className="px-6 py-4 flex items-center justify-between border-t border-gray-100 bg-white rounded-b-lg relative z-0">
                 <Button variant="outline" onClick={() => onPageChange(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="text-gray-600 border-gray-300 rounded-lg px-4 hover:bg-gray-50 h-10 shadow-sm disabled:opacity-50"><ChevronLeft className="size-4 mr-2" /> Previous</Button>
                 <div className="flex items-center gap-1">

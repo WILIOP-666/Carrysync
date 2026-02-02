@@ -9,8 +9,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import InlineEdit from './inlineEdit';
-import ColorSelector from './colorSelector';
+import InlineEdit from '@/components/ui/inline-edit';
+import ColorSelector, { DEFAULT_PRESET_COLORS } from '@/components/ui/color-selector';
 
 interface TagItemRowProps {
     item: any; // Ideally this should be a proper type from types.ts
@@ -37,6 +37,7 @@ export default function TagItemRow({
                     onSelect={(color) => onUpdateColor(item.id, color)}
                     side="bottom"
                     align="center"
+                    colors={DEFAULT_PRESET_COLORS}
                 />
 
                 {/* Name Edit */}

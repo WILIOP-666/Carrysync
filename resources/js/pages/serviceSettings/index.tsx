@@ -4,17 +4,17 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import BannerNotification from '@/components/serviceSettingComponent/bannerNotification';
+import BannerNotification from '@/components/common/banner-notification';
 import ConfirmationModal from '@/components/serviceSettingComponent/confirmationModal';
 import ServiceTabs from '@/components/serviceSettingComponent/serviceTabs';
 import ServiceHeader from '@/components/serviceSettingComponent/serviceHeader';
 import ServiceActions from '@/components/serviceSettingComponent/serviceActions';
 import ServiceTable from '@/components/serviceSettingComponent/serviceTable';
 import { ServiceItem, TabType, FilterStatusType, EditingCell, NotificationState } from '@/components/serviceSettingComponent/types';
-import DiscontinueReasons from './discontinueReasons';
-import DeleteConfirmationDialog from '@/components/tagsComponent/deleteConfirmationDialog';
+import DiscontinueReasons from '../../components/serviceSettingComponent/discontinueReasons';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 
-// Helper agar TypeScript tidak error pada route()
+// Helper to prevent TypeScript error on route()
 declare function route(name: string, params?: any): string;
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -34,14 +34,14 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
     const [dataCache, setDataCache] = useState<Record<string, ServiceItem[]>>(allData || {});
     const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'Products');
 
-    // EFFECT: Format Data dari Backend
+    // EFFECT: Format Data from Backend
     useEffect(() => {
         const formattedData = Array.isArray(initialData) ? initialData.map(item => ({
             id: item.id,
             category: item.category || '-',
             // Mapping Logic:
-            type: item.type || item.name || '',  // 'type' dipakai untuk Product
-            name: item.name || item.type || '',  // 'name' dipakai untuk Discontinue Reason
+            type: item.type || item.name || '',  // 'type' used for Product
+            name: item.name || item.type || '',  // 'name' used for Discontinue Reason
             status: item.status || (item.isActive ? 'Active' : 'Inactive'),
             isActive: !!item.isActive
         })) : [];
@@ -110,12 +110,12 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             data: { tab: activeTab },
             preserveScroll: true,
             onSuccess: () => {
-                showNotification('success', 'Item deleted successfully.');
+                showNotification('success', 'Item Deleted Successfully.');
                 setDeleteContext(null);
             },
             onError: () => {
                 router.reload({ only: ['initialData', 'allData'] });
-                showNotification('error', 'Failed to delete item.');
+                showNotification('error', 'Failed to Delete Item.');
                 setDeleteContext(null);
             }
         });
@@ -224,7 +224,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
 
     // 2. Filtering
     const filteredData = processedData.filter(item => {
-        // Akses properti 'name' aman karena sudah ditambahkan di interface
+        // 'name' property access is safe because it's added in the interface
         const text = (item.type || item.name || '') + (item.category || '');
         const matchesSearch = text.toLowerCase().includes(searchQuery.toLowerCase());
         const matchesStatus = filterStatus === 'All' || item.status === filterStatus;
@@ -270,7 +270,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
                 onConfirm={confirmStatusChange}
             />
 
-            <DeleteConfirmationDialog
+            <ConfirmationDialog
                 open={!!deleteContext}
                 onOpenChange={(open) => !open && setDeleteContext(null)}
                 title={`Delete ${activeTab === 'Products' ? 'Product' : 'Partner'}`}
@@ -294,7 +294,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
                                 </Button>
                             </div>
                             <DiscontinueReasons
-                                // FIX: Map data ServiceItem ke ReasonItem agar tipe cocok
+                                // FIX: Map ServiceItem data to ReasonItem to match types
                                 initialReasons={filteredData.map(d => ({
                                     id: d.id,
                                     name: d.type || d.name || '', // Pastikan selalu string

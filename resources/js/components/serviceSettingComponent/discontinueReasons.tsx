@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { HelpCircle, X, Check, Trash2, Inbox } from 'lucide-react'; // 1. Tambah Trash2
+import { HelpCircle, X, Check, Trash2, Inbox } from 'lucide-react'; // 1. Add Trash2
 import { Switch } from '@/components/ui/switch';
 import { router } from '@inertiajs/react';
-import DeleteConfirmationDialog from '@/components/tagsComponent/deleteConfirmationDialog';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 
 interface ReasonItem {
     id: number;
@@ -28,7 +28,7 @@ const DiscontinueReasons = ({
     const [reasons, setReasons] = useState<ReasonItem[]>(initialReasons);
     const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
 
-    // Sinkronisasi data saat props berubah
+    // Synchronize data when props change
     useEffect(() => {
         setReasons(initialReasons);
     }, [initialReasons]);
@@ -59,7 +59,7 @@ const DiscontinueReasons = ({
             onSuccess: () => {
                 setIsAdding(false);
                 setNewReasonName("");
-                onShowNotification('success', 'Discontinue reason added successfully.');
+                onShowNotification('success', 'Discontinue Reason Added Successfully.');
             },
             onError: () => {
                 onShowNotification('error', 'Failed to add reason.');
@@ -79,7 +79,7 @@ const DiscontinueReasons = ({
         });
     };
 
-    // 2. LOGIC DELETE BARU
+    // 2. NEW DELETE LOGIC
     const handleDelete = (id: number, name: string) => {
         setDeleteContext({ id, name });
     };
@@ -88,20 +88,20 @@ const DiscontinueReasons = ({
         if (!deleteContext) return;
         const { id } = deleteContext;
 
-        // Optimistic Update: Hapus dari list sementara
+        // Optimistic Update: Remove from list temporarily
         setReasons(prev => prev.filter(r => r.id !== id));
 
-        // Kirim Request ke Backend
-        // Pastikan route backend untuk method destroy sudah dibuat
+        // Send Request to Backend
+        // Ensure backend route for destroy method is created
         router.delete(`/service-settings/${id}`, {
-            data: { tab: 'Discontinue' }, // Kirim context Tab agar controller tahu
+            data: { tab: 'Discontinue' }, // Send Tab context so controller knows
             preserveScroll: true,
             onSuccess: () => {
-                onShowNotification('success', 'Reason deleted successfully.');
+                onShowNotification('success', 'Reason Deleted Successfully.');
                 setDeleteContext(null);
             },
             onError: () => {
-                // Kembalikan data jika gagal (Refresh dari server)
+                // Revert data if failed (Refresh from server)
                 router.reload({ only: ['initialData'] });
                 onShowNotification('error', 'Failed to delete reason.');
                 setDeleteContext(null);
@@ -130,7 +130,7 @@ const DiscontinueReasons = ({
     return (
         <div className="border border-gray-100 rounded-lg overflow-hidden bg-white">
             <div className="flex flex-col">
-                {/* LOGIKA EMPTY STATE */}
+                {/* EMPTY STATE LOGIC */}
                 {reasons.length === 0 && !isAdding && (
                     <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
                         <Inbox className="size-10 text-gray-300 mb-2" strokeWidth={1.5} />
@@ -146,7 +146,7 @@ const DiscontinueReasons = ({
                             ${index !== reasons.length - 1 || isAdding ? 'border-b border-gray-100' : ''}
                         `}
                     >
-                        {/* BAGIAN KIRI (NAMA ALASAN) */}
+                        {/* LEFT SECTION (REASON NAME) */}
                         <div className="flex-1 mr-4">
                             {editingId === reason.id ? (
                                 <div className="relative w-full max-w-full">
@@ -176,7 +176,7 @@ const DiscontinueReasons = ({
                             )}
                         </div>
 
-                        {/* BAGIAN KANAN (ACTIONS) */}
+                        {/* RIGHT SECTION (ACTIONS) */}
                         <div className="flex items-center gap-3 flex-shrink-0">
 
                             {/* SWITCH */}
@@ -192,18 +192,18 @@ const DiscontinueReasons = ({
                                     {reason.isActive ? 'Active' : 'Inactive'}
                                 </span>
 
-                                {/* PERBAIKAN: Ubah cursor-help menjadi cursor-default */}
+                                {/* FIX: Change cursor-help to cursor-default */}
                                 <div
                                     className="cursor-default"
                                     title={reason.isActive ? "This item is currently active and visible." : "This item is inactive and hidden."}
                                 >
-                                    {/* Hapus class cursor-help dari icon juga jika ada */}
+                                    {/* Remove cursor-help class from icon as well if present */}
                                     <HelpCircle className="size-4 text-gray-400 ml-1 hover:text-gray-600" />
                                 </div>
                             </div>
 
-                            {/* 4. TOMBOL HAPUS (TRASH ICON) */}
-                            {/* Diberi border-l (garis pemisah tipis) agar terlihat rapi */}
+                            {/* 4. DELETE BUTTON (TRASH ICON) */}
+                            {/* Given border-l (thin separator line) to look neat */}
                             <div className="pl-3 border-l border-gray-200 ml-1">
                                 <button
                                     onClick={() => handleDelete(reason.id, reason.name)}
@@ -244,12 +244,14 @@ const DiscontinueReasons = ({
                 )}
             </div>
 
-            <DeleteConfirmationDialog
+            <ConfirmationDialog
                 open={!!deleteContext}
                 onOpenChange={(open) => !open && setDeleteContext(null)}
                 title="Delete Reason"
                 description={`Are you sure you want to delete the reason "${deleteContext?.name}"?`}
                 onConfirm={confirmDelete}
+                confirmText="Delete"
+                variant="destructive"
             />
 
         </div>
