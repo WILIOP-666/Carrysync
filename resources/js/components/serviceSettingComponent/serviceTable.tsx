@@ -56,7 +56,7 @@ const ServiceTable = ({
     onDeleteItem, // 3. Receive Prop
 }: ServiceTableProps) => {
 
-    // ... state tempValue dan logic lainnya tetap sama ...
+    // ... tempValue state and other logic remains the same ...
     const [tempValue, setTempValue] = useState("");
     const newTypeInputRef = useRef<HTMLInputElement>(null);
     const bottomRef = useRef<HTMLTableRowElement>(null); // Ref for auto-scroll
@@ -75,14 +75,14 @@ const ServiceTable = ({
         }
     }, [editingCell, data]);
 
-    const renderSortIcon = (columnKey: keyof ServiceItem) => { /* ... logic sama ... */
+    const renderSortIcon = (columnKey: keyof ServiceItem) => {
         const isActive = sortConfig?.key === columnKey;
         if (isActive && sortConfig.direction === 'asc') return <IconAssets name="sort-arrow-up" className="ml-1 w-3 h-3 text-[#5c5c9a]" />;
         if (isActive && sortConfig.direction === 'desc') return <IconAssets name="sort-arrow-down" className="ml-1 w-3 h-3 text-[#5c5c9a]" />;
         return <IconAssets name="sort-arrow-neutral" className="ml-1 w-3 h-3 text-gray-300" />;
     };
 
-    const generatePagination = () => { /* ... logic sama ... */
+    const generatePagination = () => {
         const delta = 1;
         const range = [];
         const rangeWithDots = [];
@@ -109,7 +109,7 @@ const ServiceTable = ({
             <div className="w-full">
                 <table className="w-full text-sm text-left">
                     <thead className="bg-white border-b border-gray-100">
-                        {/* ... Header Columns tetap sama ... */}
+                        {/* ... Header Columns ... */}
                         <tr>
                             <th className="w-[60px] pl-6 border-r border-gray-50 h-14 align-middle font-medium text-gray-500">
                                 <Checkbox className="border-gray-300 rounded-[4px]" />
@@ -159,7 +159,7 @@ const ServiceTable = ({
                                         <Checkbox className="border-gray-300 rounded-[4px] mt-2" />
                                     </td>
 
-                                    {/* COLUMN 1: CATEGORY (Remains Same) */}
+                                    {/* COLUMN 1: CATEGORY */}
                                     <td className="border-r border-gray-50 py-4 px-4 align-top relative">
                                         {isEditingCategory ? (
                                             <SearchableSelect
@@ -183,7 +183,7 @@ const ServiceTable = ({
                                         )}
                                     </td>
 
-                                    {/* COLUMN 2: TYPE (Tetap Sama) */}
+                                    {/* COLUMN 2: TYPE */}
                                     <td className="border-r border-gray-50 py-4 px-4 align-top relative">
                                         {isEditingType ? (
                                             <input
@@ -217,7 +217,7 @@ const ServiceTable = ({
                                         )}
                                     </td>
 
-                                    {/* COLUMN 3: STATUS & DELETE ACTION (Diubah) */}
+                                    {/* COLUMN 3: STATUS & DELETE ACTION */}
                                     <td className="py-4 px-4 align-top relative">
                                         <div className="flex items-center gap-3 w-full">
                                             {/* Container Status (Flex Grow) */}
@@ -271,7 +271,7 @@ const ServiceTable = ({
                             );
                         })}
 
-                        {/* ADD NEW ROW (Unchanged) */}
+                        {/* ADD NEW ROW */}
                         {isAdding && (
                             <tr ref={bottomRef} className="bg-white border-b border-gray-50 animate-in fade-in slide-in-from-top-2 duration-200">
                                 <td className="pl-6 border-r border-gray-50 py-4 align-top">
@@ -319,7 +319,7 @@ const ServiceTable = ({
                 </table>
             </div>
 
-            {/* Pagination Footer (Remains Same) */}
+            {/* Pagination Footer */}
             <div className="px-6 py-4 flex items-center justify-between border-t border-gray-100 bg-white rounded-b-lg relative z-0">
                 <Button variant="outline" onClick={() => onPageChange(Math.max(1, currentPage - 1))} disabled={currentPage === 1} className="text-gray-600 border-gray-300 rounded-lg px-4 hover:bg-gray-50 h-10 shadow-sm disabled:opacity-50"><ChevronLeft className="size-4 mr-2" /> Previous</Button>
                 <div className="flex items-center gap-1">

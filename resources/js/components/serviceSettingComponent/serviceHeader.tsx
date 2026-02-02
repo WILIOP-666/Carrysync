@@ -9,14 +9,14 @@ interface ServiceHeaderProps {
 }
 
 const ServiceHeader = ({ activeTab, searchQuery, setSearchQuery }: ServiceHeaderProps) => {
-    // Tentukan Judul dan Deskripsi berdasarkan Tab
+    // Determine Title and Description based on Tab
     let title = 'Products & Partners Details';
     let description = 'Manage your Products and Partners Details here.';
 
     if (activeTab === 'Partners') {
         title = 'Products & Partners Details';
     } else if (activeTab === 'Discontinue') {
-        title = 'Discontinued Reasons for Applications'; // Sesuai Gambar
+        title = 'Discontinued Reasons for Applications'; // Matches the Image
         description = 'Mention reasons to select reasons while discontinuing an application.';
     }
 

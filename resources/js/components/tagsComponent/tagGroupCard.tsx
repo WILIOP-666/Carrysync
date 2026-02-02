@@ -221,7 +221,6 @@ export default function TagGroupCard({
                 {/* LIST ITEMS */}
                 <CollapsibleContent className="animate-in fade-in zoom-in-95 duration-200">
                     <CardContent className="p-0">
-                        {/* Changed max-h from 250px to 310px to fit ~5 items (approx 60px each) */}
                         <div className="divide-y divide-gray-100 max-h-[310px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full">
 
                             {/* Empty State */}

@@ -297,8 +297,8 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
                                 // FIX: Map ServiceItem data to ReasonItem to match types
                                 initialReasons={filteredData.map(d => ({
                                     id: d.id,
-                                    name: d.type || d.name || '', // Pastikan selalu string
-                                    isActive: d.status === 'Active' // Konversi string status ke boolean
+                                    name: d.type || d.name || '', // Ensure it is always a string
+                                    isActive: d.status === 'Active' // Convert status string to boolean
                                 }))}
                                 isAdding={isAddingReason}
                                 setIsAdding={setIsAddingReason}

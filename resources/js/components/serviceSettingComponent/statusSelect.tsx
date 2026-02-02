@@ -45,7 +45,6 @@ const StatusSelect = ({
     ];
 
     return (
-        // UBAH DISINI: Hapus 'max-w-[140px]' agar full width
         <div ref={wrapperRef} className="relative w-full">
             <div
                 onClick={() => setIsOpen(!isOpen)}
@@ -59,7 +58,6 @@ const StatusSelect = ({
             </div>
 
             {isOpen && (
-                // UBAH DISINI: 'w-full' agar lebar dropdown sama dengan trigger
                 <div className={`absolute ${dropUp ? 'bottom-full mb-1' : 'top-full mt-1'} left-0 w-full min-w-[140px] bg-white border border-gray-100 rounded-lg shadow-xl p-1.5 z-50 animate-in fade-in slide-in-from-top-1`}>
                     <div className="flex flex-col gap-1">
                         {options.map((opt) => (

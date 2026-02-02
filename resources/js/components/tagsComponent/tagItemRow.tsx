@@ -58,7 +58,7 @@ export default function TagItemRow({
                     />
                     <span className="text-sm text-gray-500 w-12">{item.is_active ? 'Active' : 'Inactive'}</span>
 
-                    {/* CONTAINER BARU: Gabung Help & Trash agar muncul bersamaan */}
+                    {/* NEW CONTAINER: Combine Help & Trash to appear together */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         {/* DELETE ITEM ICON */}
                         <button
