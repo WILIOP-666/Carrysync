@@ -240,6 +240,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             <ConfirmationModal
                 isOpen={!!pendingStatusChange}
                 data={pendingStatusChange}
+                itemLabel={activeTab === 'Products' ? 'Product Type' : activeTab === 'Partners' ? 'Partner Type' : 'Item'}
                 onCancel={() => setPendingStatusChange(null)}
                 onConfirm={confirmStatusChange}
             />
