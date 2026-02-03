@@ -1,5 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import applications from '@/routes/applications';
+import ClientApplications from '@/routes/client-applications';
 import clients from '@/routes/clients';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';

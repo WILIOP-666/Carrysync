@@ -82,14 +82,14 @@ export default function AddProspectModal({
         name: '',
         email: '',
         phone: '',
-        phoneCode: '+977', // Default to Nepal
+        phoneCode: '+61',
         addedFrom: 'system',
         notes: '',
         clientId: '',
         clientPortal: 'deactivated',
         tags: '',
         assignee_id: '',
-        office_branch_id: '', // Changed from 'branch' to match database column
+        office_branch_id: '',
         status: 'new',
         priority: 'medium',
         source: 'website',
@@ -168,13 +168,10 @@ export default function AddProspectModal({
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        // Combine phone code with phone number before submitting
         const fullPhone = `${data.phoneCode} ${data.phone}`;
 
-        // Update the phone field with the combined value
         setData('phone', fullPhone);
 
-        // Use setTimeout to ensure state is updated before posting
         setTimeout(() => {
             post('/clients', {
                 onSuccess: () => {
