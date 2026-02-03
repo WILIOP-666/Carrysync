@@ -20,6 +20,9 @@ import CreateAppointmentForm from '@/components/client/applicationComponent/appl
 import AppointmentTable from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/appointmentTable';
 import Notes from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/notesTable';
 
+import InterestedServices from './interestedService';
+import DocumentsTab from './documentsTab';
+
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Clients',
@@ -98,6 +101,8 @@ export default function Detail({
     const [isDeleting, setIsDeleting] = useState(false);
     const [viewingApplicationDetail, setViewingApplicationDetail] = useState(false);
 
+    const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+
     const handleEditApplication = (app: Application) => {
         setSelectedApplication(app);
         setIsEditModalOpen(true);
@@ -123,7 +128,7 @@ export default function Detail({
         if (!applicationToDelete) return;
 
         setIsDeleting(true);
-        router.delete(applications.destroy(Number(applicationToDelete)).url, {
+        router.delete(`/client-applications/${applicationToDelete}`, {
             onSuccess: () => {
                 setIsDeleteDialogOpen(false);
                 setApplicationToDelete(null);
@@ -134,6 +139,13 @@ export default function Detail({
         });
     };
 
+    const handleAddService = () => {
+        setIsAddServiceModalOpen(true);
+        // Nanti disini logika untuk membuka Modal Add Service
+        console.log("Open Add Service Modal");
+    };
+
+    // Function to render content based on active tab
     const renderTabContent = () => {
         switch (activeTab) {
             case 'Activities':
@@ -176,8 +188,22 @@ export default function Detail({
                                         <span className="font-medium text-gray-900">{selectedApplication.id}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Status:</span>
-                                        <span className={`font-medium ${selectedApplication.status === 'Completed' ? 'text-green-600' : selectedApplication.status === 'In Progress' ? 'text-blue-600' : selectedApplication.status === 'At halt' ? 'text-yellow-600' : 'text-red-600'}`}>
+                                        <span className="text-gray-500">
+                                            Status:
+                                        </span>
+                                        <span
+                                            className={`font-medium ${selectedApplication.status ===
+                                                'Completed'
+                                                ? 'text-green-600'
+                                                : selectedApplication.status ===
+                                                    'In Progress'
+                                                    ? 'text-blue-600'
+                                                    : selectedApplication.status ===
+                                                        'At halt'
+                                                        ? 'text-yellow-600'
+                                                        : 'text-red-600'
+                                                }`}
+                                        >
                                             {selectedApplication.status}
                                         </span>
                                     </div>
@@ -204,6 +230,14 @@ export default function Detail({
                         onViewApplication={handleViewApplication}
                     />
                 );
+            case 'Interested Services':
+                return (
+                    // Tidak perlu props onAdd lagi karena sudah dihandle di dalam komponen
+                    <InterestedServices services={[]} />
+                );
+            case 'Documents':
+                // Ganti div placeholder lama dengan komponen baru
+                return <DocumentsTab />;
             case 'Appointments':
                 const hasData = true; // Logika dummy Anda
                 return hasData ? (

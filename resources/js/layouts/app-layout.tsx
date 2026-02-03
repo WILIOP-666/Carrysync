@@ -45,12 +45,12 @@ export default function AppLayout({
         <SidebarProvider defaultOpen={true}>
             <div className="flex min-h-screen w-full flex-col bg-gray-200">
                 {/* === FIXED NAVBAR === */}
-                <div className="fixed top-0 left-0 z-20 h-[64px] w-full border-b bg-white shadow-sm">
+                <div className="fixed top-0 left-0 z-20 w-full border-b bg-white ">
                     <Navbar />
                 </div>
 
                 {/* Spacer supaya konten gak ketutup navbar */}
-                <div className="h-[74px]" />
+                <div className="    h-6" />
 
                 {/* === LAYOUT CONTENT === */}
                 <LayoutContent breadcrumbs={breadcrumbs}>

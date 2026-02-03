@@ -1,17 +1,8 @@
-import { Card, CardContent } from '@/components/ui/card';
+import { PencilIcon } from '@/components/icons/pencil-icon';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { PencilIcon } from '@/components/icons/pencil-icon';
-
-interface Branch {
-    id: number;
-    name: string;
-    location: string;
-    email: string;
-    phone: string;
-    logo?: string;
-    tags: { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline' | 'warning' | 'info' }[];
-}
+import { Card, CardContent } from '@/components/ui/card';
+import { type Branch } from '@/types/branch';
 
 interface BranchCardProps {
     branch: Branch;
@@ -19,54 +10,79 @@ interface BranchCardProps {
 }
 
 export function BranchCard({ branch, onEdit }: BranchCardProps) {
+    // Helper function to get branch tags
+    const getBranchTags = () => {
+        const tags: {
+            label: string;
+            variant:
+                | 'default'
+                | 'secondary'
+                | 'destructive'
+                | 'outline'
+                | 'warning'
+                | 'info';
+        }[] = [];
+
+        if (branch.branch_type === 'head_office') {
+            tags.push({ label: 'Head Office', variant: 'warning' });
+        }
+
+        if (branch.city) {
+            tags.push({ label: branch.city, variant: 'info' });
+        }
+
+        return tags;
+    };
+
     return (
-        <Card className="relative overflow-hidden ">
-            <CardContent className="px-7 py-1">
+        <Card className="relative overflow-hidden transition-shadow hover:shadow-md">
+            <CardContent className="p-6">
                 <div className="space-y-4">
                     {/* Logo and Edit Button */}
                     <div className="flex items-start justify-between">
-                        <div className="flex size-16 items-center justify-center rounded-lg overflow-hidden bg-linear-to-br from-blue-500 to-purple-600">
-                            {branch.logo ? (
-                                <img 
-                                    src={branch.logo} 
-                                    alt={branch.name}
+                        <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
+                            {branch.profile_url ? (
+                                <img
+                                    src={branch.profile_url}
+                                    alt={branch.office_name}
                                     className="h-full w-full object-cover"
                                 />
                             ) : (
                                 <span className="text-2xl font-bold text-white">
-                                    {branch.name.charAt(0)}
+                                    {branch.office_name.charAt(0)}
                                 </span>
                             )}
                         </div>
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-8 "
+                            className="size-8 border-1"
                             onClick={() => onEdit(branch)}
                         >
-                            <PencilIcon className="size-4 border-gray-300 rounded" />
+                            <PencilIcon className="size-4 rounded border-gray-300" />
                         </Button>
                     </div>
 
                     {/* Branch Info */}
                     <div className="space-y-1">
-                        <h3 className="font-semibold leading-tight">
-                            {branch.name}
+                        <h3 className="leading-tight font-semibold">
+                            {branch.office_name}
                         </h3>
-                        <p className="text-xs">
-                            {branch.location}
+                        <p className="text-xs text-muted-foreground">
+                            {branch.address}, {branch.city}, {branch.state} -{' '}
+                            {branch.zipcode}
                         </p>
-                        <p className="text-xs">
-                             <span>{branch.email}</span> . <span>{branch.phone}</span>
+                        <p className="text-xs text-muted-foreground">
+                            {branch.email_address}
                         </p>
-                        <p className="text-xs">
-                            
+                        <p className="text-xs text-muted-foreground">
+                            {branch.phone_number}
                         </p>
                     </div>
 
                     {/* Tags */}
                     <div className="flex flex-wrap gap-2">
-                        {branch.tags.map((tag, index) => (
+                        {getBranchTags().map((tag, index) => (
                             <Badge
                                 key={index}
                                 variant={tag.variant}
@@ -75,11 +91,14 @@ export function BranchCard({ branch, onEdit }: BranchCardProps) {
                                 {tag.label}
                             </Badge>
                         ))}
+                        {branch.is_active && (
+                            <Badge variant="secondary" className="text-xs">
+                                Active
+                            </Badge>
+                        )}
                     </div>
                 </div>
             </CardContent>
         </Card>
     );
 }
-
-export type { Branch };

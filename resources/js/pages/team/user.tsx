@@ -1,8 +1,13 @@
+import { useState } from "react";
 import AppLayout from "@/layouts/app-layout";
 import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
+import { type BreadcrumbItem } from '@/types';
+import InviteUserModal, { type UserFormData } from "@/components/permissions/InviteUserModal";
 
 export default function Users() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   // BADGE COLOR MAPPING (UI EXACT COLORS)
   const badgeStyles: Record<string, string> = {
     green: "bg-green-100 text-green-700",
@@ -15,7 +20,7 @@ export default function Users() {
   };
 
   // DUMMY DATA
-  const users = [
+  const [users, setUsers] = useState([
     {
       avatar: "/assets/Avatar1.svg",
       name: "Nisha Giri Puri",
@@ -70,10 +75,77 @@ export default function Users() {
       branch: { label: "Kathmandu", color: "blue" },
       status: { label: "Pending", color: "yellow" },
     },
+  ]);
+
+  const breadcrumbs: BreadcrumbItem[] = [
+    {
+      title: 'Teams',
+      href: '/team',
+    },
+    {
+      title: 'User',
+      href: '/team/user',
+    },
   ];
 
+  // Handle modal submit
+  const handleInviteUser = (userData: UserFormData) => {
+    // Map role and branch to colors based on your existing logic
+    const roleColorMap: Record<string, string> = {
+      Superadmin: "green",
+      Admin: "red",
+      Manager: "yellow",
+      Staff: "blue",
+      Editor: "purple",
+      Viewer: "yellow",
+    };
+
+    const branchColorMap: Record<string, string> = {
+      "Head Office": "orange",
+      "Home Branch": "yellow",
+      Kathmandu: "blue",
+      Pokhara: "gray",
+      Nepalgunj: "green",
+      Birgunj: "yellow",
+    };
+
+    const statusColorMap: Record<string, string> = {
+      Active: "green",
+      Inactive: "red",
+      Pending: "orange",
+    };
+
+    // Create new user object
+    const newUser = {
+      avatar: "/assets/avatar1.svg", // Default avatar
+      name: userData.name,
+      email: userData.email,
+      title: userData.title,
+      role: {
+        label: userData.role,
+        color: roleColorMap[userData.role] || "gray",
+      },
+      branch: {
+        label: userData.branch,
+        color: branchColorMap[userData.branch] || "gray",
+      },
+      status: {
+        label: userData.status,
+        color: statusColorMap[userData.status] || "gray",
+      },
+    };
+
+    // Add to users list
+    setUsers([...users, newUser]);
+
+    // In a real app, you would send this data to your backend:
+    // await axios.post('/api/users/invite', userData);
+
+    console.log("New user invited:", userData);
+  };
+
   return (
-    <AppLayout>
+    <AppLayout breadcrumbs={breadcrumbs}>
       <Head title="Users" />
 
       <div className="flex flex-col gap-6">
@@ -96,10 +168,10 @@ export default function Users() {
             <div className="relative">
               <IconAssets
                 name="calendar"
-                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"/>
+                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               <IconAssets
                 name="chevron-down"
-                className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"/>
+                className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-500" />
 
               <select
                 className="border rounded-md py-2 pl-10 pr-10 text-sm appearance-none"
@@ -121,11 +193,11 @@ export default function Users() {
               <div className="relative w-full md:w-64">
                 <IconAssets
                   name="search"
-                  className="absolute left-3 top-2.5 opacity-70"/>
+                  className="absolute left-3 top-2.5 opacity-70" />
                 <input
                   type="text"
                   placeholder="Search Particular"
-                  className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500"/>
+                  className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500" />
               </div>
 
               <select className="border rounded-md py-2 px-3 text-sm">
@@ -140,7 +212,9 @@ export default function Users() {
 
           {/* INVITE USER */}
           <div className="border-b px-4 py-4 bg-gray-50">
-            <button className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 hover:bg-[#3F3F94] transition">
+            <button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 hover:bg-[#3F3F94] transition">
               <IconAssets name="send-01" className="w-4 h-4" /> Invite New User
             </button>
           </div>
@@ -178,7 +252,7 @@ export default function Users() {
                         <td className="px-4 py-3 flex items-center gap-2">
                           <img
                             src={user.avatar}
-                            className="w-8 h-8 rounded-full"/>
+                            className="w-8 h-8 rounded-full" />
                           {user.name}
                         </td>
 
@@ -212,7 +286,7 @@ export default function Users() {
                         <td className="px-4 py-3 text-center">
                           <IconAssets
                             name="Edit"
-                            className="w-5 h-5 opacity-70 hover:opacity-100 cursor-pointer mx-auto"/>
+                            className="w-5 h-5 opacity-70 hover:opacity-100 cursor-pointer mx-auto" />
                         </td>
                       </tr>
                     ))}
@@ -244,6 +318,13 @@ export default function Users() {
           </div>
         </div>
       </div>
+
+      {/* INVITE USER MODAL */}
+      <InviteUserModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleInviteUser}
+      />
     </AppLayout>
   );
 }
