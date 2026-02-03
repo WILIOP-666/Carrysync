@@ -1,5 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import applications from '@/routes/applications';
+import ClientApplications from '@/routes/client-applications';
 import clients from '@/routes/clients';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router } from '@inertiajs/react';
@@ -13,10 +13,12 @@ import EditApplicationModal from '../../components/client/applicationComponent/e
 import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
-import tasks from '@/routes/tasks';
-import {FileText, Plus} from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import CreateTaskForm from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/createTaskForm';
 import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotes';
+import CreateAppointmentForm from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/createAppointment';
+import AppointmentTable from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/appointmentTable';
+import Notes from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/notesTable';
 
 import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
@@ -75,6 +77,7 @@ interface Props {
     workflows: Workflow[];
     partners: Partner[];
     products: Product[];
+    notes: any; // Menggunakan any sementara agar tidak error di halaman ini
 }
 
 export default function Detail({
@@ -83,22 +86,20 @@ export default function Detail({
     workflows,
     partners,
     products,
+    notes,
 }: Props) {
     const [isTaskPanelOpen, setIsTaskPanelOpen] = useState(false);
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+    const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('Activities');
     const [searchQuery, setSearchQuery] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-    const [selectedApplication, setSelectedApplication] =
-        useState<Application | null>(null);
-    const [applicationToDelete, setApplicationToDelete] = useState<
-        string | null
-    >(null);
+    const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+    const [applicationToDelete, setApplicationToDelete] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [viewingApplicationDetail, setViewingApplicationDetail] =
-        useState(false);
+    const [viewingApplicationDetail, setViewingApplicationDetail] = useState(false);
 
     const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
 
@@ -127,7 +128,7 @@ export default function Detail({
         if (!applicationToDelete) return;
 
         setIsDeleting(true);
-        router.delete(applications.destroy(Number(applicationToDelete)).url, {
+        router.delete(`/client-applications/${applicationToDelete}`, {
             onSuccess: () => {
                 setIsDeleteDialogOpen(false);
                 setApplicationToDelete(null);
@@ -153,91 +154,38 @@ export default function Detail({
                 if (viewingApplicationDetail && selectedApplication) {
                     return (
                         <div className="px-6 pb-6">
-                            {/* Application Details Header Card */}
                             <div className="mb-6 rounded-lg border border-gray-200 bg-white shadow-sm">
                                 <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
                                     <div>
-                                        <h2 className="mb-1 text-sm font-semibold text-gray-900">
-                                            Application details
-                                        </h2>
+                                        <h2 className="mb-1 text-sm font-semibold text-gray-900">Application details</h2>
                                         <div className="flex items-center gap-2 text-sm">
-                                            <span className="font-medium text-blue-600">
-                                                {selectedApplication.product}
-                                            </span>
-                                            <span className="text-gray-400">
-                                                •
-                                            </span>
-                                            <span className="font-medium text-blue-600">
-                                                {selectedApplication.partner}
-                                            </span>
+                                            <span className="font-medium text-blue-600">{selectedApplication.product}</span>
+                                            <span className="text-gray-400">•</span>
+                                            <span className="font-medium text-blue-600">{selectedApplication.partner}</span>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <button
-                                            onClick={
-                                                handleBackToApplicationsList
-                                            }
+                                            onClick={handleBackToApplicationsList}
                                             className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                                         >
-                                            <svg
-                                                width="16"
-                                                height="16"
-                                                viewBox="0 0 16 16"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                            >
-                                                <path
-                                                    d="M12.6668 8H3.3335M3.3335 8L8.00016 12.6667M3.3335 8L8.00016 3.33333"
-                                                    stroke="#667085"
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </svg>
                                             Back
                                         </button>
-                                        <button className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                                            Previous
-                                        </button>
+                                        <button className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Previous</button>
                                         <button className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700">
                                             Next Stage
-                                            <svg
-                                                width="16"
-                                                height="16"
-                                                viewBox="0 0 16 16"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                            >
-                                                <path
-                                                    d="M3.3335 8H12.6668M12.6668 8L8.00016 3.33333M12.6668 8L8.00016 12.6667"
-                                                    stroke="white"
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </svg>
                                         </button>
-                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
-                                            Discontinue
-                                        </button>
+                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">Discontinue</button>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-8 px-6 py-3 text-xs">
                                     <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">
-                                            Workflow:
-                                        </span>
-                                        <span className="font-medium text-gray-900">
-                                            {selectedApplication.workflow}
-                                        </span>
+                                        <span className="text-gray-500">Workflow:</span>
+                                        <span className="font-medium text-gray-900">{selectedApplication.workflow}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">
-                                            Application ID:
-                                        </span>
-                                        <span className="font-medium text-gray-900">
-                                            {selectedApplication.id}
-                                        </span>
+                                        <span className="text-gray-500">Application ID:</span>
+                                        <span className="font-medium text-gray-900">{selectedApplication.id}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-gray-500">
@@ -260,29 +208,16 @@ export default function Detail({
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">
-                                            Last Updated:
-                                        </span>
-                                        <span className="font-medium text-gray-900">
-                                            {selectedApplication.lastUpdated ||
-                                                'N/A'}
-                                        </span>
+                                        <span className="text-gray-500">Last Updated:</span>
+                                        <span className="font-medium text-gray-900">{selectedApplication.lastUpdated || 'N/A'}</span>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">
-                                            Started at:
-                                        </span>
-                                        <span className="font-medium text-gray-900">
-                                            {selectedApplication.startedDate}
-                                        </span>
+                                        <span className="text-gray-500">Started at:</span>
+                                        <span className="font-medium text-gray-900">{selectedApplication.startedDate}</span>
                                     </div>
                                 </div>
                             </div>
-
-                            {/* Application Detail Component with Second-Level Tabs */}
-                            <ApplicationDetail
-                                application={selectedApplication}
-                            />
+                            <ApplicationDetail application={selectedApplication} />
                         </div>
                     );
                 }
@@ -304,61 +239,41 @@ export default function Detail({
                 // Ganti div placeholder lama dengan komponen baru
                 return <DocumentsTab />;
             case 'Appointments':
-                return (
-                    <div className="p-6">
-                        Appointments content coming soon...
-                    </div>
-                );
-            case 'Notes & Terms':
-                return (
-                    <div className="flex justify-center items-center h-90">
+                const hasData = true; // Logika dummy Anda
+                return hasData ? (
+                    <AppointmentTable />
+                ) : (
+                    <div className="flex justify-center items-center h-96 bg-white">
                         <div className="text-center">
-                            <FileText className="mx-auto mb-4 text-4xl text-grey-400" />
-                            <p className="text-xl text-grey-400">No notes & terms available.</p>
+                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
+                            <p className="text-xl text-gray-600">No appointment available.</p>
                         </div>
                     </div>
                 );
-            case 'Quotations':
-                return (
-                    <div className="p-6">Quotations content coming soon...</div>
-                );
-            case 'Accounts':
-                return (
-                    <div className="p-6">Accounts content coming soon...</div>
-                );
-            case 'Profile':
-                return <Profile />;
-            case 'Conversations':
-                return (
-                    <div className="p-6">
-                        Conversations content coming soon...
+            case 'Notes & Terms':
+                // Mengikuti logika yang sama dengan Appointments
+                const hasNotesData = true;
+                return hasNotesData ? (
+                    <Notes />
+                ) : (
+                    <div className="flex justify-center items-center h-96 bg-white">
+                        <div className="text-center">
+                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
+                            <p className="text-xl text-gray-600">No notes & terms available.</p>
+                        </div>
                     </div>
                 );
             case 'Tasks':
                 return (
-                <div className="flex justify-center items-center h-90">
-                    <div className="text-center">
-                        <FileText className="mx-auto mb-4 text-4xl text-grey-400" />
-                        <p className="text-xl text-grey-400">No tasks available.</p>
-                    </div>
-                </div>
-                );
-            case 'Education':
-                return (
-                    <div className="p-6">Education content coming soon...</div>
-                );
-            case 'Other Information':
-                return (
-                    <div className="p-6">
-                        Other Information content coming soon...
+                    <div className="flex justify-center items-center h-96">
+                        <div className="text-center">
+                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
+                            <p className="text-xl text-grey-600">No tasks available.</p>
+                        </div>
                     </div>
                 );
-            case 'Check-in Logs':
-                return (
-                    <div className="p-6">
-                        Check-in Logs content coming soon...
-                    </div>
-                );
+            case 'Profile':
+                return <Profile />;
             default:
                 return <div className="p-6">Select a tab to view content</div>;
         }
@@ -366,68 +281,62 @@ export default function Detail({
 
     return (
         <AppLayout breadcrumbs={[]}>
-        <Head title={`${client.name} - Client Details`} />
-        <div className="bg-app-bg min-h-screen">
-            <Header activeTab={activeTab} onTabChange={setActiveTab} />
-            <div className="flex items-center justify-between bg-white border-b border-gray-200">
-            {/* FilterBar mengambil sisa ruang yang ada */}
-            <div className="flex-1 min-w-0">
-                <FilterBar onSearch={setSearchQuery} />
+            <Head title={`${client.name} - Client Details`} />
+            <div className="bg-app-bg min-h-screen">
+                <Header activeTab={activeTab} onTabChange={setActiveTab} />
+                <div className="flex items-center justify-between bg-white border-b border-gray-200">
+                    <div className="flex-1 min-w-0">
+                        <FilterBar onSearch={setSearchQuery} />
+                    </div>
+
+                    {(activeTab === 'Notes & Terms' || activeTab === 'Tasks' || activeTab === 'Appointments') && (
+                        <div className="pr-[125px] flex-shrink-0">
+                            <button
+                                onClick={() => {
+                                    if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
+                                    if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
+                                    if (activeTab === 'Appointments') setIsAppointmentModalOpen(true);
+                                }}
+                                className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 transition-all"
+                            >
+                                <Plus size={18} />
+                                <span>Add New</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                <div className="max-w-7xl">{renderTabContent()}</div>
             </div>
 
-            {/* Tombol Add New muncul di sebelah kanan FilterBar */}
-            {(activeTab === 'Notes & Terms' || activeTab === 'Tasks') && (
-            <div className="pr-6 flex-shrink-0">
-                <button 
-                    onClick={() => {
-                        // Logika langsung di dalam onClick agar lebih aman
-                        if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
-                        if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
-                    }}
-                    className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 transition-all"
-                >
-                    <Plus size={18} />
-                    <span>Add New</span>
-                </button>
-            </div>
+            {isTaskPanelOpen && (
+                <div className="fixed inset-0 z-[100] flex justify-end">
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsTaskPanelOpen(false)} />
+                    <div className="relative w-[50%] bg-[#EDEDF3] shadow-2xl p-6 h-screen overflow-y-auto animate-in slide-in-from-right duration-300">
+                        <CreateTaskForm open={isTaskPanelOpen} onClose={() => setIsTaskPanelOpen(false)} />
+                    </div>
+                </div>
             )}
-        </div>
 
-        <div className="max-w-7xl">{renderTabContent()}</div>
-        </div>
-        {isTaskPanelOpen && (
-            <div className="fixed inset-0 z-[100] flex justify-end">
-                {/* Backdrop Gelap */}
-                <div 
-                    className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" 
-                    onClick={() => setIsTaskPanelOpen(false)} 
-                />
-                
-                {/* Panel Konten (Setengah Halaman) */}
-                <div className="relative w-[50%] bg-[#EDEDF3] shadow-2xl p-6 h-screen overflow-y-auto animate-in slide-in-from-right duration-300">
-                    <CreateTaskForm open={isTaskPanelOpen} onClose={() => setIsTaskPanelOpen(false)} />
+            {isNoteModalOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsNoteModalOpen(false)} />
+                    <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
+                        {/* Hapus clientId dari sini jika CreateNoteForm Anda belum mendukungnya */}
+                        <CreateNoteForm onClose={() => setIsNoteModalOpen(false)} />
+                    </div>
                 </div>
-            </div>
-        )}
+            )}
 
-        {/* 2. Modal Note (Tengah Halaman) */}
-        {isNoteModalOpen && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                {/* Backdrop Gelap */}
-                <div 
-                    className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" 
-                    onClick={() => setIsNoteModalOpen(false)} 
-                />
-                
-                {/* Card Konten (Tengah) */}
-                <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
-                    <CreateNoteForm onClose={() => setIsNoteModalOpen(false)} />
+            {isAppointmentModalOpen && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsAppointmentModalOpen(false)} />
+                    <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
+                        <CreateAppointmentForm onClose={() => setIsAppointmentModalOpen(false)} />
+                    </div>
                 </div>
-            </div>
-        )}
-    
+            )}
 
-            {/* Add Application Modal */}
             <AddApplicationModal
                 open={isAddModalOpen}
                 onOpenChange={setIsAddModalOpen}
@@ -438,7 +347,6 @@ export default function Detail({
                 clients={[client]}
             />
 
-            {/* Edit Application Modal */}
             <EditApplicationModal
                 open={isEditModalOpen}
                 onOpenChange={setIsEditModalOpen}
@@ -448,7 +356,6 @@ export default function Detail({
                 products={products}
             />
 
-            {/* Delete Confirmation Dialog */}
             <DeleteConfirmationDialog
                 open={isDeleteDialogOpen}
                 onOpenChange={setIsDeleteDialogOpen}

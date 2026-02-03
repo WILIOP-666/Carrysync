@@ -16,546 +16,639 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { useForm } from '@inertiajs/react';
+import { FormEventHandler, useMemo } from 'react';
 import {
-    Briefcase,
-    Building2,
-    FileText,
     Mail,
-    Phone,
     Plus,
-    Save,
-    Tag,
     User,
-    Users,
-    X,
 } from 'lucide-react';
+import { Country } from 'country-state-city';
+import ReactSelect, { components } from 'react-select';
+
+interface Assignee {
+    id: number;
+    name: string;
+    email: string;
+}
+
+interface Branch {
+    id: number;
+    name: string;
+}
 
 interface AddProspectModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    assignees?: Assignee[];
+    branches?: Branch[];
 }
+
+interface CountryCodeOption {
+    value: string;
+    label: string;
+    flag: string;
+    dialCode: string;
+}
+
+// Custom option component with flag
+const CountryCodeOption = (props: any) => (
+    <components.Option {...props}>
+        <div className="flex items-center gap-2">
+            <span className="text-lg">{props.data.flag}</span>
+            <span className="text-sm">{props.data.dialCode}</span>
+            <span className="text-xs text-gray-500">({props.data.label})</span>
+        </div>
+    </components.Option>
+);
+
+// Custom single value component with flag
+const CountryCodeSingleValue = (props: any) => (
+    <components.SingleValue {...props}>
+        <div className="flex items-center gap-1">
+            <span className="text-base">{props.data.flag}</span>
+            <span className="text-sm">{props.data.dialCode}</span>
+        </div>
+    </components.SingleValue>
+);
 
 export default function AddProspectModal({
     open,
     onOpenChange,
+    assignees = [],
+    branches = [],
 }: AddProspectModalProps) {
+    const { data, setData, post, processing, errors, reset } = useForm({
+        name: '',
+        email: '',
+        phone: '',
+        phoneCode: '+61',
+        addedFrom: 'system',
+        notes: '',
+        clientId: '',
+        clientPortal: 'deactivated',
+        tags: '',
+        assignee_id: '',
+        office_branch_id: '',
+        status: 'new',
+        priority: 'medium',
+        source: 'website',
+    });
+
+    // Memoize country code options with flags
+    const countryCodeOptions = useMemo<CountryCodeOption[]>(() => {
+        const countries = Country.getAllCountries();
+        const uniqueCodes = new Map<string, CountryCodeOption>();
+
+        countries.forEach((country) => {
+            const dialCode = `+${country.phonecode}`;
+            // Only add if we don't have this dial code yet (avoids duplicates)
+            if (!uniqueCodes.has(dialCode) && country.phonecode) {
+                uniqueCodes.set(dialCode, {
+                    value: dialCode,
+                    label: country.name,
+                    flag: country.flag,
+                    dialCode: dialCode,
+                });
+            }
+        });
+
+        return Array.from(uniqueCodes.values()).sort((a, b) =>
+            a.label.localeCompare(b.label)
+        );
+    }, []);
+
+    // Custom styles for react-select to match your design
+    const selectStyles = {
+        control: (base: any, state: any) => ({
+            ...base,
+            minHeight: '40px',
+            borderColor: state.isFocused ? '#6366f1' : '#d1d5db',
+            borderRadius: '0.375rem 0 0 0.375rem',
+            borderRight: 'none',
+            boxShadow: 'none',
+            '&:hover': {
+                borderColor: '#6366f1',
+            },
+        }),
+        menu: (base: any) => ({
+            ...base,
+            zIndex: 100,
+        }),
+        option: (base: any, state: any) => ({
+            ...base,
+            backgroundColor: state.isSelected
+                ? '#6366f1'
+                : state.isFocused
+                    ? '#eef2ff'
+                    : 'white',
+            color: state.isSelected ? 'white' : '#111827',
+            cursor: 'pointer',
+            '&:active': {
+                backgroundColor: '#6366f1',
+            },
+        }),
+        singleValue: (base: any) => ({
+            ...base,
+            color: '#111827',
+        }),
+        valueContainer: (base: any) => ({
+            ...base,
+            padding: '0 8px',
+        }),
+        indicatorSeparator: () => ({
+            display: 'none',
+        }),
+        dropdownIndicator: (base: any) => ({
+            ...base,
+            padding: '0 4px',
+        }),
+    };
+
+    const handleSubmit: FormEventHandler = (e) => {
+        e.preventDefault();
+
+        const fullPhone = `${data.phoneCode} ${data.phone}`;
+
+        setData('phone', fullPhone);
+
+        setTimeout(() => {
+            post('/clients', {
+                onSuccess: () => {
+                    reset();
+                    onOpenChange(false);
+                },
+                onError: (errors) => {
+                    console.error('Form errors:', errors);
+                },
+            });
+        }, 0);
+    };
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
-                <Button className="bg-indigo-600 shadow-sm hover:bg-indigo-700">
+                <Button className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700">
                     <Plus className="mr-2 h-4 w-4" />
                     Add Prospect
                 </Button>
             </DialogTrigger>
-            <DialogContent className="max-h-[90vh] w-[90vw] max-w-4xl gap-0 overflow-hidden rounded-2xl border-0 bg-white p-0 shadow-2xl">
+            <DialogContent className="max-h-[90vh] w-[90vw] max-w-3xl gap-0 overflow-hidden rounded-xl border border-gray-200 bg-white p-0 shadow-xl">
                 {/* Header */}
-                <DialogHeader className="border-b border-gray-100 bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-5">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-                                <User className="h-5 w-5 text-white" />
-                            </div>
-                            <div>
-                                <DialogTitle className="text-xl font-semibold text-white">
-                                    Add New Prospect
-                                </DialogTitle>
-                                <p className="mt-0.5 text-sm text-indigo-100">
-                                    Fill in the details to create a new prospect
-                                </p>
-                            </div>
+                <DialogHeader className="border-b border-gray-200 bg-white px-6 py-4">
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100">
+                            <User className="h-5 w-5 text-indigo-600" />
                         </div>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => onOpenChange(false)}
-                            className="h-8 w-8 rounded-lg text-white/80 hover:bg-white/10 hover:text-white"
-                        >
-                            <X className="h-4 w-4" />
-                        </Button>
+                        <div>
+                            <DialogTitle className="text-lg font-semibold text-gray-900">
+                                Add New Prospect
+                            </DialogTitle>
+                            <p className="mt-0.5 text-sm text-gray-500">
+                                Fill in the details to create a new prospect
+                            </p>
+                        </div>
                     </div>
                 </DialogHeader>
 
                 {/* Scrollable Form Content */}
-                <div className="max-h-[calc(90vh-180px)] overflow-y-auto p-6">
-                    <div className="space-y-8">
-                        {/* Personal Information Section */}
-                        <section>
-                            <div className="mb-5 flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-100">
-                                    <User className="h-4 w-4 text-indigo-600" />
-                                </div>
+                <form onSubmit={handleSubmit}>
+                    <div className="max-h-[calc(90vh-160px)] overflow-y-auto px-6 py-5">
+                        <div className="space-y-6">
+                            {/* Personal Information Section */}
+                            <div className="space-y-4">
                                 <div>
-                                    <h3 className="text-base font-semibold text-gray-900">
+                                    <h3 className="text-sm font-semibold text-gray-900">
                                         Personal Information
                                     </h3>
-                                    <p className="text-sm text-gray-500">
+                                    <p className="mt-1 text-xs text-gray-500">
                                         Basic contact details
                                     </p>
                                 </div>
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="name"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Full Name{' '}
+                                            <span className="text-red-500">*</span>
+                                        </Label>
+                                        <div className="relative">
+                                            <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                            <Input
+                                                id="name"
+                                                value={data.name}
+                                                onChange={(e) =>
+                                                    setData('name', e.target.value)
+                                                }
+                                                placeholder="Enter full name"
+                                                className="h-10 rounded-md border-gray-300 pl-10 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                                required
+                                            />
+                                        </div>
+                                        {errors.name && (
+                                            <p className="text-xs text-red-500">
+                                                {errors.name}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="email"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Email Address{' '}
+                                            <span className="text-red-500">*</span>
+                                        </Label>
+                                        <div className="relative">
+                                            <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                            <Input
+                                                id="email"
+                                                type="email"
+                                                value={data.email}
+                                                onChange={(e) =>
+                                                    setData('email', e.target.value)
+                                                }
+                                                placeholder="email@example.com"
+                                                className="h-10 rounded-md border-gray-300 pl-10 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                                required
+                                            />
+                                        </div>
+                                        {errors.email && (
+                                            <p className="text-xs text-red-500">
+                                                {errors.email}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    {/* UPDATED: Phone Number with Country Code Dropdown */}
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="phone"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Phone Number{' '}
+                                            <span className="text-red-500">*</span>
+                                        </Label>
+                                        <div className="flex gap-0">
+                                            <div className="w-[110px]">
+                                                <ReactSelect
+                                                    options={countryCodeOptions}
+                                                    value={countryCodeOptions.find(
+                                                        (opt) => opt.value === data.phoneCode
+                                                    )}
+                                                    onChange={(option) =>
+                                                        setData('phoneCode', option?.value || '+977')
+                                                    }
+                                                    styles={selectStyles}
+                                                    components={{
+                                                        Option: CountryCodeOption,
+                                                        SingleValue: CountryCodeSingleValue,
+                                                    }}
+                                                    isSearchable
+                                                    placeholder="+977"
+                                                />
+                                            </div>
+                                            <Input
+                                                id="phone"
+                                                value={data.phone}
+                                                onChange={(e) =>
+                                                    setData('phone', e.target.value)
+                                                }
+                                                placeholder="9746563063"
+                                                className="h-10 flex-1 rounded-l-none rounded-r-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                                required
+                                            />
+                                        </div>
+                                        {errors.phone && (
+                                            <p className="text-xs text-red-500">
+                                                {errors.phone}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="addedFrom"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Lead Source
+                                        </Label>
+                                        <Select
+                                            value={data.addedFrom}
+                                            onValueChange={(value) =>
+                                                setData('addedFrom', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                <SelectValue placeholder="Select source" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="system">
+                                                    System
+                                                </SelectItem>
+                                                <SelectItem value="manual">
+                                                    Manual Entry
+                                                </SelectItem>
+                                                <SelectItem value="import">
+                                                    Import
+                                                </SelectItem>
+                                                <SelectItem value="website">
+                                                    Website
+                                                </SelectItem>
+                                                <SelectItem value="referral">
+                                                    Referral
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <div className="col-span-2 space-y-2">
+                                        <Label
+                                            htmlFor="notes"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Notes
+                                        </Label>
+                                        <Textarea
+                                            id="notes"
+                                            value={data.notes}
+                                            onChange={(e) =>
+                                                setData('notes', e.target.value)
+                                            }
+                                            placeholder="Add any additional notes about this prospect..."
+                                            className="min-h-[70px] rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                        />
+                                    </div>
+                                </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-5">
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="name"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Full Name{' '}
-                                        <span className="text-red-500">*</span>
-                                    </Label>
-                                    <div className="relative">
-                                        <User className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                                        <Input
-                                            id="name"
-                                            placeholder="Enter full name"
-                                            className="h-12 rounded-lg border-gray-200 pl-10 focus:border-indigo-500 focus:ring-indigo-500"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="email"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Email Address{' '}
-                                        <span className="text-red-500">*</span>
-                                    </Label>
-                                    <div className="relative">
-                                        <Mail className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                                        <Input
-                                            id="email"
-                                            type="email"
-                                            placeholder="email@example.com"
-                                            className="h-12 rounded-lg border-gray-200 pl-10 focus:border-indigo-500 focus:ring-indigo-500"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="phone"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Phone Number{' '}
-                                        <span className="text-red-500">*</span>
-                                    </Label>
-                                    <div className="relative">
-                                        <Phone className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                                        <Input
-                                            id="phone"
-                                            placeholder="+977 9746563063"
-                                            className="h-12 rounded-lg border-gray-200 pl-10 focus:border-indigo-500 focus:ring-indigo-500"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="addedFrom"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Lead Source
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select source" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="system">
-                                                System
-                                            </SelectItem>
-                                            <SelectItem value="manual">
-                                                Manual Entry
-                                            </SelectItem>
-                                            <SelectItem value="import">
-                                                Import
-                                            </SelectItem>
-                                            <SelectItem value="website">
-                                                Website
-                                            </SelectItem>
-                                            <SelectItem value="referral">
-                                                Referral
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="col-span-2 space-y-2">
-                                    <Label
-                                        htmlFor="notes"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Notes
-                                    </Label>
-                                    <Textarea
-                                        id="notes"
-                                        placeholder="Add any additional notes about this prospect..."
-                                        className="min-h-[80px] rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500"
-                                    />
-                                </div>
-                            </div>
-                        </section>
-
-                        <hr className="border-gray-100" />
-
-                        {/* Identification Section */}
-                        <section>
-                            <div className="mb-5 flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-purple-100">
-                                    <FileText className="h-4 w-4 text-purple-600" />
-                                </div>
-                                <div>
-                                    <h3 className="text-base font-semibold text-gray-900">
+                            {/* Identification Section */}
+                            <div className="border-t border-gray-200 pt-6">
+                                <div className="mb-4">
+                                    <h3 className="text-sm font-semibold text-gray-900">
                                         Identification
                                     </h3>
-                                    <p className="text-sm text-gray-500">
+                                    <p className="mt-1 text-xs text-gray-500">
                                         IDs and portal access
                                     </p>
                                 </div>
-                            </div>
 
-                            <div className="grid grid-cols-2 gap-5">
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="internalId"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Internal ID
-                                    </Label>
-                                    <Input
-                                        id="internalId"
-                                        placeholder="Auto-generated"
-                                        disabled
-                                        className="h-12 rounded-lg border-gray-200 bg-gray-50 text-gray-500"
-                                    />
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="clientId"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Client ID
-                                    </Label>
-                                    <div className="relative">
-                                        <Building2 className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="clientId"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Client ID
+                                        </Label>
                                         <Input
                                             id="clientId"
-                                            placeholder="Enter client ID"
-                                            className="h-12 rounded-lg border-gray-200 pl-10 focus:border-indigo-500 focus:ring-indigo-500"
+                                            value={data.clientId}
+                                            onChange={(e) =>
+                                                setData('clientId', e.target.value)
+                                            }
+                                            placeholder="Enter client ID (optional)"
+                                            className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                         />
+                                        <p className="text-xs text-gray-500">
+                                            Internal ID will be auto-generated
+                                        </p>
                                     </div>
-                                </div>
 
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="clientPortal"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Client Portal Access
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select status" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="active">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-2 w-2 rounded-full bg-green-500" />
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="clientPortal"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Client Portal Access
+                                        </Label>
+                                        <Select
+                                            value={data.clientPortal}
+                                            onValueChange={(value) =>
+                                                setData('clientPortal', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                <SelectValue placeholder="Select status" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="active">
                                                     Active
-                                                </div>
-                                            </SelectItem>
-                                            <SelectItem value="deactivated">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-2 w-2 rounded-full bg-gray-400" />
+                                                </SelectItem>
+                                                <SelectItem value="deactivated">
                                                     Deactivated
-                                                </div>
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
 
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="tags"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Tags
-                                    </Label>
-                                    <div className="relative">
-                                        <Tag className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                                    <div className="col-span-2 space-y-2">
+                                        <Label
+                                            htmlFor="tags"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Tags
+                                        </Label>
                                         <Input
                                             id="tags"
-                                            placeholder="Add tags (comma separated)"
-                                            className="h-12 rounded-lg border-gray-200 pl-10 focus:border-indigo-500 focus:ring-indigo-500"
+                                            value={data.tags}
+                                            onChange={(e) =>
+                                                setData('tags', e.target.value)
+                                            }
+                                            placeholder="VIP, New Client, Priority (comma separated)"
+                                            className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                         />
                                     </div>
                                 </div>
                             </div>
-                        </section>
 
-                        <hr className="border-gray-100" />
-
-                        {/* Assignment Section */}
-                        <section>
-                            <div className="mb-5 flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-green-100">
-                                    <Users className="h-4 w-4 text-green-600" />
-                                </div>
-                                <div>
-                                    <h3 className="text-base font-semibold text-gray-900">
-                                        Assignment
+                            {/* Assignment Section */}
+                            <div className="border-t border-gray-200 pt-6">
+                                <div className="mb-4">
+                                    <h3 className="text-sm font-semibold text-gray-900">
+                                        Assignment & Settings
                                     </h3>
-                                    <p className="text-sm text-gray-500">
-                                        Assign team members
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        Assign team members and configure settings
                                     </p>
                                 </div>
-                            </div>
 
-                            <div className="grid grid-cols-3 gap-5">
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="assignee"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Primary Assignee{' '}
-                                        <span className="text-red-500">*</span>
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select assignee" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="terry">
-                                                Terry Torff
-                                            </SelectItem>
-                                            <SelectItem value="pave">
-                                                Pave Westover
-                                            </SelectItem>
-                                            <SelectItem value="jaydon">
-                                                Jaydon Mango
-                                            </SelectItem>
-                                            <SelectItem value="maria">
-                                                Maria Donin
-                                            </SelectItem>
-                                            <SelectItem value="cheyenne">
-                                                Cheyenne Workman
-                                            </SelectItem>
-                                            <SelectItem value="makenna">
-                                                Makenna Vetrovs
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="assignee"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Primary Assignee{' '}
+                                            <span className="text-red-500">*</span>
+                                        </Label>
+                                        <Select
+                                            value={data.assignee_id}
+                                            onValueChange={(value) =>
+                                                setData('assignee_id', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                <SelectValue placeholder="Select assignee" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {assignees.map((assignee) => (
+                                                    <SelectItem
+                                                        key={assignee.id}
+                                                        value={assignee.id.toString()}
+                                                    >
+                                                        {assignee.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        {errors.assignee_id && (
+                                            <p className="text-xs text-red-500">
+                                                {errors.assignee_id}
+                                            </p>
+                                        )}
+                                    </div>
 
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="followers"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Followers
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Add followers" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="follower1">
-                                                User 1
-                                            </SelectItem>
-                                            <SelectItem value="follower2">
-                                                User 2
-                                            </SelectItem>
-                                            <SelectItem value="follower3">
-                                                User 3
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="office_branch_id"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Branch
+                                        </Label>
+                                        <Select
+                                            value={data.office_branch_id}
+                                            onValueChange={(value) =>
+                                                setData('office_branch_id', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                <SelectValue placeholder="Select branch" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {branches.map((branch) => (
+                                                    <SelectItem
+                                                        key={branch.id}
+                                                        value={branch.id.toString()}
+                                                    >
+                                                        {branch.name}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        {errors.office_branch_id && (
+                                            <p className="text-xs text-red-500">
+                                                {errors.office_branch_id}
+                                            </p>
+                                        )}
+                                    </div>
 
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="branch"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Branch
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select branch" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="kathmandu">
-                                                Kathmandu
-                                            </SelectItem>
-                                            <SelectItem value="pokhara">
-                                                Pokhara
-                                            </SelectItem>
-                                            <SelectItem value="biratnagar">
-                                                Biratnagar
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                        </section>
-
-                        <hr className="border-gray-100" />
-
-                        {/* Application Section */}
-                        <section>
-                            <div className="mb-5 flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-100">
-                                    <Briefcase className="h-4 w-4 text-orange-600" />
-                                </div>
-                                <div>
-                                    <h3 className="text-base font-semibold text-gray-900">
-                                        Application Information
-                                    </h3>
-                                    <p className="text-sm text-gray-500">
-                                        Status and priority settings
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-5">
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="status"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Status
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select status" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="new">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-2 w-2 rounded-full bg-blue-500" />
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="status"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Status
+                                        </Label>
+                                        <Select
+                                            value={data.status}
+                                            onValueChange={(value) =>
+                                                setData('status', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                <SelectValue placeholder="Select status" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="new">
                                                     New
-                                                </div>
-                                            </SelectItem>
-                                            <SelectItem value="inprogress">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-2 w-2 rounded-full bg-yellow-500" />
+                                                </SelectItem>
+                                                <SelectItem value="in_progress">
                                                     In Progress
-                                                </div>
-                                            </SelectItem>
-                                            <SelectItem value="completed">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-2 w-2 rounded-full bg-green-500" />
+                                                </SelectItem>
+                                                <SelectItem value="completed">
                                                     Completed
-                                                </div>
-                                            </SelectItem>
-                                            <SelectItem value="pending">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="h-2 w-2 rounded-full bg-orange-500" />
+                                                </SelectItem>
+                                                <SelectItem value="pending">
                                                     Pending
-                                                </div>
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
+                                                </SelectItem>
+                                                <SelectItem value="at_halt">
+                                                    At Halt
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
 
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="priority"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Priority
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select priority" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="low">
-                                                Low
-                                            </SelectItem>
-                                            <SelectItem value="medium">
-                                                Medium
-                                            </SelectItem>
-                                            <SelectItem value="high">
-                                                High
-                                            </SelectItem>
-                                            <SelectItem value="urgent">
-                                                Urgent
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="source"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Source
-                                    </Label>
-                                    <Select>
-                                        <SelectTrigger className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500">
-                                            <SelectValue placeholder="Select source" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="website">
-                                                Website
-                                            </SelectItem>
-                                            <SelectItem value="referral">
-                                                Referral
-                                            </SelectItem>
-                                            <SelectItem value="social">
-                                                Social Media
-                                            </SelectItem>
-                                            <SelectItem value="direct">
-                                                Direct Contact
-                                            </SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <Label
-                                        htmlFor="application"
-                                        className="text-sm font-medium text-gray-700"
-                                    >
-                                        Application Count
-                                    </Label>
-                                    <Input
-                                        id="application"
-                                        type="number"
-                                        placeholder="0"
-                                        defaultValue="0"
-                                        className="h-12 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500"
-                                    />
+                                    <div className="space-y-2">
+                                        <Label
+                                            htmlFor="priority"
+                                            className="text-sm font-medium text-gray-700"
+                                        >
+                                            Priority
+                                        </Label>
+                                        <Select
+                                            value={data.priority}
+                                            onValueChange={(value) =>
+                                                setData('priority', value)
+                                            }
+                                        >
+                                            <SelectTrigger className="h-10 rounded-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                                <SelectValue placeholder="Select priority" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="low">
+                                                    Low
+                                                </SelectItem>
+                                                <SelectItem value="medium">
+                                                    Medium
+                                                </SelectItem>
+                                                <SelectItem value="high">
+                                                    High
+                                                </SelectItem>
+                                                <SelectItem value="urgent">
+                                                    Urgent
+                                                </SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                 </div>
                             </div>
-                        </section>
+                        </div>
                     </div>
-                </div>
 
-                {/* Footer */}
-                <div className="flex items-center justify-between border-t border-gray-100 bg-gray-50/50 px-6 py-4">
-                    <div className="flex items-center gap-2 text-sm text-gray-500">
-                        <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
-                        <span>Required fields</span>
+                    {/* Footer */}
+                    <div className="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-6 py-4">
+                        <div className="flex items-center gap-2 text-xs text-gray-500">
+                            <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                            <span>Required fields</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    reset();
+                                    onOpenChange(false);
+                                }}
+                                disabled={processing}
+                                className="h-9 rounded-md border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={processing}
+                                className="h-9 rounded-md bg-indigo-600 px-4 text-sm font-medium shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+                            >
+                                {processing ? 'Saving...' : 'Save Prospect'}
+                            </Button>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <Button
-                            variant="outline"
-                            onClick={() => onOpenChange(false)}
-                            className="h-10 rounded-lg border-gray-200 px-5 font-medium text-gray-700 hover:bg-gray-100"
-                        >
-                            Cancel
-                        </Button>
-                        <Button className="h-10 rounded-lg bg-indigo-600 px-5 font-medium shadow-sm hover:bg-indigo-700">
-                            <Save className="mr-2 h-4 w-4" />
-                            Save Prospect
-                        </Button>
-                    </div>
-                </div>
+                </form>
             </DialogContent>
         </Dialog>
     );

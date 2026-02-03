@@ -78,11 +78,11 @@ export default function CreateNoteForm({ onClose }: Props) {
             </div>
 
             <div className="flex justify-end gap-3 pt-6 border-t border-gray-100">
+                <button className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-purple-700 rounded-lg shadow-sm transition-colors">
+                    Save
+                </button>
                 <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                     Cancel
-                </button>
-                <button className="px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-lg shadow-sm transition-colors">
-                    Save Note
                 </button>
             </div>
         </div>

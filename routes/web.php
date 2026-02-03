@@ -17,6 +17,7 @@ use App\Http\Controllers\RolesController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\ServiceSettingsController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -46,13 +47,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
     });
 
-    Route::get('/templates', function () {
-        return Inertia::render('Templates/Index');
-    })->name('templates.index');
+    // Permissions Management
+    Route::prefix('permissions')->name('permissions.')->group(function () {
+        Route::get('/', [PermissionController::class, 'index'])->name('index');
+        Route::post('/store', [PermissionController::class, 'store'])->name('store');
+        Route::put('/{permission}', [PermissionController::class, 'update'])->name('update');
+        Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('destroy');
+        Route::post('/delete-resource', [PermissionController::class, 'destroyByResource'])->name('destroyResource');
+    });
 
-    Route::get('/permission ', function () {
-        return Inertia::render('permission');
-    })->name('permission');
+    Route::get('/templates', function () {
+        return Inertia::render('templates/Index');
+    })->name('templates.index');
 
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -78,6 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{client}/detail', 'show')->name('show');
+        Route::get('/{client}/edit', 'edit')->name('edit');
+        Route::put('/{client}', 'update')->name('update');
+        Route::delete('/{client}', 'destroy')->name('destroy');
     });
 
     Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
@@ -135,8 +144,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::put('/{tag}', 'update')->name('update');
+        Route::put('/{id}', 'update')->name('update');
         Route::delete('/{tag}', 'destroy')->name('destroy');
+
+        // --- ITEM ---
+        Route::post('/item', 'storeItem')->name('item.store');
+        Route::put('/item/{id}', 'updateItem')->name('item.update');
+
+        // --- DELETE ITEM ---
+        Route::delete('/item/{id}', 'destroyItem')->name('item.destroy');
+    });
+
+    Route::prefix('service-settings')->name('serviceSettings.')->group(function () {
+        // Menampilkan halaman (Index)
+        Route::get('/', [ServiceSettingsController::class, 'index'])->name('index');
+
+        // Menyimpan data baru (Product Type / Partner Type / Discontinue)
+        Route::post('/', [ServiceSettingsController::class, 'store'])->name('store');
+
+        // Update data (Inline Edit & Status Toggle)
+        Route::put('/{id}', [ServiceSettingsController::class, 'update'])->name('update');
+
+        // Delete data
+        Route::delete('/{id}', [ServiceSettingsController::class, 'destroy'])->name('destroy');
     });
 });
 

@@ -14,7 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import applications from '@/routes/applications';
+import ClientApplications from '@/routes/client-applications';
 import { useForm } from '@inertiajs/react';
 import { Briefcase, Calendar, DollarSign, Save, X } from 'lucide-react';
 import { FormEventHandler, useEffect } from 'react';
@@ -91,7 +91,7 @@ export default function EditApplicationModal({
         e.preventDefault();
         if (!application) return;
 
-        put(applications.update(Number(application.id)).url, {
+        put(`/client-applications/${application.id}`, {
             onSuccess: () => {
                 reset();
                 onOpenChange(false);
