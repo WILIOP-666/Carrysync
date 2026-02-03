@@ -122,12 +122,13 @@ class ClientApplicationController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Application $application)
     {
-        // $application = Application::findOrFail($id);
-        // $application->delete();
+        $clientId = $application->client_id;
+        
+        $application->delete();
 
-        return redirect()->route('applications.index')
+        return redirect()->route('clients.show', $clientId)
             ->with('success', 'Application deleted successfully.');
     }
 

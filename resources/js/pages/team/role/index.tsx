@@ -4,6 +4,7 @@ import { IconAssets } from "@/components/icon-assets";
 import { useState } from "react";
 import AddRoleModal from "@/components/permissions/AddRoleModal";
 import EditRoleModal from "@/components/permissions/EditRoleModal";
+import ManagePermissionsModal from "@/components/permissions/ManagePermissionsModal";
 import { type BreadcrumbItem } from '@/types';
 
 interface Permission {
@@ -30,6 +31,7 @@ interface PageProps {
 export default function Permissions({ roles, allPermissions }: PageProps) {
     const [openAddRole, setOpenAddRole] = useState(false);
     const [openEditRole, setOpenEditRole] = useState(false);
+    const [openManagePermissions, setOpenManagePermissions] = useState(false);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
 
@@ -70,7 +72,6 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
         }
 
         if (confirm(`Are you sure you want to delete ${selectedRoles.length} role(s)?`)) {
-            // Implement bulk delete if needed
             selectedRoles.forEach(roleId => {
                 router.delete(`/roles/${roleId}`, {
                     preserveScroll: true,
@@ -139,15 +140,26 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
 
                 {/* TABLE CONTAINER */}
                 <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
-                    {/* Add New Role Button */}
+                    {/* Add New Role Button + Manage Permissions */}
                     <div className="border-b px-4 py-4 bg-gray-50 flex justify-between items-center">
-                        <button
-                            onClick={() => setOpenAddRole(true)}
-                            className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-[#3F3F94]"
-                        >
-                            <IconAssets name="plus" className="w-6 h-6" />
-                            Add New Role
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                onClick={() => setOpenAddRole(true)}
+                                className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-[#3F3F94]"
+                            >
+                                <IconAssets name="plus" className="w-6 h-6" />
+                                Add New Role
+                            </button>
+
+                            {/* NEW: Manage Permissions Button */}
+                            <button
+                                onClick={() => setOpenManagePermissions(true)}
+                                className="bg-green-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-green-700"
+                            >
+                                <IconAssets name="team" className="w-5 h-5" />
+                                Manage Permissions
+                            </button>
+                        </div>
 
                         {selectedRoles.length > 0 && (
                             <button
@@ -255,7 +267,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                         </div>
                     </div>
 
-                    {/* PAGINATION - Only show if there are roles */}
+                    {/* PAGINATION */}
                     {roles.length > 0 && (
                         <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600">
                             <button className="px-3 py-1 border rounded hover:bg-gray-100">
@@ -299,6 +311,13 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                     editRole={selectedRole}
                 />
             )}
+
+            {/* NEW: Manage Permissions Modal */}
+            <ManagePermissionsModal
+                open={openManagePermissions}
+                onClose={() => setOpenManagePermissions(false)}
+                permissions={allPermissions}
+            />
         </AppLayout>
     );
 }

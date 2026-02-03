@@ -18,21 +18,33 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowUpDown,
     ChevronDown,
     ChevronLeft,
     ChevronRight,
+    Edit,
+    Eye,
     Filter,
     Mail,
     MoreHorizontal,
     Plus,
     Search,
+    Trash2,
+    UserCog,
 } from 'lucide-react';
 import React from 'react';
 import AddProspectModal from '@/components/client/addProspectModal';
+import EditProspectModal from '@/components/client/editProspectModal';
 
 interface Client {
     id: string;
@@ -77,18 +89,60 @@ interface Application {
     lastUpdated: string;
 }
 
-interface Props {
-    clients: Client[];
+interface Assignee {
+    id: number;
+    name: string;
+    email: string;
 }
 
-export default function ClientIndexPage({ clients }: Props) {
+interface Branch {
+    id: number;
+    name: string;
+}
+
+interface Props {
+    clients: Client[];
+    assignees: Assignee[];
+    branches: Branch[];
+}
+
+export default function ClientIndexPage({ clients, assignees, branches }: Props) {
     const [expandedClientId, setExpandedClientId] = React.useState<
         string | null
     >(null);
     const [isProspectModalOpen, setIsProspectModalOpen] = React.useState(false);
+    const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
+    const [selectedClient, setSelectedClient] = React.useState<Client | null>(null);
+
+    React.useEffect(() => {
+        console.log('📋 Assignees received in index page:', assignees);
+        console.log('📋 Assignees count:', assignees?.length);
+    }, [assignees]);
 
     const toggleClientExpansion = (clientId: string) => {
         setExpandedClientId(expandedClientId === clientId ? null : clientId);
+    };
+
+    const handleDelete = (clientId: string, clientName: string) => {
+        if (confirm(`Are you sure you want to delete ${clientName}?`)) {
+            router.delete(`/clients/${clientId}`, {
+                onSuccess: () => {
+                    console.log('Client deleted successfully');
+                },
+                onError: (errors) => {
+                    console.error('Error deleting client:', errors);
+                },
+            });
+        }
+    };
+
+    const handleEdit = (client: Client) => {
+        setSelectedClient(client);
+        setIsEditModalOpen(true);
+    };
+
+    const handleView = (clientId: string) => {
+        router.visit(`/clients/${clientId}/detail`);
     };
 
     const getStatusBadgeColor = (status: string) => {
@@ -107,7 +161,7 @@ export default function ClientIndexPage({ clients }: Props) {
         <AppLayout breadcrumbs={[]}>
             <Head title="Clients" />
 
-            {/* Header Section - Following Partner page pattern */}
+            {/* Header Section */}
             <div className="border-b border-gray-200 bg-white">
                 <div className="flex items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -212,6 +266,8 @@ export default function ClientIndexPage({ clients }: Props) {
                     <AddProspectModal
                         open={isProspectModalOpen}
                         onOpenChange={setIsProspectModalOpen}
+                        assignees={assignees}
+                        branches={branches}
                     />
 
                     <div className="flex items-center gap-6">
@@ -227,94 +283,94 @@ export default function ClientIndexPage({ clients }: Props) {
                     </div>
                 </div>
 
-                {/* Table Container */}
+                {/* Table Container - FIXED: Removed fixed min-width and made responsive */}
                 <div className="w-full overflow-hidden">
                     <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                        <Table className="w-full min-w-[2600px] text-xs">
+                        <Table className="w-full text-xs">
                             <TableHeader>
                                 <TableRow className="border-b border-gray-200 bg-gray-50">
                                     <TableHead className="w-12 px-3 py-2.5">
                                         <Checkbox />
                                     </TableHead>
-                                    <TableHead className="w-[240px] px-3 py-2.5">
+                                    <TableHead className="min-w-[200px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Name{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[220px] px-3 py-2.5">
+                                    <TableHead className="min-w-[180px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Email{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[160px] px-3 py-2.5">
+                                    <TableHead className="min-w-[140px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Added from{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[160px] px-3 py-2.5">
+                                    <TableHead className="min-w-[140px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Tags{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[130px] px-3 py-2.5">
+                                    <TableHead className="min-w-[120px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Internal ID{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[130px] px-3 py-2.5">
+                                    <TableHead className="min-w-[120px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Client ID{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[140px] px-3 py-2.5">
+                                    <TableHead className="min-w-[130px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Phone no{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[130px] px-3 py-2.5">
+                                    <TableHead className="min-w-[120px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Client Portal{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[180px] px-3 py-2.5">
+                                    <TableHead className="min-w-[160px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Assignee{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[130px] px-3 py-2.5">
+                                    <TableHead className="min-w-[120px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Followers{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[110px] px-3 py-2.5">
+                                    <TableHead className="min-w-[100px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Status{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[110px] px-3 py-2.5">
+                                    <TableHead className="min-w-[100px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Application{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[140px] px-3 py-2.5">
+                                    <TableHead className="min-w-[130px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Last Updated{' '}
                                             <ArrowUpDown className="h-3 w-3" />
                                         </div>
                                     </TableHead>
-                                    <TableHead className="w-[140px] px-3 py-2.5">
+                                    <TableHead className="min-w-[130px] px-3 py-2.5">
                                         <div className="flex items-center gap-2">
                                             Added from{' '}
                                             <ArrowUpDown className="h-3 w-3" />
@@ -345,15 +401,14 @@ export default function ClientIndexPage({ clients }: Props) {
                                                         client.applications
                                                             .length > 0 && (
                                                             <ChevronDown
-                                                                className={`h-3 w-3 text-gray-400 transition-transform ${
-                                                                    expandedClientId ===
+                                                                className={`h-3 w-3 flex-shrink-0 text-gray-400 transition-transform ${expandedClientId ===
                                                                     client.id
-                                                                        ? 'rotate-180'
-                                                                        : ''
-                                                                }`}
+                                                                    ? 'rotate-180'
+                                                                    : ''
+                                                                    }`}
                                                             />
                                                         )}
-                                                    <Avatar className="h-7 w-7">
+                                                    <Avatar className="h-7 w-7 flex-shrink-0">
                                                         <AvatarImage
                                                             src={client.avatar}
                                                         />
@@ -379,8 +434,8 @@ export default function ClientIndexPage({ clients }: Props) {
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5">
                                                 <div className="flex items-center gap-2">
-                                                    <Mail className="h-3 w-3 text-gray-400" />
-                                                    <span className="text-blue-600">
+                                                    <Mail className="h-3 w-3 flex-shrink-0 text-gray-400" />
+                                                    <span className="truncate text-blue-600">
                                                         {client.email}
                                                     </span>
                                                 </div>
@@ -403,16 +458,16 @@ export default function ClientIndexPage({ clients }: Props) {
                                                         ))}
                                                     {client.tags?.length >
                                                         2 && (
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="h-5 px-1 text-[10px]"
-                                                        >
-                                                            +
-                                                            {client.tags
-                                                                .length - 2}
-                                                        </Button>
-                                                    )}
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                className="h-5 px-1 text-[10px]"
+                                                            >
+                                                                +
+                                                                {client.tags
+                                                                    .length - 2}
+                                                            </Button>
+                                                        )}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5 text-gray-900">
@@ -428,7 +483,7 @@ export default function ClientIndexPage({ clients }: Props) {
                                                 <Badge
                                                     variant={
                                                         client.clientPortal ===
-                                                        'Deactivated'
+                                                            'Deactivated'
                                                             ? 'secondary'
                                                             : 'default'
                                                     }
@@ -439,17 +494,17 @@ export default function ClientIndexPage({ clients }: Props) {
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5">
                                                 <div className="flex items-center gap-2">
-                                                    <Avatar className="h-6 w-6">
+                                                    <Avatar className="h-6 w-6 flex-shrink-0">
                                                         {client.assignee
                                                             .avatar && (
-                                                            <AvatarImage
-                                                                src={
-                                                                    client
-                                                                        .assignee
-                                                                        .avatar
-                                                                }
-                                                            />
-                                                        )}
+                                                                <AvatarImage
+                                                                    src={
+                                                                        client
+                                                                            .assignee
+                                                                            .avatar
+                                                                    }
+                                                                />
+                                                            )}
                                                         <AvatarFallback className="bg-blue-100 text-[10px] text-blue-600">
                                                             {client.assignee.name
                                                                 .split(' ')
@@ -459,14 +514,14 @@ export default function ClientIndexPage({ clients }: Props) {
                                                                 .join('')}
                                                         </AvatarFallback>
                                                     </Avatar>
-                                                    <div className="flex flex-col">
-                                                        <span className="text-[10px] font-medium">
+                                                    <div className="flex min-w-0 flex-col">
+                                                        <span className="truncate text-[10px] font-medium">
                                                             {
                                                                 client.assignee
                                                                     .name
                                                             }
                                                         </span>
-                                                        <span className="text-[9px] text-gray-500">
+                                                        <span className="truncate text-[9px] text-gray-500">
                                                             {
                                                                 client.assignee
                                                                     .company
@@ -502,12 +557,12 @@ export default function ClientIndexPage({ clients }: Props) {
                                                     </div>
                                                     {client.followers.count >
                                                         3 && (
-                                                        <span className="text-[10px] text-gray-500">
-                                                            +
-                                                            {client.followers
-                                                                .count - 3}
-                                                        </span>
-                                                    )}
+                                                            <span className="text-[10px] text-gray-500">
+                                                                +
+                                                                {client.followers
+                                                                    .count - 3}
+                                                            </span>
+                                                        )}
                                                 </div>
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5">
@@ -516,21 +571,20 @@ export default function ClientIndexPage({ clients }: Props) {
                                                         (color, index) => (
                                                             <div
                                                                 key={index}
-                                                                className={`h-2 w-2 rounded-full ${
-                                                                    color ===
+                                                                className={`h-2 w-2 flex-shrink-0 rounded-full ${color ===
                                                                     'green'
-                                                                        ? 'bg-green-500'
+                                                                    ? 'bg-green-500'
+                                                                    : color ===
+                                                                        'orange'
+                                                                        ? 'bg-orange-500'
                                                                         : color ===
-                                                                            'orange'
-                                                                          ? 'bg-orange-500'
-                                                                          : color ===
-                                                                              'red'
+                                                                            'red'
                                                                             ? 'bg-red-500'
                                                                             : color ===
                                                                                 'yellow'
-                                                                              ? 'bg-yellow-500'
-                                                                              : 'bg-gray-500'
-                                                                }`}
+                                                                                ? 'bg-yellow-500'
+                                                                                : 'bg-gray-500'
+                                                                    }`}
                                                             />
                                                         ),
                                                     )}
@@ -549,13 +603,58 @@ export default function ClientIndexPage({ clients }: Props) {
                                                 {client.addedFrom}
                                             </TableCell>
                                             <TableCell className="px-3 py-2.5">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-6 w-6"
-                                                >
-                                                    <MoreHorizontal className="h-3 w-3" />
-                                                </Button>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-6 w-6"
+                                                        >
+                                                            <MoreHorizontal className="h-3 w-3" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-48">
+                                                        <DropdownMenuItem
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleView(client.id);
+                                                            }}
+                                                        >
+                                                            <Eye className="mr-2 h-4 w-4" />
+                                                            View Details
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleEdit(client);
+                                                            }}
+                                                        >
+                                                            <Edit className="mr-2 h-4 w-4" />
+                                                            Edit Client
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                // Add manage assignee functionality
+                                                                console.log('Manage assignee:', client.id);
+                                                            }}
+                                                        >
+                                                            <UserCog className="mr-2 h-4 w-4" />
+                                                            Manage Assignee
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                handleDelete(client.id, client.name);
+                                                            }}
+                                                            className="text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            Delete Client
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
 
@@ -732,6 +831,15 @@ export default function ClientIndexPage({ clients }: Props) {
                     </Button>
                 </div>
             </div>
+
+            {/* Edit Prospect Modal */}
+            <EditProspectModal
+                open={isEditModalOpen}
+                onOpenChange={setIsEditModalOpen}
+                client={selectedClient}
+                assignees={assignees}
+                branches={branches}
+            />
         </AppLayout>
     );
 }

@@ -18,7 +18,7 @@ class RolesController extends Controller
     {
         $roles = Role::withCount('permissions')
             ->with('permissions:id,permission_name,resource,action,display_name')
-            ->orderBy('created_at', 'desc')
+            ->orderBy('role_name', 'asc')
             ->get()
             ->map(function ($role) {
                 return [
