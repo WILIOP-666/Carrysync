@@ -75,11 +75,10 @@ const SIDEBAR_MODULES: ModuleMenus = {
             icon: () => <IconAssets name="applications" />,
         },
         {
-            title: 'Tasks',
-            href: tasks.index().url,
-            icon: () => <IconAssets name="Tasks" />,
+            title: 'Quotation',
+            href: "#",
+            icon: () => <IconAssets name="Quotation" />,
         },
-
         {
             title: 'Accounts',
             icon: () => <IconAssets name="Accounts" />,
@@ -88,13 +87,30 @@ const SIDEBAR_MODULES: ModuleMenus = {
                 { title: 'Payments', href: '#' },
             ],
         },
-
         {
             title: 'Team',
             icon: () => <IconAssets name="Team" />,
             items: [
                 { title: 'Users', href: users.index().url },
                 { title: 'Permissions', href: role.index().url },
+            ],
+        },
+        {
+            title: 'Agents',
+            href: "#",
+            icon: () => <IconAssets name="Agents" />,
+        },
+        {
+            title: 'Tasks',
+            href: tasks.index().url,
+            icon: () => <IconAssets name="Tasks" />,
+        },
+        {
+            title: 'Reports',
+            icon: () => <IconAssets name="Team" />,
+            items: [
+                { title: 'Users', href: "#" },
+                { title: 'Permissions', href: "#" },
             ],
         },
     ],
@@ -104,6 +120,11 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Company',
             href: companys.index().url,
             icon: () => <IconAssets name="Company" />,
+        },
+        {
+            title: 'Users',
+            href: "#",
+            icon: () => <IconAssets name="profile-2user" />,
         },
         {
             title: 'Manage Tags',
@@ -116,9 +137,19 @@ const SIDEBAR_MODULES: ModuleMenus = {
             icon: () => <IconAssets name="Workflow" />,
         },
         {
+            title: 'Services',
+            href: "#",
+            icon: () => <IconAssets name="Service" />,
+        },
+        {
             title: 'Templates',
             href: '#',
             icon: () => <IconAssets name="Templates" />,
+        },
+        {
+            title: 'Accounts',
+            href: "#",
+            icon: () => <IconAssets name="Account" />,
         },
         {
             title: 'Email',
@@ -226,12 +257,12 @@ export function AppSidebar() {
                         items={SIDEBAR_MODULES[module].map((item) =>
                             item.title === '—divider—'
                                 ? {
-                                      title: '',
-                                      href: '#',
-                                      icon: () => (
-                                          <hr className="my-2 border-gray-200" />
-                                      ),
-                                  }
+                                    title: '',
+                                    href: '#',
+                                    icon: () => (
+                                        <hr className="my-2 border-gray-200" />
+                                    ),
+                                }
                                 : item,
                         )}
                     />

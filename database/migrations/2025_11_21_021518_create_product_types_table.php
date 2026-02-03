@@ -15,7 +15,10 @@ return new class extends Migration
         Schema::create('product_types', function (Blueprint $table) {
             $table->id('product_type_id');
             $table->string('type');
+            $table->unsignedBigInteger('master_category_id');
             $table->timestamps();
+
+            $table->foreign('master_category_id')->references('master_category_id')->on('master_categorys');
         });
     }
 

@@ -91,7 +91,7 @@ export default function EditApplicationModal({
         e.preventDefault();
         if (!application) return;
 
-        put(applications.update(Number(application.id)).url, {
+        put(`/client-applications/${application.id}`, {
             onSuccess: () => {
                 reset();
                 onOpenChange(false);

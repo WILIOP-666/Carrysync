@@ -75,6 +75,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{client}/detail', 'show')->name('show');
+        Route::get('/{client}/edit', 'edit')->name('edit');
+        Route::put('/{client}', 'update')->name('update');
+        Route::delete('/{client}', 'destroy')->name('destroy');
     });
 
     Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {

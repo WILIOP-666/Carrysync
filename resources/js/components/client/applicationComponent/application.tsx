@@ -185,19 +185,19 @@ export default function ApplicationsTable({
                                         style={{ width: '180px' }}
                                         className="px-3 py-2.5 text-left font-medium text-gray-600"
                                     >
-                                        Application Name
+                                        Workflow
+                                    </th>
+                                    <th
+                                        style={{ width: '110px' }}
+                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
+                                    >
+                                        Product
                                     </th>
                                     <th
                                         style={{ width: '160px' }}
                                         className="px-3 py-2.5 text-left font-medium text-gray-600"
                                     >
                                         Partner
-                                    </th>
-                                    <th
-                                        style={{ width: '110px' }}
-                                        className="px-3 py-2.5 text-left font-medium text-gray-600"
-                                    >
-                                        Workflow
                                     </th>
                                     <th
                                         style={{ width: '100px' }}
@@ -253,8 +253,13 @@ export default function ApplicationsTable({
                                                     }
                                                     className="text-left text-xs text-gray-900 hover:text-indigo-600 hover:underline"
                                                 >
-                                                    {app.product}
+                                                    {app.workflow}
                                                 </button>
+                                            </td>
+                                            <td className="px-3 py-2.5">
+                                                <div className="text-xs font-medium text-gray-900">
+                                                    {app.product}
+                                                </div>
                                             </td>
                                             <td className="px-3 py-2.5">
                                                 <div className="text-xs font-medium text-gray-900">
@@ -265,12 +270,7 @@ export default function ApplicationsTable({
                                                 </div>
                                             </td>
                                             <td className="px-3 py-2.5">
-                                                <div className="text-xs font-medium text-gray-900">
-                                                    {app.workflow}
-                                                </div>
-                                            </td>
-                                            <td className="px-3 py-2.5">
-                                                <div className="text-xs text-gray-900">
+                                                <div className="text -xs text-gray-900">
                                                     {app.salesForecast}
                                                 </div>
                                             </td>
@@ -384,11 +384,10 @@ export default function ApplicationsTable({
                                         onClick={() =>
                                             setCurrentPage(pageNum as number)
                                         }
-                                        className={`h-8 w-8 rounded-lg text-xs font-medium transition-colors ${
-                                            currentPage === pageNum
+                                        className={`h-8 w-8 rounded-lg text-xs font-medium transition-colors ${currentPage === pageNum
                                                 ? 'bg-indigo-600 text-white'
                                                 : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
-                                        }`}
+                                            }`}
                                     >
                                         {pageNum}
                                     </button>

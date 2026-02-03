@@ -116,7 +116,7 @@ export default function Detail({
         if (!applicationToDelete) return;
 
         setIsDeleting(true);
-        router.delete(applications.destroy(Number(applicationToDelete)).url, {
+        router.delete(`/client-applications/${applicationToDelete}`, {
             onSuccess: () => {
                 setIsDeleteDialogOpen(false);
                 setApplicationToDelete(null);

@@ -5,28 +5,30 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Application;
+use App\Models\OfficeBranch;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
 
 class ClientController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+     public function index()
     {
         $clients = Client::with([
             'applications.workflow',
             'applications.partner',
             'applications.product',
-            'assignee'
+            'assignee',
+            'branch'
         ])->get();
 
         return Inertia::render('clients/index', [
             'clients' => $clients->map(function ($client) {
                 return [
-                    // Primary table data (client info)
                     'id' => (string) $client->client_id,
                     'name' => $client->name,
                     'email' => $client->email,
@@ -41,9 +43,13 @@ class ClientController extends Controller
                         'company' => $client->assignee->company ?? '',
                         'avatar' => $client->assignee->avatar ?? null,
                     ],
+                    'branch' => $client->branch ? [
+                        'id' => $client->branch->office_branch_id,
+                        'name' => $client->branch->office_name,
+                    ] : null,
                     'followers' => [
                         'count' => $client->followers_count ?? 0,
-                        'avatars' => [] // Add logic to fetch follower avatars if needed
+                        'avatars' => []
                     ],
                     'status' => [
                         'colors' => $this->getStatusColors($client->applications),
@@ -52,11 +58,25 @@ class ClientController extends Controller
                     'application' => $client->applications->count(),
                     'lastUpdated' => $client->updated_at ? $client->updated_at->format('d-m-Y') : '',
                     'avatar' => $client->avatar ?? null,
-                    
-                    // Secondary table data (applications) - SAME as show method
                     'applications' => $this->mapApplications($client->applications)
                 ];
-            })
+            }),
+            'assignees' => User::select('id', 'name', 'email')->get()->map(function($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ];
+            }),
+            'branches' => OfficeBranch::select('office_branch_id', 'office_name')
+                ->where('is_active', true)
+                ->get()
+                ->map(function($branch) {
+                    return [
+                        'id' => $branch->office_branch_id,
+                        'name' => $branch->office_name,
+                    ];
+                })
         ]);
     }
 
@@ -75,7 +95,7 @@ class ClientController extends Controller
                 'partner' => $app->partner->partner_name ?? '',
                 'partnerSubtext' => $app->partner->subtext ?? $app->partner->description ?? '',
                 'salesForecast' => $app->sales_forecast ? number_format($app->sales_forecast, 2) . 'AUD' : '0.00AUD',
-                'status' => $this->formatStatus($app->status), // For display
+                'status' => $this->formatStatus($app->status),
                 'startedDate' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
                 'lastUpdated' => $app->updated_at ? $app->updated_at->format('d-m-Y') : '',
                 
@@ -85,8 +105,8 @@ class ClientController extends Controller
                 'product_id' => $app->product_id,
                 'client_id' => $app->client_id,
                 'sales_forecast' => $app->sales_forecast,
-                'raw_status' => $app->status, // Add raw status for form
-                'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '', // Add ISO format for date input
+                'raw_status' => $app->status,
+                'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '',
             ];
         });
     }
@@ -121,30 +141,111 @@ class ClientController extends Controller
      */
     public function create()
     {
-        return inertia::render('clients/create');
-        }
+        return Inertia::render('clients/create', [
+            'assignees' => User::select('id', 'name', 'email')->get()->map(function($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ];
+            }),
+            'branches' => OfficeBranch::select('office_branch_id', 'office_name')
+                ->where('is_active', true)
+                ->get()
+                ->map(function($branch) {
+                    return [
+                        'id' => $branch->office_branch_id,
+                        'name' => $branch->office_name,
+                    ];
+                })
+        ]);
+    }
 
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        //
+        // Validate the incoming request
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:clients,email',
+            'phone' => 'required|string|max:20',
+            'addedFrom' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
+            'clientId' => 'nullable|string|max:50',
+            'clientPortal' => 'nullable|string|in:active,deactivated,Active,Deactivated',
+            'tags' => 'nullable|string',
+            'assignee_id' => 'required|exists:users,id',
+            'office_branch_id' => 'nullable|exists:office_branches,office_branch_id', // Add branch validation
+            'status' => 'nullable|string|in:new,in_progress,completed,pending,at_halt',
+            'priority' => 'nullable|string|in:low,medium,high,urgent',
+            'source' => 'nullable|string|max:50',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // Process tags - convert comma-separated string to array
+            $tags = [];
+            if (!empty($validated['tags'])) {
+                $tags = array_map('trim', explode(',', $validated['tags']));
+            }
+
+            // Generate internal ID
+            $lastClient = Client::orderBy('client_id', 'desc')->first();
+            $nextId = $lastClient ? $lastClient->client_id + 1 : 1;
+            $internalId = 'INT-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+
+            // Create the client
+            $client = Client::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'added_from' => $validated['addedFrom'] ?? 'system',
+                'notes' => $validated['notes'] ?? null,
+                'internal_id' => $internalId,
+                'client_id' => $validated['clientId'] ?? null,
+                'client_portal' => strtolower($validated['clientPortal'] ?? 'deactivated'),
+                'tags' => !empty($tags) ? json_encode($tags) : null,
+                'assignee_id' => $validated['assignee_id'],
+                'office_branch_id' => $validated['office_branch_id'] ?? null, // Add branch
+                'status' => $validated['status'] ?? 'new',
+                'priority' => $validated['priority'] ?? 'medium',
+                'source' => $validated['source'] ?? null,
+                'followers_count' => 0,
+            ]);
+
+            DB::commit();
+
+            return redirect()
+                ->route('clients.index')
+                ->with('success', 'Prospect created successfully!');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            
+            return back()
+                ->withInput()
+                ->withErrors(['error' => 'Failed to create prospect: ' . $e->getMessage()]);
+        }
     }
 
     /**
      * Display the specified resource.
      */
-    public function show(Client $client)
+     public function show($id)
     {
-        // Load the applications with their related models
-        $client->load([
+        // Load the client with applications
+        $client = Client::with([
             'applications.workflow',
             'applications.partner',
-            'applications.product'
-        ]);
-        
-        return Inertia('clients/detail', [
+            'applications.product',
+            'assignee',
+            'branch'
+        ])->findOrFail($id);
+
+        return Inertia::render('clients/detail', [
             'client' => [
                 'id' => $client->client_id,
                 'name' => $client->name,
@@ -152,7 +253,6 @@ class ClientController extends Controller
                 'phone' => $client->phone ?? null,
             ],
             'applications' => $this->mapApplications($client->applications),
-            
             // Add these for the modal dropdowns
             'workflows' => \App\Models\Workflow::all()->map(fn($w) => [
                 'id' => $w->workflow_id,
@@ -168,6 +268,7 @@ class ClientController extends Controller
             ]),
         ]);
     }
+
 
     /**
      * Format status from database enum to display format
@@ -189,24 +290,102 @@ class ClientController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $id)
+    public function edit(Client $client)
     {
-        //
+         // Load assignees and branches for the edit form
+        $assignees = User::select('id', 'name', 'email')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $branches = OfficeBranch::select('id', 'name')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        return Inertia::render('Clients/Edit', [
+            'client' => [
+                'id' => $client->id,
+                'name' => $client->name,
+                'email' => $client->email,
+                'phoneNo' => $client->phone,
+                'phone' => $client->phone,
+                'addedFrom' => $client->added_from,
+                'notes' => $client->notes,
+                'clientId' => $client->client_id,
+                'internalId' => $client->internal_id,
+                'clientPortal' => ucfirst($client->client_portal),
+                'tags' => $client->tags ? explode(',', $client->tags) : [],
+                'assignee_id' => $client->assignee_id,
+                'office_branch_id' => $client->office_branch_id,
+                'status' => $client->status,
+                'priority' => $client->priority,
+                // Include assignee info if needed
+                'assignee' => $client->assignee ? [
+                    'name' => $client->assignee->name,
+                    'company' => $client->assignee->company ?? 'N/A',
+                    'avatar' => $client->assignee->avatar,
+                ] : null,
+            ],
+            'assignees' => $assignees,
+            'branches' => $branches,
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Client $client)
     {
-        //
+        // Validate the incoming request
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:clients,email,' . $client->id,
+            'phone' => 'required|string|max:20',
+            'addedFrom' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
+            'clientId' => 'nullable|string|max:100',
+            'clientPortal' => 'required|in:active,deactivated',
+            'tags' => 'nullable|string',
+            'assignee_id' => 'nullable|exists:users,id',
+            'office_branch_id' => 'nullable|exists:office_branches,id',
+            'status' => 'nullable|in:new,in_progress,completed,pending,at_halt',
+            'priority' => 'nullable|in:low,medium,high,urgent',
+        ]);
+
+        // Update the client
+        $client->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'added_from' => $validated['addedFrom'] ?? $client->added_from,
+            'notes' => $validated['notes'] ?? null,
+            'client_id' => $validated['clientId'] ?? $client->client_id,
+            'client_portal' => $validated['clientPortal'],
+            'tags' => $validated['tags'] ?? null,
+            'assignee_id' => $validated['assignee_id'] ?? null,
+            'office_branch_id' => $validated['office_branch_id'] ?? null,
+            'status' => $validated['status'] ?? $client->status,
+            'priority' => $validated['priority'] ?? $client->priority,
+        ]);
+
+        return redirect()->route('clients.index')
+            ->with('success', 'Client updated successfully.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Client $client)
     {
-        //
+        try {
+            $client->delete();
+
+            return redirect()->route('clients.index')
+                ->with('success', 'Client deleted successfully.');
+        } catch (\Exception $e) {
+            return redirect()->route('clients.index')
+                ->with('error', 'Failed to delete client: ' . $e->getMessage());
+        }
     }
 }

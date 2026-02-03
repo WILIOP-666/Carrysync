@@ -194,7 +194,7 @@ export default function AddRoleModal({
             {
                 role_name: formData.role_name,
                 description: formData.description,
-                permissions: selectedPermissions.length > 0 ? selectedPermissions : [], // ✅ Send empty array if none selected
+                permissions: selectedPermissions.length > 0 ? selectedPermissions : [],
                 new_permissions: newPermissionsArray,
             },
             {
