@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TagsItem;
+use App\Models\TagsType;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class TagController extends Controller
@@ -12,55 +15,26 @@ class TagController extends Controller
      */
     public function index()
     {
-        // Data Hardcode Grouped (Priority, Status, Branches)
-        $tagGroups = [
-            [
-                'id' => 'priority',
-                'title' => 'Priority',
-                'can_add_new' => true,
-                'items' => [
-                    ['id' => 1, 'name' => 'Low', 'color' => '#1e293b', 'is_active' => true],
-                    ['id' => 2, 'name' => 'Medium', 'color' => '#6366f1', 'is_active' => true],
-                    ['id' => 3, 'name' => 'High', 'color' => '#f59e0b', 'is_active' => true],
-                    ['id' => 4, 'name' => 'Urgent', 'color' => '#ef4444', 'is_active' => true],
-                ]
-            ],
-            [
-                'id' => 'status',
-                'title' => 'Status',
-                'can_add_new' => true,
-                'items' => [
-                    ['id' => 10, 'name' => 'In Progress', 'color' => '#1e293b', 'is_active' => true],
-                    ['id' => 11, 'name' => 'Completed', 'color' => '#22c55e', 'is_active' => true],
-                    ['id' => 12, 'name' => 'In Review', 'color' => '#6366f1', 'is_active' => true],
-                    ['id' => 13, 'name' => 'To Do', 'color' => '#f59e0b', 'is_active' => true],
-                    ['id' => 14, 'name' => 'Cancelled', 'color' => '#ef4444', 'is_active' => true],
-                ]
-            ],
-            [
-                'id' => 'branches',
-                'title' => 'Branches',
-                'can_add_new' => true,
-                'items' => [
-                    ['id' => 20, 'name' => 'Australia', 'color' => '#1e293b', 'is_active' => true],
-                    ['id' => 21, 'name' => 'Birgunj', 'color' => '#6366f1', 'is_active' => true],
-                    ['id' => 22, 'name' => 'Kathmandu', 'color' => '#f59e0b', 'is_active' => true],
-                    ['id' => 23, 'name' => 'Pokhara', 'color' => '#ef4444', 'is_active' => true],
-                ]
-            ],
-            [
-                'id' => 'roles',
-                'title' => 'Roles',
-                'can_add_new' => true,
-                'items' => [
-                    ['id' => 30, 'name' => 'Super Admin', 'color' => '#1e293b', 'is_active' => true],
-                    ['id' => 31, 'name' => 'Admin', 'color' => '#6366f1', 'is_active' => true],
-                    ['id' => 32, 'name' => 'Staff', 'color' => '#6366f1', 'is_active' => true],
-                    ['id' => 33, 'name' => 'Manager', 'color' => '#ef4444', 'is_active' => true],
-                    ['id' => 33, 'name' => 'Editor', 'color' => '#ef4444', 'is_active' => true],
-                ]
-            ],
-        ];
+        // Ambil semua Type beserta Items-nya (Eager Loading)
+        // Gunakan 'with' agar hemat query (mencegah N+1 Problem)
+        $tagGroupsRaw = TagsType::with('items')->get();
+
+        // Transformasi data DB agar sesuai dengan struktur Props Frontend
+        $tagGroups = $tagGroupsRaw->map(function ($type) {
+            return [
+                'id' => (string) $type->id, // Cast ke string agar konsisten dengan interface frontend
+                'title' => $type->tags_type_name, // Mapping: tags_type_name -> title
+                'can_add_new' => true, // Default logic
+                'items' => $type->items->map(function ($item) {
+                    return [
+                        'id' => $item->id,
+                        'name' => $item->tags_item_name, // Mapping: tags_item_name -> name
+                        'color' => $item->item_color,    // Mapping: item_color -> color
+                        'is_active' => (bool) $item->status, // Mapping: status (0/1) -> is_active (true/false)
+                    ];
+                }),
+            ];
+        });
 
         return Inertia::render('manageTags/index', [
             'tagGroups' => $tagGroups
@@ -80,8 +54,48 @@ class TagController extends Controller
      */
     public function store(Request $request)
     {
-        // Nanti logic simpan ke DB di sini
-        return redirect()->back();
+        // 1. Validasi Input
+        $validated = $request->validate([
+            'title' => 'required|string|max:255', // Frontend mengirim 'title'
+        ]);
+
+        // 2. Simpan ke Database
+        // Kita map 'title' dari frontend ke 'tags_type_name' database
+        TagsType::create([
+            'tags_type_name' => $validated['title']
+        ]);
+
+        // 3. Redirect kembali (Inertia akan otomatis refresh props)
+        return redirect()->back()->with('message', 'Tag Group created successfully.');
+    }
+
+    /**
+     * Store a newly created item.
+     * Method kustom untuk menyimpan ITEM / TAG baru.
+     */
+    public function storeItem(Request $request)
+    {
+        // 1. Validasi Input
+        $validated = $request->validate([
+            'group_id' => 'required|exists:tags_types,id', // Pastikan ID Group valid
+            'name'     => 'required|string|max:255',
+            'color'    => [
+                'required',
+                // Pastikan warna sesuai ENUM di database
+                Rule::in(['#101828', '#6363AE', '#F79009', '#079455', '#FF452C'])
+            ],
+        ]);
+
+        // 2. Simpan ke Database
+        TagsItem::create([
+            'tags_types_id'  => $validated['group_id'],
+            'tags_item_name' => $validated['name'],
+            'item_color'     => $validated['color'],
+            'status'         => true, // Default Active
+        ]);
+
+        // 3. Redirect kembali
+        return redirect()->back()->with('message', 'Tag Item created successfully.');
     }
 
     /**
@@ -102,19 +116,76 @@ class TagController extends Controller
 
     /**
      * Update the specified resource in storage.
+     * Digunakan untuk Update JUDUL GROUP (Type)
      */
     public function update(Request $request, string $id)
     {
-        // Nanti logic simpan ke DB di sini
-        return redirect()->back();
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+        ]);
+
+        $tagGroup = TagsType::findOrFail($id);
+        $tagGroup->update([
+            'tags_type_name' => $validated['title']
+        ]);
+
+        return redirect()->back()->with('message', 'Tag Group updated successfully.');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Update the specified Item.
+     * Method Kustom untuk Update ITEM (Nama, Warna, Status)
+     */
+    public function updateItem(Request $request, string $id)
+    {
+        $item = TagsItem::findOrFail($id);
+
+        // Validasi input (bisa parsial, karena user mungkin cuma ganti status aja, atau warna aja)
+        $validated = $request->validate([
+            'name'      => 'nullable|string|max:255',
+            'color'     => ['nullable', Rule::in(['#101828', '#6363AE', '#F79009', '#079455', '#FF452C'])],
+            'is_active' => 'nullable|boolean', // Frontend kirim boolean true/false
+        ]);
+
+        // Mapping Data untuk Update
+        $updateData = [];
+
+        if ($request->has('name')) {
+            $updateData['tags_item_name'] = $validated['name'];
+        }
+
+        if ($request->has('color')) {
+            $updateData['item_color'] = $validated['color'];
+        }
+
+        // Mapping is_active (frontend) ke status (database)
+        if ($request->has('is_active')) {
+            $updateData['status'] = $validated['is_active'];
+        }
+
+        $item->update($updateData);
+
+        return redirect()->back()->with('message', 'Tag Item updated successfully.');
+    }
+
+    /**
+     * Remove the specified Group (Type) from storage.
      */
     public function destroy(string $id)
     {
-        // Nanti logic simpan ke DB di sini
-        return redirect()->back();
+        // Hapus Group (Item di dalamnya otomatis terhapus karena on delete cascade di migration)
+        TagsType::findOrFail($id)->delete();
+
+        return redirect()->back()->with('message', 'Tag Group deleted successfully.');
+    }
+
+    /**
+     * Remove the specified Item from storage.
+     */
+    public function destroyItem(string $id)
+    {
+        TagsItem::findOrFail($id)->delete();
+
+        return redirect()->back()->with('message', 'Tag Item deleted successfully.');
     }
 }

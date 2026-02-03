@@ -17,6 +17,7 @@ use App\Http\Controllers\RolesController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\ServiceSettingsController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -143,8 +144,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
-        Route::put('/{tag}', 'update')->name('update');
+        Route::put('/{id}', 'update')->name('update');
         Route::delete('/{tag}', 'destroy')->name('destroy');
+
+        // --- ITEM ---
+        Route::post('/item', 'storeItem')->name('item.store');
+        Route::put('/item/{id}', 'updateItem')->name('item.update');
+
+        // --- DELETE ITEM ---
+        Route::delete('/item/{id}', 'destroyItem')->name('item.destroy');
+    });
+
+    Route::prefix('service-settings')->name('serviceSettings.')->group(function () {
+        // Menampilkan halaman (Index)
+        Route::get('/', [ServiceSettingsController::class, 'index'])->name('index');
+
+        // Menyimpan data baru (Product Type / Partner Type / Discontinue)
+        Route::post('/', [ServiceSettingsController::class, 'store'])->name('store');
+
+        // Update data (Inline Edit & Status Toggle)
+        Route::put('/{id}', [ServiceSettingsController::class, 'update'])->name('update');
+
+        // Delete data
+        Route::delete('/{id}', [ServiceSettingsController::class, 'destroy'])->name('destroy');
     });
 });
 

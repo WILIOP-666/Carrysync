@@ -29,6 +29,7 @@ import tasks from '@/routes/tasks';
 import users from '@/routes/users';
 import workflows from '@/routes/workflows';
 import tags from '@/routes/tags';
+import serviceSettings from '@/routes/serviceSettings';
 import type { NavGroup, NavItem } from '@/types/index';
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
@@ -132,6 +133,11 @@ const SIDEBAR_MODULES: ModuleMenus = {
             href: tags.index().url,
             // href: '#',
             icon: () => <IconAssets name="Manage Tags" />,
+        },
+        {
+            title: 'Services',
+            href: serviceSettings.index().url,
+            icon: () => <IconAssets name="service" />,
         },
         {
             title: 'Workflows',

@@ -9,16 +9,18 @@ class PartnerType extends Model
     protected $table = 'partner_types';
     protected $primaryKey = 'partner_type_id';
     protected $fillable = [
-        'master_category_id', 
-        'type', 
+        'master_category_id',
+        'type',
+        'is_active' // Tambahan
     ];
 
-    public function masterCategory(){
+    public function masterCategory()
+    {
         return $this->belongsTo(MasterCategory::class, 'master_category_id');
     }
 
-    public function partner() {
+    public function partner()
+    {
         return $this->hasMany(Partner::class, 'partner_type_id');
     }
-
 }

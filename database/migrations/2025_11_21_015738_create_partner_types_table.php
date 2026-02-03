@@ -15,7 +15,10 @@ return new class extends Migration
             $table->id('partner_type_id');
             $table->unsignedBigInteger('master_category_id');
             $table->string('type');
+            // Tambahan: Status Active
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
+
             $table->foreign('master_category_id')->references('master_category_id')->on('master_categorys');
         });
     }
