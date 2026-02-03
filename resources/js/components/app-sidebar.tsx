@@ -145,11 +145,6 @@ const SIDEBAR_MODULES: ModuleMenus = {
             icon: () => <IconAssets name="Workflow" />,
         },
         {
-            title: 'Services',
-            href: "#",
-            icon: () => <IconAssets name="Service" />,
-        },
-        {
             title: 'Templates',
             href: '/templates',
             icon: () => <IconAssets name="Templates" />,

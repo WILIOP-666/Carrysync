@@ -28,8 +28,4 @@ class ProductType extends Model
     {
         return $this->belongsTo(MasterCategory::class, 'master_category_id', 'master_category_id');
     }
-
-    public function masterCategory() {
-        return $this->belongsTo(MasterCategory::class, 'master_category_id', 'master_category_id');
-    }
 }
