@@ -5,116 +5,81 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Application;
+use App\Models\OfficeBranch;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\DB;
 
 class ClientController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    // public function index()
-    // {
-    //     $clients = Client::with([
-    //         'applications.workflow',
-    //         'applications.partner',
-    //         'applications.product',
-    //         'assignee'
-    //     ])->get();
-
-    //     return Inertia::render('clients/index', [
-    //         'clients' => $clients->map(function ($client) {
-    //             return [
-    //                 // Primary table data (client info)
-    //                 'id' => (string) $client->client_id,
-    //                 'name' => $client->name,
-    //                 'email' => $client->email,
-    //                 'addedFrom' => $client->system ?? 'System',
-    //                 'tags' => $client->tags ?? [],
-    //                 'internalId' => $client->internal_id ?? '-',
-    //                 'clientId' => $client->client_portal_id ?? '-',
-    //                 'phoneNo' => $client->phone ?? '-',
-    //                 'clientPortal' => $client->portal_status ?? 'Deactivated',
-    //                 'assignee' => [
-    //                     'name' => $client->assignee->name ?? 'Unassigned',
-    //                     'company' => $client->assignee->company ?? '',
-    //                     'avatar' => $client->assignee->avatar ?? null,
-    //                 ],
-    //                 'followers' => [
-    //                     'count' => $client->followers_count ?? 0,
-    //                     'avatars' => [] // Add logic to fetch follower avatars if needed
-    //                 ],
-    //                 'status' => [
-    //                     'colors' => $this->getStatusColors($client->applications),
-    //                     'count' => $client->applications->count(),
-    //                 ],
-    //                 'application' => $client->applications->count(),
-    //                 'lastUpdated' => $client->updated_at ? $client->updated_at->format('d-m-Y') : '',
-    //                 'avatar' => $client->avatar ?? null,
-
-    //                 // Secondary table data (applications) - SAME as show method
-    //                 'applications' => $this->mapApplications($client->applications)
-    //             ];
-    //         })
-    //     ]);
-    // }
-
-    public function index()
+     public function index()
     {
-        // 1. KOMENTARI KODE LAMA (Database Query)
-        // $clients = Client::with([...])->get();
+        $clients = Client::with([
+            'applications.workflow',
+            'applications.partner',
+            'applications.product',
+            'assignee',
+            'branch'
+        ])->get();
 
-        // 2. BUAT DATA HARDCODE (Dummy)
-        // Struktur ini harus SAMA PERSIS dengan apa yang diharapkan oleh file index.tsx
-        $dummyClients = [
-            [
-                'id' => '1',
-                'name' => 'Nisha Giri',
-                'email' => 'example@gmail.com',
-                'addedFrom' => 'System',
-                'tags' => ['VIP', 'New'],
-                'internalId' => 'INT-001',
-                'clientId' => 'CP-005',
-                'phoneNo' => '+977 1234567894',
-                'clientPortal' => 'Active',
-                'assignee' => [
-                    'name' => 'John Doe',
-                    'company' => 'Interlace',
-                    'avatar' => null,
-                ],
-                'followers' => [
-                    'count' => 5,
-                    'avatars' => [],
-                ],
-                'status' => [
-                    'colors' => ['green', 'blue'],
-                    'count' => 2,
-                ],
-                'application' => 3,
-                'lastUpdated' => '12-01-2025',
-                'avatar' => null,
-                'applications' => [
-                    [
-                        'id' => '101',
-                        'name' => 'Student Visa 500',
-                        'workflow' => 'Visa Service',
-                        'currentState' => 'Assessment',
-                        'salesForecast' => '1500.00AUD',
-                        'status' => 'In Progress',
-                        'startedDate' => '01-01-2025',
-                        'lastUpdated' => '10-01-2025'
-                    ]
-                ]
-            ],
-            // Silakan copy-paste array di atas untuk menambah baris ke-2, ke-3, ds
-        ];
-
-        // 3. KIRIM DATA DUMMY KE FRONTEND
         return Inertia::render('clients/index', [
-            'clients' => $dummyClients,
+            'clients' => $clients->map(function ($client) {
+                return [
+                    'id' => (string) $client->client_id,
+                    'name' => $client->name,
+                    'email' => $client->email,
+                    'addedFrom' => $client->system ?? 'System',
+                    'tags' => $client->tags ?? [],
+                    'internalId' => $client->internal_id ?? '-',
+                    'clientId' => $client->client_portal_id ?? '-',
+                    'phoneNo' => $client->phone ?? '-',
+                    'clientPortal' => $client->portal_status ?? 'Deactivated',
+                    'assignee' => [
+                        'name' => $client->assignee->name ?? 'Unassigned',
+                        'company' => $client->assignee->company ?? '',
+                        'avatar' => $client->assignee->avatar ?? null,
+                    ],
+                    'branch' => $client->branch ? [
+                        'id' => $client->branch->office_branch_id,
+                        'name' => $client->branch->office_name,
+                    ] : null,
+                    'followers' => [
+                        'count' => $client->followers_count ?? 0,
+                        'avatars' => []
+                    ],
+                    'status' => [
+                        'colors' => $this->getStatusColors($client->applications),
+                        'count' => $client->applications->count(),
+                    ],
+                    'application' => $client->applications->count(),
+                    'lastUpdated' => $client->updated_at ? $client->updated_at->format('d-m-Y') : '',
+                    'avatar' => $client->avatar ?? null,
+                    'applications' => $this->mapApplications($client->applications)
+                ];
+            }),
+            'assignees' => User::select('id', 'name', 'email')->get()->map(function($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ];
+            }),
+            'branches' => OfficeBranch::select('office_branch_id', 'office_name')
+                ->where('is_active', true)
+                ->get()
+                ->map(function($branch) {
+                    return [
+                        'id' => $branch->office_branch_id,
+                        'name' => $branch->office_name,
+                    ];
+                })
         ]);
     }
+
 
     /**
      * Map applications to frontend format
@@ -131,7 +96,7 @@ class ClientController extends Controller
                 'partner' => $app->partner->partner_name ?? '',
                 'partnerSubtext' => $app->partner->subtext ?? $app->partner->description ?? '',
                 'salesForecast' => $app->sales_forecast ? number_format($app->sales_forecast, 2) . 'AUD' : '0.00AUD',
-                'status' => $this->formatStatus($app->status), // For display
+                'status' => $this->formatStatus($app->status),
                 'startedDate' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
                 'lastUpdated' => $app->updated_at ? $app->updated_at->format('d-m-Y') : '',
 
@@ -141,8 +106,8 @@ class ClientController extends Controller
                 'product_id' => $app->product_id,
                 'client_id' => $app->client_id,
                 'sales_forecast' => $app->sales_forecast,
-                'raw_status' => $app->status, // Add raw status for form
-                'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '', // Add ISO format for date input
+                'raw_status' => $app->status,
+                'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '',
             ];
         });
     }
@@ -177,7 +142,24 @@ class ClientController extends Controller
      */
     public function create()
     {
-        return inertia::render('clients/create');
+        return Inertia::render('clients/create', [
+            'assignees' => User::select('id', 'name', 'email')->get()->map(function($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ];
+            }),
+            'branches' => OfficeBranch::select('office_branch_id', 'office_name')
+                ->where('is_active', true)
+                ->get()
+                ->map(function($branch) {
+                    return [
+                        'id' => $branch->office_branch_id,
+                        'name' => $branch->office_name,
+                    ];
+                })
+        ]);
     }
 
     /**
@@ -185,101 +167,109 @@ class ClientController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        // Validate the incoming request
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:clients,email',
+            'phone' => 'required|string|max:20',
+            'addedFrom' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
+            'clientId' => 'nullable|string|max:50',
+            'clientPortal' => 'nullable|string|in:active,deactivated,Active,Deactivated',
+            'tags' => 'nullable|string',
+            'assignee_id' => 'required|exists:users,id',
+            'office_branch_id' => 'nullable|exists:office_branches,office_branch_id', // Add branch validation
+            'status' => 'nullable|string|in:new,in_progress,completed,pending,at_halt',
+            'priority' => 'nullable|string|in:low,medium,high,urgent',
+            'source' => 'nullable|string|max:50',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // Process tags - convert comma-separated string to array
+            $tags = [];
+            if (!empty($validated['tags'])) {
+                $tags = array_map('trim', explode(',', $validated['tags']));
+            }
+
+            // Generate internal ID
+            $lastClient = Client::orderBy('client_id', 'desc')->first();
+            $nextId = $lastClient ? $lastClient->client_id + 1 : 1;
+            $internalId = 'INT-' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
+
+            // Create the client
+            $client = Client::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'added_from' => $validated['addedFrom'] ?? 'system',
+                'notes' => $validated['notes'] ?? null,
+                'internal_id' => $internalId,
+                'client_id' => $validated['clientId'] ?? null,
+                'client_portal' => strtolower($validated['clientPortal'] ?? 'deactivated'),
+                'tags' => !empty($tags) ? json_encode($tags) : null,
+                'assignee_id' => $validated['assignee_id'],
+                'office_branch_id' => $validated['office_branch_id'] ?? null, // Add branch
+                'status' => $validated['status'] ?? 'new',
+                'priority' => $validated['priority'] ?? 'medium',
+                'source' => $validated['source'] ?? null,
+                'followers_count' => 0,
+            ]);
+
+            DB::commit();
+
+            return redirect()
+                ->route('clients.index')
+                ->with('success', 'Prospect created successfully!');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            
+            return back()
+                ->withInput()
+                ->withErrors(['error' => 'Failed to create prospect: ' . $e->getMessage()]);
+        }
     }
 
     /**
      * Display the specified resource.
      */
-    // public function show(Client $client)
-    // {
-    //     // Load the applications with their related models
-    //     $client->load([
-    //         'applications.workflow',
-    //         'applications.partner',
-    //         'applications.product'
-    //     ]);
-
-    //     return Inertia('clients/detail', [
-    //         'client' => [
-    //             'id' => $client->client_id,
-    //             'name' => $client->name,
-    //             'email' => $client->email,
-    //             'phone' => $client->phone ?? null,
-    //         ],
-    //         'applications' => $this->mapApplications($client->applications),
-
-    //         // Add these for the modal dropdowns
-    //         'workflows' => \App\Models\Workflow::all()->map(fn($w) => [
-    //             'id' => $w->workflow_id,
-    //             'name' => $w->workflow_name,
-    //         ]),
-    //         'partners' => \App\Models\Partner::all()->map(fn($p) => [
-    //             'id' => $p->partner_id,
-    //             'name' => $p->partner_name,
-    //         ]),
-    //         'products' => \App\Models\Product::all()->map(fn($p) => [
-    //             'id' => $p->product_id,
-    //             'name' => $p->name,
-    //         ]),
-    //     ]);
-    // }
-
-    /**
-     * Display the specified resource.
-     */
-    // UBAH DARI: public function show(Client $client)
-    // MENJADI: public function show($id)  <-- Agar tidak otomatis cari ke DB
-    public function show($id)
+     public function show($id)
     {
-        // DATA DUMMY UNTUK DETAIL (Harus sesuai struktur Props di detail.tsx)
-        
-        // 1. Client Dummy
-        $dummyClient = [
-            'id' => 1,
-            'name' => 'Nisha Giri',
-            'email' => 'example@gmail.com',
-            'phone' => '+977 1234567894',
-            // Tambahkan field lain jika detail.tsx butuh (misal address, dll)
-        ];
+        // Load the client with applications
+        $client = Client::with([
+            'applications.workflow',
+            'applications.partner',
+            'applications.product',
+            'assignee',
+            'branch'
+        ])->findOrFail($id);
 
-        // 2. Applications Dummy
-        $dummyApplications = [
-            [
-                'id' => '101',
-                'workflow' => 'Visa Service',
-                'product' => 'Student Visa(Subclass 500)',
-                'partner' => 'Depart. of home affairs',
-                'partnerSubtext' => 'Doha',
-                'salesForecast' => '1500.00AUD',
-                'status' => 'In Progress',
-                'startedDate' => '01-01-2025',
-                'lastUpdated' => '10-01-2025',
-                // Field raw untuk edit modal
-                'workflow_id' => 1,
-                'partner_id' => 1,
-                'product_id' => 1,
-                'client_id' => 1,
-                'sales_forecast' => 1500,
-                'raw_status' => 'in_progress',
-                'raw_started_date' => '2025-01-01',
-            ]
-        ];
-
-        // 3. Dropdown Data Dummies (Agar Modal Edit/Add tidak error)
-        $dummyWorkflows = [ ['id' => 1, 'name' => 'Visa Service'] ];
-        $dummyPartners = [ ['id' => 1, 'name' => 'Depart. of home affairs'] ];
-        $dummyProducts = [ ['id' => 1, 'name' => 'Student Visa(Subclass 500)'] ];
-
-        // RETURN KE INERTIA
         return Inertia::render('clients/detail', [
-            'client' => $dummyClient,
-            'applications' => $dummyApplications,
-            'workflows' => $dummyWorkflows,
-            'partners' => $dummyPartners,
-            'products' => $dummyProducts,
+            'client' => [
+                'id' => $client->client_id,
+                'name' => $client->name,
+                'email' => $client->email,
+                'phone' => $client->phone ?? null,
+            ],
+            'applications' => $this->mapApplications($client->applications),
+            // Add these for the modal dropdowns
+            'workflows' => \App\Models\Workflow::all()->map(fn($w) => [
+                'id' => $w->workflow_id,
+                'name' => $w->workflow_name,
+            ]),
+            'partners' => \App\Models\Partner::all()->map(fn($p) => [
+                'id' => $p->partner_id,
+                'name' => $p->partner_name,
+            ]),
+            'products' => \App\Models\Product::all()->map(fn($p) => [
+                'id' => $p->product_id,
+                'name' => $p->name,
+            ]),
         ]);
     }
+
 
     /**
      * Format status from database enum to display format
@@ -301,24 +291,102 @@ class ClientController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $id)
+    public function edit(Client $client)
     {
-        //
+         // Load assignees and branches for the edit form
+        $assignees = User::select('id', 'name', 'email')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        $branches = OfficeBranch::select('id', 'name')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get();
+
+        return Inertia::render('Clients/Edit', [
+            'client' => [
+                'id' => $client->id,
+                'name' => $client->name,
+                'email' => $client->email,
+                'phoneNo' => $client->phone,
+                'phone' => $client->phone,
+                'addedFrom' => $client->added_from,
+                'notes' => $client->notes,
+                'clientId' => $client->client_id,
+                'internalId' => $client->internal_id,
+                'clientPortal' => ucfirst($client->client_portal),
+                'tags' => $client->tags ? explode(',', $client->tags) : [],
+                'assignee_id' => $client->assignee_id,
+                'office_branch_id' => $client->office_branch_id,
+                'status' => $client->status,
+                'priority' => $client->priority,
+                // Include assignee info if needed
+                'assignee' => $client->assignee ? [
+                    'name' => $client->assignee->name,
+                    'company' => $client->assignee->company ?? 'N/A',
+                    'avatar' => $client->assignee->avatar,
+                ] : null,
+            ],
+            'assignees' => $assignees,
+            'branches' => $branches,
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, Client $client)
     {
-        //
+        // Validate the incoming request
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:clients,email,' . $client->id,
+            'phone' => 'required|string|max:20',
+            'addedFrom' => 'nullable|string|max:50',
+            'notes' => 'nullable|string',
+            'clientId' => 'nullable|string|max:100',
+            'clientPortal' => 'required|in:active,deactivated',
+            'tags' => 'nullable|string',
+            'assignee_id' => 'nullable|exists:users,id',
+            'office_branch_id' => 'nullable|exists:office_branches,id',
+            'status' => 'nullable|in:new,in_progress,completed,pending,at_halt',
+            'priority' => 'nullable|in:low,medium,high,urgent',
+        ]);
+
+        // Update the client
+        $client->update([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'],
+            'added_from' => $validated['addedFrom'] ?? $client->added_from,
+            'notes' => $validated['notes'] ?? null,
+            'client_id' => $validated['clientId'] ?? $client->client_id,
+            'client_portal' => $validated['clientPortal'],
+            'tags' => $validated['tags'] ?? null,
+            'assignee_id' => $validated['assignee_id'] ?? null,
+            'office_branch_id' => $validated['office_branch_id'] ?? null,
+            'status' => $validated['status'] ?? $client->status,
+            'priority' => $validated['priority'] ?? $client->priority,
+        ]);
+
+        return redirect()->route('clients.index')
+            ->with('success', 'Client updated successfully.');
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Client $client)
     {
-        //
+        try {
+            $client->delete();
+
+            return redirect()->route('clients.index')
+                ->with('success', 'Client deleted successfully.');
+        } catch (\Exception $e) {
+            return redirect()->route('clients.index')
+                ->with('error', 'Failed to delete client: ' . $e->getMessage());
+        }
     }
 }

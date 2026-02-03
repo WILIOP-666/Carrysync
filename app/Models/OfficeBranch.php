@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class OfficeBranch extends Model
 {
@@ -18,7 +19,8 @@ class OfficeBranch extends Model
        'profile_url', 
        'address_type', 
        'is_default', 
-       'address', 
+       'address',
+       'country', 
        'state', 
        'city', 
        'zipcode', 
@@ -26,10 +28,22 @@ class OfficeBranch extends Model
        'phone_number', 
        'is_prefered_number', 
        'email_type', 
-       'email_address' 
+       'email_address',
+       'is_prefered_email', 
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_default' => 'boolean',
+        'is_prefered_number' => 'boolean',
+        'is_prefered_email' => 'boolean',
     ];
 
     public function workflowOffice() {
         return $this->hasMany(WorkflowStage::class, 'workflow_id');
+    }
+
+    public function users() {
+        return $this->hasMany(User::class, 'office_branch_id', 'office_branch_id');
     }
 }

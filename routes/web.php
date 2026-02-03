@@ -13,6 +13,9 @@ use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ComposedEmailController;
+use App\Http\Controllers\RolesController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
 
@@ -27,13 +30,35 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return Inertia::render('dashboard');
     })->name('dashboard');
 
-    Route::get('/users', function () {
-        return Inertia::render('user');
-    })->name('users');
+    // Users Management
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::put('/{user}', [UserController::class, 'update'])->name('update');
+        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+    });
 
-    Route::get('/permission ', function () {
-        return Inertia::render('permission');
-    })->name('permission');
+    // Roles Management
+    Route::prefix('roles')->name('roles.')->group(function () {
+        Route::get('/', [RolesController::class, 'index'])->name('index');
+        Route::post('/', [RolesController::class, 'store'])->name('store');
+        Route::get('/{role}', [RolesController::class, 'show'])->name('show');
+        Route::put('/{role}', [RolesController::class, 'update'])->name('update');
+        Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
+    });
+
+    // Permissions Management
+    Route::prefix('permissions')->name('permissions.')->group(function () {
+        Route::get('/', [PermissionController::class, 'index'])->name('index');
+        Route::post('/store', [PermissionController::class, 'store'])->name('store');
+        Route::put('/{permission}', [PermissionController::class, 'update'])->name('update');
+        Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('destroy');
+        Route::post('/delete-resource', [PermissionController::class, 'destroyByResource'])->name('destroyResource');
+    });
+
+    Route::get('/templates', function () {
+        return Inertia::render('Templates/Index');
+    })->name('templates.index');
 
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
         Route::get('/', 'index')->name('index');
@@ -59,6 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{client}/detail', 'show')->name('show');
+        Route::get('/{client}/edit', 'edit')->name('edit');
+        Route::put('/{client}', 'update')->name('update');
+        Route::delete('/{client}', 'destroy')->name('destroy');
     });
 
     Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
@@ -92,7 +120,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{workflow}', 'update')->name('update');
     });
 
-    Route::prefix('composed-email')->controller(ComposedEmailController::class)->name('composed-email.')->group(function () {
+    Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('manage-email.')->group(function(){
         Route::get('/', 'index')->name('index');
     });
 

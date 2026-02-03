@@ -13,11 +13,14 @@ return new class extends Migration
     {
         Schema::create('permissions', function (Blueprint $table) {
             $table->id();
-            $table->boolean('can_create')->default(false);
-            $table->boolean('can_read')->default(false);
-            $table->boolean('can_update')->default(false);
-            $table->boolean('can_delete')->default(false);
+            $table->string('permission_name')->unique(); // e.g., 'clients.create'
+            $table->string('resource')->nullable(); // e.g., 'CRM'
+            $table->string('action'); // e.g., 'create', 'read', 'update', 'delete'
+            $table->string('display_name'); // e.g., 'Create Clients'
+            $table->text('description')->nullable();
             $table->timestamps();
+
+            $table->index(['resource', 'action']);
         });
     }
 

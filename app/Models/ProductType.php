@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\MasterCategory;
 
 class ProductType extends Model
 {
@@ -23,6 +26,10 @@ class ProductType extends Model
     // Relasi ke Master Category (Penting untuk UI)
     public function masterCategory()
     {
+        return $this->belongsTo(MasterCategory::class, 'master_category_id', 'master_category_id');
+    }
+
+    public function masterCategory() {
         return $this->belongsTo(MasterCategory::class, 'master_category_id', 'master_category_id');
     }
 }
