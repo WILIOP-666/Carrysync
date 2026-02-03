@@ -14,7 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import applications from '@/routes/applications';
+import ClientApplications from '@/routes/client-applications';
 import { useForm } from '@inertiajs/react';
 import { Briefcase, Calendar, DollarSign, Save, X } from 'lucide-react';
 import { FormEventHandler, useEffect } from 'react';

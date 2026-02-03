@@ -32,12 +32,13 @@ class ClientController extends Controller
                     'id' => (string) $client->client_id,
                     'name' => $client->name,
                     'email' => $client->email,
-                    'addedFrom' => $client->system ?? 'System',
-                    'tags' => $client->tags ?? [],
+                    'addedFrom' => $client->added_from ?? 'System',
+                    'tags' => $client->tags ? json_decode($client->tags, true) : [],
                     'internalId' => $client->internal_id ?? '-',
-                    'clientId' => $client->client_portal_id ?? '-',
+                    'clientId' => $client->client_id ?? '-',
                     'phoneNo' => $client->phone ?? '-',
-                    'clientPortal' => $client->portal_status ?? 'Deactivated',
+                    'phone' => $client->phone ?? '-',
+                    'clientPortal' => ucfirst($client->client_portal ?? 'Deactivated'),
                     'assignee' => [
                         'name' => $client->assignee->name ?? 'Unassigned',
                         'company' => $client->assignee->company ?? '',
@@ -58,7 +59,11 @@ class ClientController extends Controller
                     'application' => $client->applications->count(),
                     'lastUpdated' => $client->updated_at ? $client->updated_at->format('d-m-Y') : '',
                     'avatar' => $client->avatar ?? null,
-                    'applications' => $this->mapApplications($client->applications)
+                    'applications' => $this->mapApplications($client->applications),
+                    'assignee_id' => $client->assignee_id,
+                    'office_branch_id' => $client->office_branch_id,
+                    'notes' => $client->notes,
+                    'priority' => $client->priority ?? 'medium',
                 ];
             }),
             'assignees' => User::select('id', 'name', 'email')->get()->map(function($user) {
@@ -178,7 +183,7 @@ class ClientController extends Controller
             'clientPortal' => 'nullable|string|in:active,deactivated,Active,Deactivated',
             'tags' => 'nullable|string',
             'assignee_id' => 'required|exists:users,id',
-            'office_branch_id' => 'nullable|exists:office_branches,office_branch_id', // Add branch validation
+            'office_branch_id' => 'nullable|exists:office_branches,office_branch_id',
             'status' => 'nullable|string|in:new,in_progress,completed,pending,at_halt',
             'priority' => 'nullable|string|in:low,medium,high,urgent',
             'source' => 'nullable|string|max:50',
@@ -206,11 +211,10 @@ class ClientController extends Controller
                 'added_from' => $validated['addedFrom'] ?? 'system',
                 'notes' => $validated['notes'] ?? null,
                 'internal_id' => $internalId,
-                'client_id' => $validated['clientId'] ?? null,
                 'client_portal' => strtolower($validated['clientPortal'] ?? 'deactivated'),
                 'tags' => !empty($tags) ? json_encode($tags) : null,
                 'assignee_id' => $validated['assignee_id'],
-                'office_branch_id' => $validated['office_branch_id'] ?? null, // Add branch
+                'office_branch_id' => $validated['office_branch_id'] ?? null,
                 'status' => $validated['status'] ?? 'new',
                 'priority' => $validated['priority'] ?? 'medium',
                 'source' => $validated['source'] ?? null,
@@ -295,18 +299,17 @@ class ClientController extends Controller
     {
          // Load assignees and branches for the edit form
         $assignees = User::select('id', 'name', 'email')
-            ->where('status', 'active')
             ->orderBy('name')
             ->get();
 
-        $branches = OfficeBranch::select('id', 'name')
-            ->where('status', 'active')
-            ->orderBy('name')
+        $branches = OfficeBranch::select('office_branch_id as id', 'office_name as name')
+            ->where('is_active', true)
+            ->orderBy('office_name')
             ->get();
 
         return Inertia::render('Clients/Edit', [
             'client' => [
-                'id' => $client->id,
+                'id' => $client->client_id,
                 'name' => $client->name,
                 'email' => $client->email,
                 'phoneNo' => $client->phone,
@@ -316,7 +319,7 @@ class ClientController extends Controller
                 'clientId' => $client->client_id,
                 'internalId' => $client->internal_id,
                 'clientPortal' => ucfirst($client->client_portal),
-                'tags' => $client->tags ? explode(',', $client->tags) : [],
+                'tags' => $client->tags ? json_decode($client->tags, true) : [],
                 'assignee_id' => $client->assignee_id,
                 'office_branch_id' => $client->office_branch_id,
                 'status' => $client->status,
@@ -338,10 +341,10 @@ class ClientController extends Controller
      */
     public function update(Request $request, Client $client)
     {
-        // Validate the incoming request
+        // Validate the incoming request - FIXED: Use client_id instead of id
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:clients,email,' . $client->id,
+            'email' => 'required|email|max:255|unique:clients,email,' . $client->client_id . ',client_id',
             'phone' => 'required|string|max:20',
             'addedFrom' => 'nullable|string|max:50',
             'notes' => 'nullable|string',
@@ -349,10 +352,17 @@ class ClientController extends Controller
             'clientPortal' => 'required|in:active,deactivated',
             'tags' => 'nullable|string',
             'assignee_id' => 'nullable|exists:users,id',
-            'office_branch_id' => 'nullable|exists:office_branches,id',
+            'office_branch_id' => 'nullable|exists:office_branches,office_branch_id',
             'status' => 'nullable|in:new,in_progress,completed,pending,at_halt',
             'priority' => 'nullable|in:low,medium,high,urgent',
         ]);
+
+        // Process tags
+        $tags = null;
+        if (!empty($validated['tags'])) {
+            $tagsArray = array_map('trim', explode(',', $validated['tags']));
+            $tags = json_encode($tagsArray);
+        }
 
         // Update the client
         $client->update([
@@ -361,9 +371,8 @@ class ClientController extends Controller
             'phone' => $validated['phone'],
             'added_from' => $validated['addedFrom'] ?? $client->added_from,
             'notes' => $validated['notes'] ?? null,
-            'client_id' => $validated['clientId'] ?? $client->client_id,
             'client_portal' => $validated['clientPortal'],
-            'tags' => $validated['tags'] ?? null,
+            'tags' => $tags,
             'assignee_id' => $validated['assignee_id'] ?? null,
             'office_branch_id' => $validated['office_branch_id'] ?? null,
             'status' => $validated['status'] ?? $client->status,
