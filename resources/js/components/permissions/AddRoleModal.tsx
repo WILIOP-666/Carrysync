@@ -1,6 +1,15 @@
 import { IconAssets } from '@/components/icon-assets';
 import { router } from '@inertiajs/react';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
+import RolePermissionsTable, { ModuleData } from './RolePermissionsTable';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { PermissionItem } from './RolePermissionsTable';
 
 interface Permission {
     id: number;
@@ -20,30 +29,150 @@ interface Role {
 interface AddRoleModalProps {
     open: boolean;
     onClose: () => void;
-    allPermissions: Permission[];
-    existingRoles: Role[];
+    allPermissions?: any[];
+    existingRoles?: any[];
 }
 
-const GRID = 'grid-cols-[minmax(300px,2fr)_repeat(4,90px)]';
 const CHECKBOX = 'h-4 w-4 accent-[#6363AE] cursor-pointer';
+
+// NEW DUMMY DATA with explicit action IDs
+const DUMMY_DATA: ModuleData[] = [
+    {
+        id: 'crm',
+        name: 'CRM',
+        permissions: [
+            {
+                id: 'clients',
+                name: 'Clients',
+                actions: { read: 'clients_read', create: 'clients_create', update: 'clients_update', delete: 'clients_delete' }
+            },
+            {
+                id: 'enquiries',
+                name: 'Enquiries',
+                actions: { read: 'enquiries_read', create: 'enquiries_create', update: 'enquiries_update', delete: 'enquiries_delete' }
+            },
+            {
+                id: 'office_checkins',
+                name: 'Office Check-ins',
+                actions: { read: 'office_checkins_read', create: 'office_checkins_create', update: 'office_checkins_update', delete: 'office_checkins_delete' }
+            },
+            {
+                id: 'services',
+                name: 'Services',
+                actions: { read: 'services_read', create: 'services_create', update: 'services_update', delete: 'services_delete' }
+            },
+            {
+                id: 'partners',
+                name: 'Partners',
+                actions: { read: 'partners_read', create: 'partners_create', update: 'partners_update', delete: 'partners_delete' }
+            },
+            {
+                id: 'products',
+                name: 'Products',
+                actions: { read: 'products_read', create: 'products_create', update: 'products_update', delete: 'products_delete' }
+            },
+            {
+                id: 'accounts',
+                name: 'Accounts',
+                actions: { read: 'accounts_read', create: 'accounts_create', update: 'accounts_update', delete: 'accounts_delete' }
+            },
+        ]
+    },
+    {
+        id: 'hrms',
+        name: 'HRMS',
+        permissions: [
+            {
+                id: 'employees',
+                name: 'Employees',
+                actions: { read: 'employees_read', create: 'employees_create', update: 'employees_update', delete: 'employees_delete' }
+            },
+            {
+                id: 'attendance',
+                name: 'Attendance',
+                actions: { read: 'attendance_read', create: 'attendance_create', update: 'attendance_update', delete: 'attendance_delete' }
+            },
+            {
+                id: 'leave',
+                name: 'Leave Management',
+                actions: { read: 'leave_read', create: 'leave_create', update: 'leave_update', delete: 'leave_delete' }
+            },
+            {
+                id: 'payroll',
+                name: 'Payroll',
+                actions: { read: 'payroll_read', create: 'payroll_create', update: 'payroll_update', delete: 'payroll_delete' }
+            },
+        ]
+    },
+    {
+        id: 'accounting',
+        name: 'Accounting',
+        permissions: [
+            {
+                id: 'invoices',
+                name: 'Invoices',
+                actions: { read: 'invoices_read', create: 'invoices_create', update: 'invoices_update', delete: 'invoices_delete' }
+            },
+            {
+                id: 'expenses',
+                name: 'Expenses',
+                actions: { read: 'expenses_read', create: 'expenses_create', update: 'expenses_update', delete: 'expenses_delete' }
+            },
+            {
+                id: 'budgets',
+                name: 'Budgets',
+                actions: { read: 'budgets_read', create: 'budgets_create', update: 'budgets_update', delete: 'budgets_delete' }
+            },
+        ]
+    },
+    {
+        id: 'agrokart',
+        name: 'Agrokart',
+        permissions: [
+            {
+                id: 'orders',
+                name: 'Orders',
+                actions: { read: 'orders_read', create: 'orders_create', update: 'orders_update', delete: 'orders_delete' }
+            },
+        ]
+    }
+];
 
 export default function AddRoleModal({
     open,
     onClose,
-    allPermissions,
-    existingRoles,
+    allPermissions = [],
+    existingRoles = [],
 }: AddRoleModalProps) {
     const [formData, setFormData] = useState({
         role_name: '',
         description: '',
+        copy_from: '',
     });
 
     const [isCreatingNewResource, setIsCreatingNewResource] = useState(false);
-    const [selectedPermissions, setSelectedPermissions] = useState<number[]>([]);
-    const [expandedResources, setExpandedResources] = useState<{
-        [key: string]: boolean;
-    }>({ CRM: true });
 
+    // Changed to array of string (dummy) or number (if real)
+    const [selectedPermissions, setSelectedPermissions] = useState<(string | number)[]>([]);
+
+    // Lock body scroll when modal is open
+    useEffect(() => {
+        if (open) {
+            const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+            document.body.style.paddingRight = `${scrollbarWidth}px`;
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+        }
+
+        return () => {
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+        };
+    }, [open]);
+
+    // State for Add New Module logic
     const [creatingNewPermissions, setCreatingNewPermissions] = useState<{
         [key: string]: {
             permission_name: string;
@@ -76,36 +205,6 @@ export default function AddRoleModal({
             .replace(/[^\w_]/g, '')
             .replace(/_+/g, '_')
             .replace(/^_|_$/g, '');
-    };
-
-    const groupedPermissions = allPermissions.reduce(
-        (acc, permission) => {
-            const resource = permission.resource || 'Other';
-            if (!acc[resource]) acc[resource] = [];
-            acc[resource].push(permission);
-            return acc;
-        },
-        {} as Record<string, Permission[]>,
-    );
-
-    const newPermissionsByResource = Object.values(
-        creatingNewPermissions,
-    ).reduce(
-        (acc, perm) => {
-            const resource = perm.resource || 'Other';
-            if (!acc[resource]) acc[resource] = [];
-            acc[resource].push(perm);
-            return acc;
-        },
-        {} as Record<string, typeof newPermTemp[]>,
-    );
-
-    const togglePermission = (permissionId: number) => {
-        setSelectedPermissions((prev) =>
-            prev.includes(permissionId)
-                ? prev.filter((id) => id !== permissionId)
-                : [...prev, permissionId],
-        );
     };
 
     const handleAddNewPermission = () => {
@@ -170,7 +269,6 @@ export default function AddRoleModal({
 
             actions.forEach(({ key, action }) => {
                 if (perm[key]) {
-                    // Create a separate permission for each action
                     const baseName = perm.permission_name.replace(/\.(create|read|update|delete)$/, '');
                     newPermissionsArray.push({
                         permission_name: `${baseName}.${action}`,
@@ -182,19 +280,12 @@ export default function AddRoleModal({
             });
         });
 
-        // ✅ VALIDATION: Check if at least one permission is selected
-        if (selectedPermissions.length === 0 && newPermissionsArray.length === 0) {
-            setErrors({ permissions: 'Please select at least one permission or create a new one' });
-            setIsSubmitting(false);
-            return;
-        }
-
         router.post(
             '/roles',
             {
                 role_name: formData.role_name,
                 description: formData.description,
-                permissions: selectedPermissions.length > 0 ? selectedPermissions : [],
+                permissions: selectedPermissions,
                 new_permissions: newPermissionsArray,
             },
             {
@@ -211,7 +302,7 @@ export default function AddRoleModal({
     };
 
     const handleClose = () => {
-        setFormData({ role_name: '', description: '' });
+        setFormData({ role_name: '', description: '', copy_from: '' });
         setSelectedPermissions([]);
         setCreatingNewPermissions({});
         setShowAddNewPermission(false);
@@ -220,25 +311,7 @@ export default function AddRoleModal({
         onClose();
     };
 
-    const toggleResource = (resource: string) => {
-        setExpandedResources((prev) => ({
-            ...prev,
-            [resource]: !prev[resource],
-        }));
-    };
-
-    const collapseAll = () => {
-        setExpandedResources({});
-    };
-
     if (!open) return null;
-
-    const allResources = [
-        ...new Set([
-            ...Object.keys(groupedPermissions),
-            ...Object.keys(newPermissionsByResource),
-        ]),
-    ];
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -249,257 +322,196 @@ export default function AddRoleModal({
 
             <div className="relative w-[96%] max-w-7xl overflow-hidden rounded-lg bg-white shadow-lg">
                 {/* HEADER */}
-                <div className="flex items-center justify-between border-b bg-gray-100 px-6 py-4">
-                    <h2 className="text-lg font-semibold">
-                        Add New Role & Permissions
+                <div className="flex items-center justify-between border-b bg-white px-6 py-4">
+                    <h2 className="text-lg font-bold text-gray-800">
+                        Define Roles & Permissions
                     </h2>
                     <button onClick={handleClose} disabled={isSubmitting}>
                         <IconAssets
                             name="Round close"
-                            className="h-5 w-5 text-gray-500"
+                            className="h-5 w-5 text-gray-500 hover:text-gray-700"
                         />
                     </button>
                 </div>
 
                 {errors.permissions && (
-                    <p className="mb-3 text-sm text-red-500">
+                    <div className="px-6 pt-4 text-sm text-red-500">
                         {errors.permissions}
-                    </p>
+                    </div>
                 )}
 
                 {/* BODY */}
                 <form onSubmit={handleSubmit}>
-                    <div className="max-h-[72vh] overflow-y-auto p-6">
-                        {/* FORM */}
-                        <div className="mb-6 grid grid-cols-2 gap-6">
+                    <div className="max-h-[80vh] overflow-y-auto p-6 bg-[#F8F9FC]">
+                        {/* FORM SECTION */}
+                        <div className="mb-6 space-y-4 bg-white p-6 rounded-lg border border-gray-100">
                             <div>
-                                <label className="text-sm font-medium">
-                                    Role Name{' '}
-                                    <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    value={formData.role_name}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            role_name: e.target.value,
-                                        })
-                                    }
-                                    className={`mt-1 w-full rounded-md border px-3 py-2 text-sm ${errors.role_name ? 'border-red-500' : ''}`}
-                                    required
-                                    disabled={isSubmitting}
-                                />
-                                {errors.role_name && (
-                                    <p className="mt-1 text-xs text-red-500">
-                                        {errors.role_name}
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="col-span-2">
-                                <label className="text-sm font-medium">
-                                    Permission Description
-                                </label>
-                                <input
-                                    value={formData.description}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            description: e.target.value,
-                                        })
-                                    }
-                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
-                                    maxLength={100}
-                                    disabled={isSubmitting}
-                                />
-                                <p className="mt-1 text-xs text-gray-400">
-                                    * Max 100 characters
-                                </p>
-                            </div>
-                        </div>
-
-                        {/* HEADER */}
-                        <div className="mb-3 flex items-center justify-between">
-                            <h3 className="font-semibold">
-                                Select Permissions
-                            </h3>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        setShowAddNewPermission(
-                                            !showAddNewPermission,
-                                        )
-                                    }
-                                    className="rounded bg-green-600 px-3 py-1 text-sm text-white hover:bg-green-700"
-                                    disabled={isSubmitting}
-                                >
-                                    <div className="flex items-center gap-1">
-                                        <IconAssets
-                                            name="plus"
-                                            className="h-4 w-4"
+                                <h3 className="text-base font-semibold text-gray-800 mb-4">Select a role</h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Role Name <span className="text-red-500">*</span>
+                                        </label>
+                                        <input
+                                            value={formData.role_name}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    role_name: e.target.value,
+                                                })
+                                            }
+                                            className={`w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border ${errors.role_name ? 'border-red-500' : ''}`}
+                                            required
+                                            disabled={isSubmitting}
                                         />
-                                        Add New Module
+                                        {errors.role_name && (
+                                            <p className="mt-1 text-xs text-red-500">
+                                                {errors.role_name}
+                                            </p>
+                                        )}
                                     </div>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={collapseAll}
-                                    className="rounded border px-3 py-1 text-sm text-gray-500 hover:bg-gray-50"
-                                    disabled={isSubmitting}
-                                >
-                                    Collapse All
-                                </button>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Copy Permission from
+                                        </label>
+                                        <Select
+                                            value={formData.copy_from}
+                                            onValueChange={(val) => setFormData({ ...formData, copy_from: val })}
+                                        >
+                                            <SelectTrigger className="w-full bg-white">
+                                                <SelectValue placeholder="Select a Parent role" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">None</SelectItem>
+                                                {existingRoles && existingRoles.length > 0 ? (
+                                                    existingRoles.map((role: any) => (
+                                                        <SelectItem key={role.id} value={String(role.id)}>{role.name}</SelectItem>
+                                                    ))
+                                                ) : (
+                                                    <SelectItem value="dummy_admin">Super Admin (Dummy)</SelectItem>
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
+                                    <div className="col-span-1 md:col-span-2">
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Permission Description
+                                        </label>
+                                        <input
+                                            value={formData.description}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    description: e.target.value,
+                                                })
+                                            }
+                                            placeholder="Enter a description"
+                                            className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
+                                            maxLength={100}
+                                            disabled={isSubmitting}
+                                        />
+                                        <p className="mt-1 text-xs text-gray-400">
+                                            * Max 100 Characters
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        {/* ADD NEW PERMISSION FORM */}
+                        {/* ADD NEW PERMISSION COMPONENT (Legacy/Functional logic for form) */}
                         {showAddNewPermission && (
-                            <div className="mb-4 rounded-lg border-2 border-green-500 bg-green-50 p-4">
-                                <h4 className="mb-3 font-medium text-green-900">
+                            <div className="mb-6 rounded-lg border-2 border-green-500 bg-green-50 p-4 transition-all">
+                                <h4 className="mb-3 font-medium text-green-900 border-b border-green-200 pb-2">
                                     Create New Permission Module
                                 </h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="text-sm font-medium">
-                                            Permission Name *
-                                        </label>
+                                        <label className="text-sm font-medium">Permission Name *</label>
                                         <input
                                             type="text"
                                             value={newPermTemp.permission_name}
-                                            onChange={(e) => {
-                                                const snakeCased = toSnakeCase(
-                                                    e.target.value,
-                                                );
-                                                setNewPermTemp({
-                                                    ...newPermTemp,
-                                                    permission_name: snakeCased,
-                                                });
-                                            }}
-                                            className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                                            onChange={(e) => setNewPermTemp({
+                                                ...newPermTemp,
+                                                permission_name: toSnakeCase(e.target.value),
+                                            })}
+                                            className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
                                             placeholder="e.g., task_management"
                                         />
                                     </div>
                                     <div>
-                                        <label className="text-sm font-medium">
-                                            Module/Resource *
-                                        </label>
+                                        <label className="text-sm font-medium">Module/Resource *</label>
                                         {!isCreatingNewResource ? (
-                                            // Show dropdown when not creating new
                                             <div>
                                                 <select
                                                     value={newPermTemp.resource}
                                                     onChange={(e) => {
                                                         if (e.target.value === '__new__') {
                                                             setIsCreatingNewResource(true);
-                                                            setNewPermTemp({
-                                                                ...newPermTemp,
-                                                                resource: '',
-                                                            });
+                                                            setNewPermTemp({ ...newPermTemp, resource: '' });
                                                         } else {
-                                                            setNewPermTemp({
-                                                                ...newPermTemp,
-                                                                resource: e.target.value,
-                                                            });
+                                                            setNewPermTemp({ ...newPermTemp, resource: e.target.value });
                                                         }
                                                     }}
-                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
                                                 >
                                                     <option value="">-- Select or Create New --</option>
-                                                    {/* Existing resources */}
-                                                    {[...new Set(allPermissions.map(p => p.resource))].sort().map((resource) => (
-                                                        <option key={resource} value={resource}>
-                                                            {resource}
-                                                        </option>
-                                                    ))}
                                                     <option value="__new__">+ Create New Resource</option>
+                                                    {/* Use a set from allPermissions if available */}
+                                                    {[...new Set(allPermissions.map((p: any) => p.resource))].map(r => (
+                                                        <option key={r} value={r}>{r}</option>
+                                                    ))}
                                                 </select>
-                                                <p className="mt-1 text-xs text-gray-500">
-                                                    Existing modules: {[...new Set(allPermissions.map(p => p.resource))].join(', ') || 'None yet'}
-                                                </p>
                                             </div>
                                         ) : (
-                                            // Show input when creating new
                                             <div>
                                                 <input
                                                     type="text"
                                                     value={newPermTemp.resource}
-                                                    placeholder="Enter new resource name (e.g., HR, Finance)"
-                                                    onChange={(e) => {
-                                                        setNewPermTemp({
-                                                            ...newPermTemp,
-                                                            resource: e.target.value,
-                                                        });
-                                                    }}
-                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
+                                                    placeholder="Enter new resource name"
+                                                    onChange={(e) => setNewPermTemp({ ...newPermTemp, resource: e.target.value })}
+                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
                                                     autoFocus
                                                 />
                                                 <button
                                                     type="button"
                                                     onClick={() => {
                                                         setIsCreatingNewResource(false);
-                                                        setNewPermTemp({
-                                                            ...newPermTemp,
-                                                            resource: '',
-                                                        });
+                                                        setNewPermTemp({ ...newPermTemp, resource: '' });
                                                     }}
-                                                    className="mt-2 text-xs text-blue-600 hover:text-blue-800"
+                                                    className="mt-1 text-xs text-blue-600 hover:underline"
                                                 >
-                                                    ← Back to select existing
+                                                    Cancel
                                                 </button>
                                             </div>
                                         )}
                                     </div>
                                 </div>
-                                <div className="mt-3 flex items-center gap-4">
-                                    {[
-                                        'can_create',
-                                        'can_read',
-                                        'can_update',
-                                        'can_delete',
-                                    ].map((action) => (
-                                        <label
-                                            key={action}
-                                            className="flex items-center gap-2 text-sm"
-                                        >
+                                <div className="mt-4 flex items-center gap-6">
+                                    {['can_create', 'can_read', 'can_update', 'can_delete'].map((action) => (
+                                        <label key={action} className="flex items-center gap-2 text-sm cursor-pointer">
                                             <input
                                                 type="checkbox"
-                                                checked={
-                                                    newPermTemp[
-                                                    action as keyof typeof newPermTemp
-                                                    ] as boolean
-                                                }
-                                                onChange={(e) =>
-                                                    setNewPermTemp({
-                                                        ...newPermTemp,
-                                                        [action]:
-                                                            e.target.checked,
-                                                    })
-                                                }
+                                                checked={newPermTemp[action as keyof typeof newPermTemp] as boolean}
+                                                onChange={(e) => setNewPermTemp({ ...newPermTemp, [action]: e.target.checked })}
                                                 className={CHECKBOX}
                                             />
-                                            {action
-                                                .replace('can_', '')
-                                                .charAt(0)
-                                                .toUpperCase() +
-                                                action.slice(5)}
+                                            <span className="capitalize">{action.replace('can_', '')}</span>
                                         </label>
                                     ))}
                                 </div>
-                                <div className="mt-3 flex justify-end gap-2">
+                                <div className="mt-4 flex justify-end gap-3">
                                     <button
                                         type="button"
-                                        onClick={() =>
-                                            setShowAddNewPermission(false)
-                                        }
-                                        className="rounded border px-3 py-1 text-sm"
+                                        onClick={() => setShowAddNewPermission(false)}
+                                        className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleAddNewPermission}
-                                        className="rounded bg-green-600 px-3 py-1 text-sm text-white hover:bg-green-700"
+                                        className="px-4 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700 shadow-sm"
                                     >
                                         Add to List
                                     </button>
@@ -507,265 +519,44 @@ export default function AddRoleModal({
                             </div>
                         )}
 
-                        {/* TABLE */}
-                        <div className="overflow-hidden rounded-lg border">
-                            {/* TABLE HEAD */}
-                            <div
-                                className={`grid ${GRID} border-b bg-gray-50 px-4 py-2 text-sm font-medium text-gray-600`}
-                            >
-                                <span>Module</span>
-                                {['Read', 'Create', 'Update', 'Delete'].map(
-                                    (h) => (
-                                        <span
-                                            key={h}
-                                            className="flex items-center justify-center"
-                                        >
-                                            {h}
-                                        </span>
-                                    ),
-                                )}
-                            </div>
+                        {/* PERMISSIONS TABLE */}
+                        <RolePermissionsTable
+                            data={DUMMY_DATA}
+                            selectedIds={selectedPermissions}
+                            onChange={setSelectedPermissions}
+                            headerAction={
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAddNewPermission(!showAddNewPermission)}
+                                    className={`flex items-center gap-2 text-sm font-medium transition-colors ${showAddNewPermission ? 'text-gray-500' : 'text-[#6363AE] hover:text-[#525296]'}`}
+                                >
+                                    <IconAssets
+                                        name="dashboard-square-add"
+                                        className={`w-5 h-5 ${showAddNewPermission ? 'opacity-50 grayscale' : ''}`}
+                                    />
+                                    Add New Module
+                                </button>
+                            }
+                        />
 
-                            {/* RESOURCES */}
-                            {allResources.map((resource) => {
-                                const existingPerms =
-                                    groupedPermissions[resource] || [];
-                                const newPerms =
-                                    newPermissionsByResource[resource] || [];
-
-                                return (
-                                    <div key={resource} className="border-b">
-                                        <div className="px-4 py-3">
-                                            <div
-                                                className={`grid ${GRID} items-center`}
-                                            >
-                                                <div className="flex items-center gap-2">
-                                                    <input
-                                                        type="checkbox"
-                                                        className={CHECKBOX}
-                                                    />
-                                                    <span className="font-medium">
-                                                        {resource.toUpperCase()}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            toggleResource(
-                                                                resource,
-                                                            )
-                                                        }
-                                                        className="text-xs text-blue-500 hover:text-blue-700"
-                                                    >
-                                                        {expandedResources[
-                                                            resource
-                                                        ]
-                                                            ? 'Hide'
-                                                            : 'Show'}{' '}
-                                                        {existingPerms.length +
-                                                            newPerms.length}{' '}
-                                                        Permissions
-                                                    </button>
-                                                </div>
-                                                {[
-                                                    'read',
-                                                    'create',
-                                                    'update',
-                                                    'delete',
-                                                ].map((action) => (
-                                                    <div
-                                                        key={action}
-                                                        className="flex items-center justify-center"
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            className={CHECKBOX}
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            {/* CHILD PERMISSIONS */}
-                                            {expandedResources[resource] && (
-                                                <div className="mt-2">
-                                                    {/* Group existing permissions by base name */}
-                                                    {(() => {
-                                                        // Group permissions by base name (without action)
-                                                        const groupedByBase = existingPerms.reduce((acc, perm) => {
-                                                            const baseName = perm.name.replace(/\.(create|read|update|delete)$/, '');
-                                                            if (!acc[baseName]) {
-                                                                acc[baseName] = {
-                                                                    permissions: [],
-                                                                    actions: {} as Record<string, Permission>
-                                                                };
-                                                            }
-                                                            acc[baseName].permissions.push(perm);
-                                                            acc[baseName].actions[perm.action] = perm;
-                                                            return acc;
-                                                        }, {} as Record<string, { permissions: Permission[], actions: Record<string, Permission> }>);
-
-                                                        return Object.entries(groupedByBase).map(([baseName, data]) => {
-                                                            const allIds = data.permissions.map(p => p.id);
-                                                            const allSelected = allIds.every(id => selectedPermissions.includes(id));
-                                                            const someSelected = allIds.some(id => selectedPermissions.includes(id));
-
-                                                            return (
-                                                                <div
-                                                                    key={baseName}
-                                                                    className={`grid ${GRID} items-center px-4 py-2 text-sm`}
-                                                                >
-                                                                    <div className="flex items-center gap-2 pl-10 text-gray-700">
-                                                                        <input
-                                                                            type="checkbox"
-                                                                            checked={allSelected}
-                                                                            ref={(el) => {
-                                                                                if (el) el.indeterminate = someSelected && !allSelected;
-                                                                            }}
-                                                                            onChange={() => {
-                                                                                if (allSelected) {
-                                                                                    // Unselect all
-                                                                                    setSelectedPermissions(prev =>
-                                                                                        prev.filter(id => !allIds.includes(id))
-                                                                                    );
-                                                                                } else {
-                                                                                    // Select all
-                                                                                    setSelectedPermissions(prev =>
-                                                                                        [...new Set([...prev, ...allIds])]
-                                                                                    );
-                                                                                }
-                                                                            }}
-                                                                            className={CHECKBOX}
-                                                                        />
-                                                                        {baseName.split('_').map(word =>
-                                                                            word.charAt(0).toUpperCase() + word.slice(1)
-                                                                        ).join(' ')}
-                                                                    </div>
-                                                                    {['read', 'create', 'update', 'delete'].map((action) => (
-                                                                        <div
-                                                                            key={action}
-                                                                            className="flex items-center justify-center"
-                                                                        >
-                                                                            {data.actions[action] ? (
-                                                                                <input
-                                                                                    type="checkbox"
-                                                                                    checked={selectedPermissions.includes(data.actions[action].id)}
-                                                                                    onChange={() => togglePermission(data.actions[action].id)}
-                                                                                    className={CHECKBOX}
-                                                                                />
-                                                                            ) : (
-                                                                                <span className="text-gray-300">—</span>
-                                                                            )}
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            );
-                                                        });
-                                                    })()}
-
-                                                    {/* New permissions */}
-                                                    {Object.entries(
-                                                        creatingNewPermissions,
-                                                    )
-                                                        .filter(
-                                                            ([_, perm]) =>
-                                                                perm.resource ===
-                                                                resource,
-                                                        )
-                                                        .map(
-                                                            ([
-                                                                tempId,
-                                                                perm,
-                                                            ]) => (
-                                                                <div
-                                                                    key={tempId}
-                                                                    className={`grid ${GRID} items-center bg-green-50 px-4 py-2 text-sm`}
-                                                                >
-                                                                    <div className="flex items-center gap-2 pl-10 text-green-900">
-                                                                        <IconAssets
-                                                                            name="plus"
-                                                                            className="h-3 w-3"
-                                                                        />
-                                                                        {perm.permission_name.split('_').map(word =>
-                                                                            word.charAt(0).toUpperCase() + word.slice(1)
-                                                                        ).join(' ')}
-                                                                        <span className="text-xs text-green-600">
-                                                                            (NEW)
-                                                                        </span>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() =>
-                                                                                removeNewPermission(
-                                                                                    tempId,
-                                                                                )
-                                                                            }
-                                                                            className="ml-auto text-red-600 hover:text-red-800"
-                                                                        >
-                                                                            <IconAssets
-                                                                                name="Trash"
-                                                                                className="h-4 w-4"
-                                                                            />
-                                                                        </button>
-                                                                    </div>
-                                                                    {[
-                                                                        'can_read',
-                                                                        'can_create',
-                                                                        'can_update',
-                                                                        'can_delete',
-                                                                    ].map(
-                                                                        (action) => (
-                                                                            <div
-                                                                                key={action}
-                                                                                className="flex items-center justify-center"
-                                                                            >
-                                                                                <span
-                                                                                    className={
-                                                                                        perm[action as keyof typeof perm]
-                                                                                            ? 'text-green-600'
-                                                                                            : 'text-gray-300'
-                                                                                    }
-                                                                                >
-                                                                                    {perm[action as keyof typeof perm]
-                                                                                        ? '✓'
-                                                                                        : '✗'}
-                                                                                </span>
-                                                                            </div>
-                                                                        ),
-                                                                    )}
-                                                                </div>
-                                                            ),
-                                                        )}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        {/* Selected Count */}
-                        <div className="mt-4 text-sm text-gray-600">
-                            {selectedPermissions.length} existing permission(s)
-                            + {Object.values(creatingNewPermissions).reduce((acc, perm) => {
-                                return acc + [perm.can_create, perm.can_read, perm.can_update, perm.can_delete].filter(Boolean).length;
-                            }, 0)} new permission(s) selected
-                        </div>
                     </div>
 
                     {/* FOOTER */}
-                    <div className="flex justify-end gap-3 border-t px-6 py-4">
+                    <div className="flex justify-between items-center border-t px-6 py-4 bg-white">
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="text-sm text-gray-500 hover:text-gray-700"
+                            className="text-sm font-medium text-blue-600 hover:text-blue-800"
                             disabled={isSubmitting}
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className="rounded-md bg-[#4747A4] px-5 py-2 text-sm text-white hover:bg-[#3F3F94] disabled:opacity-50"
                             disabled={isSubmitting}
+                            className="bg-[#6363AE] hover:bg-[#525296] text-white px-6 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
                         >
-                            {isSubmitting ? 'Creating...' : 'Create Role'}
+                            {isSubmitting ? 'Saving...' : 'Save'}
                         </button>
                     </div>
                 </form>

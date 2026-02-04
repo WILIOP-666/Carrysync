@@ -26,7 +26,8 @@ class User extends Authenticatable
         'email',
         'password',
         'role_id',
-        'office_branch_id'
+        'office_branch_id',
+        'status',
     ];
 
     /**
