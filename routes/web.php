@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{role}', [RolesController::class, 'show'])->name('show');
         Route::put('/{role}', [RolesController::class, 'update'])->name('update');
         Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
+        Route::post('/bulk-delete', [RolesController::class, 'bulkDestroy'])->name('bulkDestroy');
     });
 
     // Permissions Management

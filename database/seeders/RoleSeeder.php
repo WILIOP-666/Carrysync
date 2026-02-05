@@ -21,7 +21,7 @@ class RoleSeeder extends Seeder
         ];
 
         foreach ($roles as $roleData) {
-            $role = Role::firstOrCreate(
+            $role = Role::updateOrCreate(
                 ['role_name' => $roleData['role_name']],
                 ['description' => $roleData['description']]
             );

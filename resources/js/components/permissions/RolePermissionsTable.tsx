@@ -147,7 +147,7 @@ export default function RolePermissionsTable({
 
                 {/* --- A. HEADER SECTION (Global Control) --- */}
                 {/* Fixed alignment: px-10 (40px) matches p-6 (24px) parent + p-4 (16px) inner module card */}
-                <div className="py-6 px-10 border-b border-gray-100">
+                <div className="py-6 px-10 border-b border-gray-100 flex-shrink-0">
                     <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
                         {/* Title & Desc */}
                         <div className="max-w-2xl">
@@ -193,7 +193,7 @@ export default function RolePermissionsTable({
                 </div>
 
                 {/* --- B. MODULE LIST SECTION --- */}
-                <div className="p-6 flex flex-col gap-4 bg-white">
+                <div className="p-6 flex flex-col gap-4 bg-white flex-grow">
                     {data.map((module) => {
                         const isExpanded = expandedModules.includes(module.id);
                         // Master Toggle Logic: Active only if ALL permissions in this module are selected

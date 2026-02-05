@@ -31,6 +31,7 @@ interface EditRoleModalProps {
     allPermissions: Permission[];
     existingRoles: Role[];
     editRole: Role | null;
+    onSuccess?: (msg: string) => void;
 }
 
 const CHECKBOX = 'h-4 w-4 accent-[#6363AE] cursor-pointer';
@@ -41,10 +42,12 @@ export default function EditRoleModal({
     allPermissions,
     existingRoles,
     editRole,
+    onSuccess,
 }: EditRoleModalProps) {
     const [formData, setFormData] = useState({
         role_name: '',
         description: '',
+        copy_from: '',
     });
 
     const [isCreatingNewResource, setIsCreatingNewResource] = useState(false);
@@ -81,6 +84,7 @@ export default function EditRoleModal({
             setFormData({
                 role_name: editRole.name,
                 description: editRole.desc || '',
+                copy_from: '',
             });
             // Map existing permissions to their IDs
             setSelectedPermissions(editRole.permissions.map((p) => p.id));
@@ -136,6 +140,7 @@ export default function EditRoleModal({
             let group = modules[resource].permissions.find(p => p.id === baseName);
             if (!group) {
                 // Try to create a nice name from display_name or baseName
+                // PRIORITY: Use display_name and strip action prefix to preserve "Office Check-ins"
                 const niceName = perm.display_name
                     ? perm.display_name.replace(/^(Create|Read|Update|Delete)\s+/, '')
                     : baseName.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
@@ -160,6 +165,24 @@ export default function EditRoleModal({
         return Object.values(modules);
     }, [allPermissions]);
 
+
+    const handleCopyPermission = (roleId: string) => {
+        if (roleId === 'none') {
+            setFormData(prev => ({ ...prev, copy_from: '' }));
+            // Revert to original state (from database)
+            if (editRole) {
+                setSelectedPermissions(editRole.permissions.map(p => p.id));
+            }
+            return;
+        }
+
+        const roleToCopy = existingRoles.find(r => r.id === parseInt(roleId));
+        if (roleToCopy) {
+            setFormData(prev => ({ ...prev, copy_from: roleId }));
+            // Overwrite selected permissions
+            setSelectedPermissions(roleToCopy.permissions.map(p => p.id));
+        }
+    };
 
     const handleAddNewPermission = () => {
         if (!newPermTemp.permission_name || !newPermTemp.resource) {
@@ -237,6 +260,7 @@ export default function EditRoleModal({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    onSuccess?.('Roles & Permission has been edited Successfully');
                     handleClose();
                 },
                 onError: (errors) => {
@@ -248,7 +272,7 @@ export default function EditRoleModal({
     };
 
     const handleClose = () => {
-        setFormData({ role_name: '', description: '' });
+        setFormData({ role_name: '', description: '', copy_from: '' });
         setSelectedPermissions([]);
         setCreatingNewPermissions({});
         setShowAddNewPermission(false);
@@ -318,6 +342,30 @@ export default function EditRoleModal({
                                         )}
                                     </div>
 
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                            Copy Permission from
+                                        </label>
+                                        <Select
+                                            value={formData.copy_from}
+                                            onValueChange={handleCopyPermission}
+                                        >
+                                            <SelectTrigger className="w-full bg-white">
+                                                <SelectValue placeholder="Select a Parent role" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">None</SelectItem>
+                                                {existingRoles
+                                                    .filter(r => r.id !== editRole.id) // Don't copy from self
+                                                    .map((role) => (
+                                                        <SelectItem key={role.id} value={String(role.id)}>
+                                                            {role.name}
+                                                        </SelectItem>
+                                                    ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+
                                     <div className="col-span-1 md:col-span-2">
                                         <label className="block text-sm font-medium text-gray-700 mb-1">
                                             Permission Description
@@ -332,11 +380,11 @@ export default function EditRoleModal({
                                             }
                                             placeholder="Enter a description"
                                             className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
-                                            maxLength={100}
+                                            maxLength={300}
                                             disabled={isSubmitting}
                                         />
                                         <p className="mt-1 text-xs text-gray-400">
-                                            * Max 100 characters
+                                            * Max 300 characters
                                         </p>
                                     </div>
                                 </div>

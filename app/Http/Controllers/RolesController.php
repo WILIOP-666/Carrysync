@@ -18,7 +18,7 @@ class RolesController extends Controller
     {
         $roles = Role::withCount('permissions')
             ->with('permissions:id,permission_name,resource,action,display_name')
-            ->orderBy('role_name', 'asc')
+            ->orderBy('role_id', 'asc') // Default sort by ID (Oldest first)
             ->get()
             ->map(function ($role) {
                 return [
@@ -58,7 +58,7 @@ class RolesController extends Controller
     {
         $validated = $request->validate([
             'role_name' => 'required|string|max:255|unique:roles,role_name',
-            'description' => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:300',
             'permissions' => 'nullable|array',
             'permissions.*' => 'exists:permissions,id',
             'new_permissions' => 'nullable|array',
@@ -123,7 +123,7 @@ class RolesController extends Controller
     {
         $validated = $request->validate([
             'role_name' => 'required|string|max:255|unique:roles,role_name,' . $role->role_id . ',role_id',
-            'description' => 'nullable|string|max:500',
+            'description' => 'nullable|string|max:300',
             'permissions' => 'nullable|array',
             'permissions.*' => 'exists:permissions,id',
             'new_permissions' => 'nullable|array',
@@ -197,6 +197,43 @@ class RolesController extends Controller
             return redirect()->back()->with('success', 'Role deleted successfully!');
         } catch (\Exception $e) {
             return redirect()->back()->withErrors(['error' => 'Failed to delete role: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Remove multiple resources from storage.
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => 'exists:roles,role_id',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $ids = $request->ids;
+            
+            // Check if any role is assigned to users
+            $rolesWithUsers = Role::whereIn('role_id', $ids)->has('users')->count();
+            if ($rolesWithUsers > 0) {
+                return redirect()->back()->withErrors([
+                    'error' => 'Cannot delete one or more roles that are assigned to users.'
+                ]);
+            }
+
+            // Detach permissions for all roles
+            DB::table('role_permission')->whereIn('role_id', $ids)->delete();
+            
+            // Delete roles
+            Role::whereIn('role_id', $ids)->delete();
+
+            DB::commit();
+
+            return redirect()->back()->with('success', 'Roles deleted successfully!');
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return redirect()->back()->withErrors(['error' => 'Failed to delete roles: ' . $e->getMessage()]);
         }
     }
 }

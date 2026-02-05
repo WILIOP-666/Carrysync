@@ -1,6 +1,6 @@
 import { IconAssets } from '@/components/icon-assets';
 import { router } from '@inertiajs/react';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState, useMemo } from 'react';
 import RolePermissionsTable, { ModuleData } from './RolePermissionsTable';
 import {
     Select,
@@ -9,7 +9,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { PermissionItem } from './RolePermissionsTable';
+
 
 interface Permission {
     id: number;
@@ -35,120 +35,88 @@ interface AddRoleModalProps {
 
 const CHECKBOX = 'h-4 w-4 accent-[#6363AE] cursor-pointer';
 
-// NEW DUMMY DATA with explicit action IDs
-const DUMMY_DATA: ModuleData[] = [
-    {
-        id: 'crm',
-        name: 'CRM',
-        permissions: [
-            {
-                id: 'clients',
-                name: 'Clients',
-                actions: { read: 'clients_read', create: 'clients_create', update: 'clients_update', delete: 'clients_delete' }
-            },
-            {
-                id: 'enquiries',
-                name: 'Enquiries',
-                actions: { read: 'enquiries_read', create: 'enquiries_create', update: 'enquiries_update', delete: 'enquiries_delete' }
-            },
-            {
-                id: 'office_checkins',
-                name: 'Office Check-ins',
-                actions: { read: 'office_checkins_read', create: 'office_checkins_create', update: 'office_checkins_update', delete: 'office_checkins_delete' }
-            },
-            {
-                id: 'services',
-                name: 'Services',
-                actions: { read: 'services_read', create: 'services_create', update: 'services_update', delete: 'services_delete' }
-            },
-            {
-                id: 'partners',
-                name: 'Partners',
-                actions: { read: 'partners_read', create: 'partners_create', update: 'partners_update', delete: 'partners_delete' }
-            },
-            {
-                id: 'products',
-                name: 'Products',
-                actions: { read: 'products_read', create: 'products_create', update: 'products_update', delete: 'products_delete' }
-            },
-            {
-                id: 'accounts',
-                name: 'Accounts',
-                actions: { read: 'accounts_read', create: 'accounts_create', update: 'accounts_update', delete: 'accounts_delete' }
-            },
-        ]
-    },
-    {
-        id: 'hrms',
-        name: 'HRMS',
-        permissions: [
-            {
-                id: 'employees',
-                name: 'Employees',
-                actions: { read: 'employees_read', create: 'employees_create', update: 'employees_update', delete: 'employees_delete' }
-            },
-            {
-                id: 'attendance',
-                name: 'Attendance',
-                actions: { read: 'attendance_read', create: 'attendance_create', update: 'attendance_update', delete: 'attendance_delete' }
-            },
-            {
-                id: 'leave',
-                name: 'Leave Management',
-                actions: { read: 'leave_read', create: 'leave_create', update: 'leave_update', delete: 'leave_delete' }
-            },
-            {
-                id: 'payroll',
-                name: 'Payroll',
-                actions: { read: 'payroll_read', create: 'payroll_create', update: 'payroll_update', delete: 'payroll_delete' }
-            },
-        ]
-    },
-    {
-        id: 'accounting',
-        name: 'Accounting',
-        permissions: [
-            {
-                id: 'invoices',
-                name: 'Invoices',
-                actions: { read: 'invoices_read', create: 'invoices_create', update: 'invoices_update', delete: 'invoices_delete' }
-            },
-            {
-                id: 'expenses',
-                name: 'Expenses',
-                actions: { read: 'expenses_read', create: 'expenses_create', update: 'expenses_update', delete: 'expenses_delete' }
-            },
-            {
-                id: 'budgets',
-                name: 'Budgets',
-                actions: { read: 'budgets_read', create: 'budgets_create', update: 'budgets_update', delete: 'budgets_delete' }
-            },
-        ]
-    },
-    {
-        id: 'agrokart',
-        name: 'Agrokart',
-        permissions: [
-            {
-                id: 'orders',
-                name: 'Orders',
-                actions: { read: 'orders_read', create: 'orders_create', update: 'orders_update', delete: 'orders_delete' }
-            },
-        ]
-    }
-];
+
 
 export default function AddRoleModal({
     open,
     onClose,
     allPermissions = [],
     existingRoles = [],
-}: AddRoleModalProps) {
+    onSuccess,
+}: AddRoleModalProps & { onSuccess?: (msg: string) => void }) {
+    // Process allPermissions into table data structure
+    const structuredData = useMemo(() => {
+        if (!allPermissions) return [];
+
+        // Group by resource (e.g., 'CRM' -> ['clients', 'enquiries'])
+        const groups: Record<string, any[]> = {};
+
+        allPermissions.forEach((p: any) => {
+            const resourceName = p.resource || 'Other';
+            if (!groups[resourceName]) groups[resourceName] = [];
+            groups[resourceName].push(p);
+        });
+
+        // Convert grouped permissions into ModuleData structure
+        return Object.keys(groups).map((resourceName) => {
+            const permsInResource = groups[resourceName];
+
+            // Further group by feature name (e.g. 'clients.create', 'clients.read' -> 'clients')
+            const featureGroups: Record<string, any> = {};
+
+            permsInResource.forEach((p: any) => {
+                // permission_name is like "clients.create"
+                const parts = p.name.split('.');
+                const featureBase = parts[0]; // "clients"
+
+                if (!featureGroups[featureBase]) {
+                    // DERIVE NAME FROM DISPLAY_NAME (Preserve Hyphens/Case)
+                    // e.g. "Read Office Check-ins" -> "Office Check-ins"
+                    // Fallback to snake_case formatter if display_name missing
+                    const niceName = p.display_name
+                        ? p.display_name.replace(/^(Create|Read|Update|Delete)\s+/, '')
+                        : featureBase.replace(/_/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+
+                    featureGroups[featureBase] = {
+                        id: featureBase,
+                        name: niceName,
+                        actions: {}
+                    };
+                }
+
+                // Map action to ID
+                featureGroups[featureBase].actions[p.action] = p.id;
+            });
+
+            return {
+                id: resourceName.toLowerCase(), // e.g. 'crm'
+                name: resourceName,             // e.g. 'CRM'
+                permissions: Object.values(featureGroups)
+            };
+        });
+    }, [allPermissions]);
+
     const [formData, setFormData] = useState({
         role_name: '',
         description: '',
         copy_from: '',
     });
+
+    const handleCopyPermission = (roleId: string) => {
+        if (roleId === 'none') {
+            setFormData(prev => ({ ...prev, copy_from: '' }));
+            // Clear all permissions for new role
+            setSelectedPermissions([]);
+            return;
+        }
+
+        const roleToCopy = existingRoles.find(r => r.id === parseInt(roleId));
+        if (roleToCopy) {
+            setFormData(prev => ({ ...prev, copy_from: roleId }));
+            // Overwrite selected permissions
+            setSelectedPermissions(roleToCopy.permissions.map((p: any) => p.id));
+        }
+    };
 
     const [isCreatingNewResource, setIsCreatingNewResource] = useState(false);
 
@@ -291,6 +259,7 @@ export default function AddRoleModal({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    onSuccess?.('Roles & Permission has been added Successfully');
                     handleClose();
                 },
                 onError: (errors) => {
@@ -376,7 +345,7 @@ export default function AddRoleModal({
                                         </label>
                                         <Select
                                             value={formData.copy_from}
-                                            onValueChange={(val) => setFormData({ ...formData, copy_from: val })}
+                                            onValueChange={handleCopyPermission}
                                         >
                                             <SelectTrigger className="w-full bg-white">
                                                 <SelectValue placeholder="Select a Parent role" />
@@ -408,11 +377,11 @@ export default function AddRoleModal({
                                             }
                                             placeholder="Enter a description"
                                             className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
-                                            maxLength={100}
+                                            maxLength={300}
                                             disabled={isSubmitting}
                                         />
                                         <p className="mt-1 text-xs text-gray-400">
-                                            * Max 100 Characters
+                                            * Max 300 Characters
                                         </p>
                                     </div>
                                 </div>
@@ -521,7 +490,7 @@ export default function AddRoleModal({
 
                         {/* PERMISSIONS TABLE */}
                         <RolePermissionsTable
-                            data={DUMMY_DATA}
+                            data={structuredData}
                             selectedIds={selectedPermissions}
                             onChange={setSelectedPermissions}
                             headerAction={
