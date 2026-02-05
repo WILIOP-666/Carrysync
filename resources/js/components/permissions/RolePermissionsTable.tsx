@@ -11,10 +11,10 @@ import { Check } from 'lucide-react';
 export type ActionType = 'read' | 'create' | 'update' | 'delete';
 export const ACTIONS: ActionType[] = ['read', 'create', 'update', 'delete'];
 
+// --- INTERFACES ---
 export interface PermissionGroup {
-    id: string | number; // Unique identifier for the group (e.g. 'clients')
+    id: string | number;
     name: string;
-    // Map action name to the specific Permission ID (db id)
     actions: {
         read?: string | number;
         create?: string | number;
@@ -44,46 +44,30 @@ export default function RolePermissionsTable({
 }: RolePermissionsTableProps) {
     const [expandedModules, setExpandedModules] = useState<string[]>([]);
 
-    // Helper to toggle expansion
+    // --- LOGIC HELPERS ---
     const toggleModule = (id: string) => {
         setExpandedModules(prev =>
             prev.includes(id) ? prev.filter(m => m !== id) : [...prev, id]
         );
     };
 
-    const expandAll = () => {
-        setExpandedModules(data.map(m => m.id));
-    };
-
-    const collapseAll = () => {
-        setExpandedModules([]);
-    };
-
-    // Helper: Check if an ID is selected
+    const expandAll = () => setExpandedModules(data.map(m => m.id));
+    const collapseAll = () => setExpandedModules([]);
     const isSelected = (id?: string | number) => id !== undefined && selectedIds.includes(id);
 
-    // Toggle a single ID
     const toggleId = (id: string | number) => {
-        if (selectedIds.includes(id)) {
-            onChange(selectedIds.filter(i => i !== id));
-        } else {
-            onChange([...selectedIds, id]);
-        }
+        if (selectedIds.includes(id)) onChange(selectedIds.filter(i => i !== id));
+        else onChange([...selectedIds, id]);
     };
 
-    // Toggle multiple IDs (e.g. Select All for a module)
     const toggleIds = (ids: (string | number)[], shouldSelect: boolean) => {
         if (shouldSelect) {
-            // Add all that aren't already there
             const toAdd = ids.filter(id => !selectedIds.includes(id));
             onChange([...selectedIds, ...toAdd]);
         } else {
-            // Remove all
             onChange(selectedIds.filter(i => !ids.includes(i)));
         }
     };
-
-    // --- LOGIC HELPERS ---
 
     const getModuleIds = (module: ModuleData, action?: ActionType) => {
         const ids: (string | number)[] = [];
@@ -91,9 +75,7 @@ export default function RolePermissionsTable({
             if (action) {
                 if (p.actions[action]) ids.push(p.actions[action]!);
             } else {
-                Object.values(p.actions).forEach(id => {
-                    if (id) ids.push(id);
-                });
+                Object.values(p.actions).forEach(id => { if (id) ids.push(id); });
             }
         });
         return ids;
@@ -105,8 +87,6 @@ export default function RolePermissionsTable({
         return ids;
     };
 
-
-    // Module Row Checkbox Logic
     const isModuleActionSelected = (module: ModuleData, action: ActionType) => {
         const ids = getModuleIds(module, action);
         if (ids.length === 0) return false;
@@ -118,7 +98,6 @@ export default function RolePermissionsTable({
         toggleIds(ids, checked);
     };
 
-    // Global Checkbox Logic
     const isGlobalActionSelected = (action: ActionType) => {
         const ids = getAllIds(action);
         if (ids.length === 0) return false;
@@ -130,21 +109,23 @@ export default function RolePermissionsTable({
         toggleIds(ids, checked);
     };
 
+    // --- FIXED WIDTH CLASS ---
+    // KUNCI KELURUSAN: Menggunakan width pasti (w-24) untuk setiap kolom action
+    // Baik di header maupun di body.
+    const ACTION_COL_WIDTH = "w-24";
+
     return (
         <div className="flex flex-col gap-4">
-            {/* Header with Title and Actions */}
+            {/* 1. TOP BAR (Title & Collapse Actions) */}
             <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-gray-800">
                     Select Permissions
                 </h3>
                 <div className="flex items-center gap-2">
-                    {/* Injected Action (e.g. Add New Module) */}
                     {headerAction}
-
-                    {/* Expand/Collapse Dropdown */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-800 transition-colors">
+                            <button className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-800 transition-colors shadow-sm">
                                 {expandedModules.length === data.length ? 'Expand All' : 'Collapse All'}
                                 <IconAssets name="chevron-down" className="w-3.5 h-3.5" />
                             </button>
@@ -161,91 +142,122 @@ export default function RolePermissionsTable({
                 </div>
             </div>
 
-            <div className="border rounded-lg bg-white overflow-hidden shadow-sm">
-                {/* Header / Global Control */}
-                <div className="p-4 border-b flex justify-between items-start bg-white">
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-semibold text-gray-800 text-base">Nipuna Prabidhik Sewa</h3>
-                            <div className="text-gray-400 cursor-help" title="Detailed description">
-                                <IconAssets name="img/help-circle" className="w-4 h-4" />
-                            </div>
-                        </div>
-                        <p className="text-xs text-gray-500">
-                            Enabling these permissions will impact all the hierarchical levels listed below.
-                        </p>
-                    </div>
+            {/* 2. MAIN CONTAINER (White Box with Border) */}
+            <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
 
-                    <div className="flex items-center gap-6">
-                        {ACTIONS.map(action => (
-                            <label key={action} className="flex items-center gap-2 cursor-pointer">
-                                <span className="text-sm font-medium text-gray-600 capitalize">{action}</span>
-                                <div className={`w-5 h-5 rounded border flex flex-shrink-0 items-center justify-center transition-all ${isGlobalActionSelected(action) ? 'bg-[#6363AE] border-[#6363AE]' : 'border-gray-300 hover:border-[#6363AE]'
-                                    }`}>
-                                    <input
-                                        type="checkbox"
-                                        className="hidden"
-                                        checked={isGlobalActionSelected(action)}
-                                        onChange={(e) => handleGlobalActionChange(action, e.target.checked)}
+                {/* --- A. HEADER SECTION (Global Control) --- */}
+                {/* Fixed alignment: px-10 (40px) matches p-6 (24px) parent + p-4 (16px) inner module card */}
+                <div className="py-6 px-10 border-b border-gray-100">
+                    <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
+                        {/* Title & Desc */}
+                        <div className="max-w-2xl">
+                            <div className="flex items-center gap-2 mb-2">
+                                <h3 className="font-bold text-gray-800 text-lg">Nipuna Prabidhik Sewa</h3>
+                                {/* HELP CIRCLE DI SINI */}
+                                <div className="cursor-help" title="Global Permissions Info">
+                                    <img
+                                        src="/assets/img/help-circle.svg"
+                                        alt="Help"
+                                        className="w-5 h-5"
                                     />
-                                    {isGlobalActionSelected(action) && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
                                 </div>
-                            </label>
-                        ))}
+                            </div>
+                            <p className="text-sm text-gray-500">
+                                Enabling these permissions will impact all the hierarchical levels listed below.
+                            </p>
+                        </div>
+
+                        {/* Global Checkboxes (Aligned Right) */}
+                        <div className="flex items-center">
+                            {ACTIONS.map(action => (
+                                <div key={action} className={`${ACTION_COL_WIDTH} flex flex-col items-center gap-3`}>
+                                    <span className="text-sm font-medium text-gray-600 capitalize">
+                                        {action}
+                                    </span>
+                                    <label className={`w-6 h-6 rounded border flex flex-shrink-0 items-center justify-center transition-all cursor-pointer ${isGlobalActionSelected(action)
+                                        ? 'bg-[#6363AE] border-[#6363AE]'
+                                        : 'border-gray-300 bg-white hover:border-[#6363AE]'
+                                        }`}>
+                                        <input
+                                            type="checkbox"
+                                            className="hidden"
+                                            checked={isGlobalActionSelected(action)}
+                                            onChange={(e) => handleGlobalActionChange(action, e.target.checked)}
+                                        />
+                                        {isGlobalActionSelected(action) && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
+                                    </label>
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                {/* Modules List */}
-                <div className="bg-gray-50/50">
+                {/* --- B. MODULE LIST SECTION --- */}
+                <div className="p-6 flex flex-col gap-4 bg-white">
                     {data.map((module) => {
                         const isExpanded = expandedModules.includes(module.id);
+                        // Master Toggle Logic: Active only if ALL permissions in this module are selected
+                        const allModuleIds = getModuleIds(module);
+                        const isActive = allModuleIds.length > 0 && allModuleIds.every(id => isSelected(id));
 
                         return (
-                            <div key={module.id} className="border-b border-gray-100 last:border-0">
-                                {/* Module Row */}
-                                <div className="px-4 py-4 flex items-center justify-between bg-white hover:bg-gray-50 transition-colors">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`w-5 h-5 rounded border flex flex-shrink-0 items-center justify-center cursor-pointer transition-all ${
-                                            // Simplification: If all perms in module have READ, checked.
-                                            isModuleActionSelected(module, 'read') ? 'bg-[#6363AE] border-[#6363AE]' : 'border-gray-300 hover:border-[#6363AE]'
-                                            }`}>
-                                            <input
-                                                type="checkbox"
-                                                className="hidden"
-                                                checked={isModuleActionSelected(module, 'read')}
-                                                onChange={(e) => handleModuleActionChange(module, 'read', e.target.checked)} // Default to Read
-                                            />
-                                            {isModuleActionSelected(module, 'read') && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
+                            <div
+                                key={module.id}
+                                // ITEM MODULENYA BERWARNA ABU (bg-gray-50)
+                                className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden transition-all hover:border-gray-300"
+                            >
+                                {/* Module Row Header */}
+                                <div
+                                    className="p-4 flex items-center justify-between cursor-pointer"
+                                    onClick={() => toggleModule(module.id)}
+                                >
+                                    {/* Left: Checkbox + Info */}
+                                    <div className="flex items-center gap-4">
+                                        {/* Main Toggle (Read) */}
+                                        <div
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleIds(allModuleIds, !isActive);
+                                            }}
+                                            className={`w-6 h-6 rounded border flex flex-shrink-0 items-center justify-center cursor-pointer transition-all ${isActive
+                                                ? 'bg-[#6363AE] border-[#6363AE]'
+                                                : 'border-gray-300 bg-white hover:border-[#6363AE]'
+                                                }`}
+                                        >
+                                            {isActive && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
                                         </div>
 
                                         <div>
-                                            <div className="font-semibold text-gray-800">{module.name}</div>
-                                            <button
-                                                onClick={() => toggleModule(module.id)}
-                                                className="text-xs text-blue-600 flex items-center gap-1 hover:underline mt-0.5"
+                                            <div className="font-bold text-gray-800 text-base">{module.name}</div>
+                                            <div
+                                                className="text-sm text-blue-600 flex items-center gap-1 hover:underline mt-1 font-medium"
                                             >
                                                 {isExpanded ? 'Hide' : 'Show'} {module.permissions.length} Permissions
                                                 <IconAssets
                                                     name="chevron-down"
-                                                    className={`w-3 h-3 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                                                    className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                                                 />
-                                            </button>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-12 pr-2">
+                                    {/* Right: Module Actions (Aligned with Global Header) */}
+                                    <div className="flex items-center">
                                         {ACTIONS.map(action => (
-                                            <div key={action} className="flex flex-col items-center gap-1 w-12">
-                                                <div className="flex flex-col items-center gap-1">
-                                                    <span className="text-xs text-gray-500 font-medium mb-1">{action.charAt(0).toUpperCase() + action.slice(1)}</span>
-                                                    <div className={`w-6 h-6 rounded-md border-2 flex flex-shrink-0 items-center justify-center transition-all cursor-pointer ${isModuleActionSelected(module, action) ? 'bg-[#6363AE] border-[#6363AE]' : 'border-gray-200 hover:border-[#6363AE]'
-                                                        }`}>
-                                                        <input
-                                                            type="checkbox"
-                                                            className="hidden"
-                                                            checked={isModuleActionSelected(module, action)}
-                                                            onChange={(e) => handleModuleActionChange(module, action, e.target.checked)}
-                                                        />
+                                            <div key={action} className={`${ACTION_COL_WIDTH} flex justify-center`}>
+                                                <div className="flex flex-col items-center gap-2">
+                                                    {/* Label kecil di mobile, hidden di desktop agar lurus dengan header */}
+                                                    <span className="text-xs text-gray-400 xl:hidden capitalize">{action}</span>
+
+                                                    <div
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleModuleActionChange(module, action, !isModuleActionSelected(module, action));
+                                                        }}
+                                                        className={`w-6 h-6 rounded-md border flex flex-shrink-0 items-center justify-center transition-all cursor-pointer ${isModuleActionSelected(module, action)
+                                                            ? 'bg-[#6363AE] border-[#6363AE]'
+                                                            : 'border-gray-300 bg-white hover:border-[#6363AE]'
+                                                            }`}>
                                                         {isModuleActionSelected(module, action) && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
                                                     </div>
                                                 </div>
@@ -254,41 +266,39 @@ export default function RolePermissionsTable({
                                     </div>
                                 </div>
 
-                                {/* Features List (Expanded) */}
+                                {/* Expanded Permissions List */}
                                 {isExpanded && (
-                                    <div className="pl-12 pr-4 pb-4">
-                                        <div className="bg-white rounded-b-lg">
-                                            {module.permissions.map(perm => (
-                                                <div key={perm.id} className="flex items-center justify-between py-3 border-b border-gray-50 last:border-0 pr-2">
-                                                    <div className="text-sm font-medium text-gray-700">
-                                                        {perm.name}
-                                                    </div>
-                                                    <div className="flex items-center gap-12">
-                                                        {ACTIONS.map(action => (
-                                                            <div key={action} className="flex justify-center w-12">
-                                                                <div className={`w-5 h-5 rounded border flex flex-shrink-0 items-center justify-center cursor-pointer transition-all ${isSelected(perm.actions[action]) ? 'bg-[#6363AE] border-[#6363AE]' : 'border-gray-300 hover:border-[#6363AE]'
-                                                                    }`}>
-                                                                    {perm.actions[action] ? (
-                                                                        <>
-                                                                            <input
-                                                                                type="checkbox"
-                                                                                className="hidden"
-                                                                                checked={isSelected(perm.actions[action])}
-                                                                                onChange={() => toggleId(perm.actions[action]!)}
-                                                                            />
-                                                                            {isSelected(perm.actions[action]) && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
-                                                                        </>
-                                                                    ) : (
-                                                                        <span className="block w-2 h-0.5 bg-gray-200"></span>
-                                                                    )}
-
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
+                                    <div className="bg-white border-t border-gray-200 px-2 pb-4 pt-2">
+                                        {module.permissions.map(perm => (
+                                            <div key={perm.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 rounded px-2 transition-colors">
+                                                <div className="text-sm font-medium text-gray-600 pl-10">
+                                                    {perm.name}
                                                 </div>
-                                            ))}
-                                        </div>
+                                                <div className="flex items-center">
+                                                    {ACTIONS.map(action => (
+                                                        <div key={action} className={`${ACTION_COL_WIDTH} flex justify-center`}>
+                                                            <div
+                                                                onClick={() => perm.actions[action] && toggleId(perm.actions[action]!)}
+                                                                className={`w-5 h-5 rounded border flex flex-shrink-0 items-center justify-center transition-all ${isSelected(perm.actions[action])
+                                                                    ? 'bg-[#6363AE] border-[#6363AE] cursor-pointer'
+                                                                    : perm.actions[action]
+                                                                        ? 'border-gray-300 bg-white hover:border-[#6363AE] cursor-pointer'
+                                                                        : 'border-transparent bg-transparent cursor-default'
+                                                                    }`}
+                                                            >
+                                                                {perm.actions[action] ? (
+                                                                    <>
+                                                                        {isSelected(perm.actions[action]) && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
+                                                                    </>
+                                                                ) : (
+                                                                    <span className="block w-2 h-0.5 bg-gray-100 rounded-full"></span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 )}
                             </div>

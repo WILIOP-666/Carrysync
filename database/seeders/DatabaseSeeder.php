@@ -30,10 +30,12 @@ class DatabaseSeeder extends Seeder
         );
         $this->call([
             OfficeBranchSeeder::class,
+            PermissionSeeder::class,
             RoleSeeder::class,
             MasterCategorySeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
+            RolePermissionSeeder::class,
         ]);
 
         $branch = OfficeBranch::where('is_default', true)->firstOrFail();
