@@ -1,6 +1,6 @@
 import { IconAssets } from '@/components/icon-assets';
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface Permission {
     id: number;
@@ -24,6 +24,28 @@ export default function ManagePermissionsModal({
     const [expandedResources, setExpandedResources] = useState<{
         [key: string]: boolean;
     }>({});
+
+    // Lock body scroll when modal is open
+    useEffect(() => {
+        if (open) {
+            const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+            document.body.style.paddingRight = `${scrollbarWidth}px`;
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+        }
+
+        return () => {
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+        };
+    }, [open]);
+
+    // Reset expanded state when modal opens/closes
+    useEffect(() => {
+        setExpandedResources({});
+    }, [open]);
 
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -233,8 +255,8 @@ export default function ManagePermissionsModal({
                                                     <div
                                                         key={baseName}
                                                         className={`px-4 py-4 ${index !== Object.entries(groupedByBase).length - 1
-                                                                ? 'border-b border-gray-100'
-                                                                : ''
+                                                            ? 'border-b border-gray-100'
+                                                            : ''
                                                             }`}
                                                     >
                                                         <h4 className="font-medium text-gray-700 mb-3">
@@ -249,8 +271,8 @@ export default function ManagePermissionsModal({
                                                                     <div
                                                                         key={action}
                                                                         className={`group flex items-center justify-between p-3 rounded-lg border transition-all ${perm
-                                                                                ? 'bg-green-50 border-green-200 hover:bg-green-100'
-                                                                                : 'bg-gray-50 border-gray-200'
+                                                                            ? 'bg-green-50 border-green-200 hover:bg-green-100'
+                                                                            : 'bg-gray-50 border-gray-200'
                                                                             }`}
                                                                     >
                                                                         <div className="flex items-center gap-2">

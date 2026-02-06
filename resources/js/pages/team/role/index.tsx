@@ -307,7 +307,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                                 onClick={() => setOpenManagePermissions(true)}
                                 className="bg-green-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-green-700"
                             >
-                                <IconAssets name="team" className="w-5 h-5" />
+                                <IconAssets name="team" className="w-5 h-5 brightness-0 invert" />
                                 Manage Permissions
                             </button>
                         </div>
