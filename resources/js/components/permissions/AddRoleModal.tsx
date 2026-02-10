@@ -31,6 +31,8 @@ interface AddRoleModalProps {
     onClose: () => void;
     allPermissions?: any[];
     existingRoles?: any[];
+    onSuccess?: (msg: string) => void;
+    onModuleAdded?: (msg: string) => void;
 }
 
 const CHECKBOX = 'h-4 w-4 accent-[#6363AE] cursor-pointer';
@@ -43,7 +45,8 @@ export default function AddRoleModal({
     allPermissions = [],
     existingRoles = [],
     onSuccess,
-}: AddRoleModalProps & { onSuccess?: (msg: string) => void }) {
+    onModuleAdded,
+}: AddRoleModalProps & { onSuccess?: (msg: string) => void, onModuleAdded?: (msg: string) => void }) {
     // Process allPermissions into table data structure
     const structuredData = useMemo(() => {
         if (!allPermissions) return [];
@@ -165,14 +168,9 @@ export default function AddRoleModal({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const toSnakeCase = (str: string): string => {
-        return str
-            .trim()
-            .toLowerCase()
-            .replace(/\s+/g, '_')
-            .replace(/[^\w_]/g, '')
-            .replace(/_+/g, '_')
-            .replace(/^_|_$/g, '');
+    const sanitizePermissionName = (str: string): string => {
+        // Allow alphanumeric, spaces, underscores, and dashes
+        return str.replace(/[^a-zA-Z0-9\s\-_]/g, '');
     };
 
     const handleAddNewPermission = () => {
@@ -188,22 +186,57 @@ export default function AddRoleModal({
             return;
         }
 
-        const tempId = `new_${Date.now()}`;
-        setCreatingNewPermissions((prev) => ({
-            ...prev,
-            [tempId]: { ...newPermTemp },
-        }));
+        setIsSubmitting(true);
 
-        setNewPermTemp({
-            permission_name: '',
-            resource: '',
-            can_create: false,
-            can_read: false,
-            can_update: false,
-            can_delete: false,
+        const permissionsToCreate: any[] = [];
+        const actions = [
+            { key: 'can_create', action: 'create' },
+            { key: 'can_read', action: 'read' },
+            { key: 'can_update', action: 'update' },
+            { key: 'can_delete', action: 'delete' },
+        ];
+
+        actions.forEach(({ key, action }) => {
+            if (newPermTemp[key as keyof typeof newPermTemp]) {
+                const permissionName = `${newPermTemp.permission_name}.${action}`;
+                permissionsToCreate.push({
+                    name: permissionName,
+                    action: action,
+                    display_name: `${action.charAt(0).toUpperCase() + action.slice(1)} ${newPermTemp.permission_name}`
+                });
+            }
         });
-        setIsCreatingNewResource(false);
-        setShowAddNewPermission(false);
+
+        router.post('/permissions/store', {
+            resource: newPermTemp.resource,
+            permissions: permissionsToCreate
+        }, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                onModuleAdded?.('Module added successfully!');
+
+                setNewPermTemp({
+                    permission_name: '',
+                    resource: '',
+                    can_create: false,
+                    can_read: false,
+                    can_update: false,
+                    can_delete: false,
+                });
+                setIsCreatingNewResource(false);
+                setShowAddNewPermission(false);
+                setIsSubmitting(false);
+            },
+            onError: (errors) => {
+                if (errors.error) {
+                    alert(errors.error);
+                } else {
+                    alert('Failed to add module. Please check inputs.');
+                }
+                setIsSubmitting(false);
+            }
+        });
     };
 
     const removeNewPermission = (tempId: string) => {
@@ -402,7 +435,7 @@ export default function AddRoleModal({
                                             value={newPermTemp.permission_name}
                                             onChange={(e) => setNewPermTemp({
                                                 ...newPermTemp,
-                                                permission_name: toSnakeCase(e.target.value),
+                                                permission_name: sanitizePermissionName(e.target.value),
                                             })}
                                             className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
                                             placeholder="e.g., task_management"

@@ -85,13 +85,17 @@ class RolesController extends Controller
             $newPermissionIds = [];
             if (!empty($validated['new_permissions'])) {
                 foreach ($validated['new_permissions'] as $newPerm) {
-                    $permission = Permission::create([
-                        'permission_name' => $newPerm['permission_name'],
-                        'resource' => $newPerm['resource'],
-                        'action' => $newPerm['action'],
-                        'display_name' => $newPerm['display_name'],
-                        'description' => $newPerm['description'] ?? null,
-                    ]);
+                    $permission = Permission::firstOrCreate(
+                        [
+                            'permission_name' => $newPerm['permission_name'],
+                        ],
+                        [
+                            'resource' => $newPerm['resource'],
+                            'action' => $newPerm['action'],
+                            'display_name' => $newPerm['display_name'],
+                            'description' => $newPerm['description'] ?? null,
+                        ]
+                    );
                     $newPermissionIds[] = $permission->id;
                 }
             }
@@ -150,13 +154,17 @@ class RolesController extends Controller
             $newPermissionIds = [];
             if (!empty($validated['new_permissions'])) {
                 foreach ($validated['new_permissions'] as $newPerm) {
-                    $permission = Permission::create([
-                        'permission_name' => $newPerm['permission_name'],
-                        'resource' => $newPerm['resource'],
-                        'action' => $newPerm['action'],
-                        'display_name' => $newPerm['display_name'],
-                        'description' => $newPerm['description'] ?? null,
-                    ]);
+                    $permission = Permission::firstOrCreate(
+                        [
+                            'permission_name' => $newPerm['permission_name'],
+                        ],
+                        [
+                            'resource' => $newPerm['resource'],
+                            'action' => $newPerm['action'],
+                            'display_name' => $newPerm['display_name'],
+                            'description' => $newPerm['description'] ?? null,
+                        ]
+                    );
                     $newPermissionIds[] = $permission->id;
                 }
             }

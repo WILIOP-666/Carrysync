@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
             RolePermissionSeeder::class,
+            UserTeamSeeder::class,
         ]);
 
         $branch = OfficeBranch::where('is_default', true)->firstOrFail();

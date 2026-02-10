@@ -152,7 +152,7 @@ export default function RolePermissionsTable({
                         {/* Title & Desc */}
                         <div className="max-w-2xl">
                             <div className="flex items-center gap-2 mb-2">
-                                <h3 className="font-bold text-gray-800 text-lg">Nipuna Prabidhik Sewa</h3>
+                                <h3 className="font-bold text-gray-800 text-lg">Interlace</h3>
                                 {/* HELP CIRCLE DI SINI */}
                                 <div className="cursor-help" title="Global Permissions Info">
                                     <img

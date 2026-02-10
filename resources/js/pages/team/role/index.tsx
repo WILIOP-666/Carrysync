@@ -1,6 +1,7 @@
 import AppLayout from "@/layouts/app-layout";
 import { Head, router } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
+import { Trash2 } from "lucide-react";
 import { useState, useMemo, useRef, useEffect } from "react";
 import AddRoleModal from "@/components/permissions/AddRoleModal";
 import EditRoleModal from "@/components/permissions/EditRoleModal";
@@ -81,8 +82,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
         if (searchQuery) {
             const lowerQuery = searchQuery.toLowerCase();
             data = data.filter(role =>
-                role.name.toLowerCase().includes(lowerQuery) ||
-                (role.desc && role.desc.toLowerCase().includes(lowerQuery))
+                role.name.toLowerCase().includes(lowerQuery)
             );
         }
 
@@ -283,7 +283,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                             />
                             <input
                                 type="text"
-                                placeholder="Search Particular"
+                                placeholder="Search by Particular"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500"
@@ -347,12 +347,12 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                                                     <div className="flex flex-col shrink-0">
                                                         {sortConfig?.key === 'name' ? (
                                                             sortConfig.direction === 'asc' ? (
-                                                                <IconAssets name="sort-arrow-up" className="w-3 h-3 text-[#5c5c9a]" />
+                                                                <IconAssets name="sort-arrow-up" className="w-5 h-5 text-[#5c5c9a]" />
                                                             ) : (
-                                                                <IconAssets name="sort-arrow-down" className="w-3 h-3 text-[#5c5c9a]" />
+                                                                <IconAssets name="sort-arrow-down" className="w-5 h-5 text-[#5c5c9a]" />
                                                             )
                                                         ) : (
-                                                            <IconAssets name="sort-arrow-neutral" className="w-3 h-3 text-gray-300 group-hover:text-gray-400" />
+                                                            <IconAssets name="sort-arrow-neutral" className="w-5 h-5 text-gray-300 group-hover:text-gray-400" />
                                                         )}
                                                     </div>
                                                 </div>
@@ -367,12 +367,12 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                                                     <div className="flex flex-col shrink-0">
                                                         {sortConfig?.key === 'desc' ? (
                                                             sortConfig.direction === 'asc' ? (
-                                                                <IconAssets name="sort-arrow-up" className="w-3 h-3 text-[#5c5c9a]" />
+                                                                <IconAssets name="sort-arrow-up" className="w-5 h-5 text-[#5c5c9a]" />
                                                             ) : (
-                                                                <IconAssets name="sort-arrow-down" className="w-3 h-3 text-[#5c5c9a]" />
+                                                                <IconAssets name="sort-arrow-down" className="w-5 h-5 text-[#5c5c9a]" />
                                                             )
                                                         ) : (
-                                                            <IconAssets name="sort-arrow-neutral" className="w-3 h-3 text-gray-300 group-hover:text-gray-400" />
+                                                            <IconAssets name="sort-arrow-neutral" className="w-5 h-5 text-gray-300 group-hover:text-gray-400" />
                                                         )}
                                                     </div>
                                                 </div>
@@ -388,12 +388,12 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                                                     <div className="flex flex-col shrink-0">
                                                         {sortConfig?.key === 'count' ? (
                                                             sortConfig.direction === 'asc' ? (
-                                                                <IconAssets name="sort-arrow-up" className="w-3 h-3 text-[#5c5c9a]" />
+                                                                <IconAssets name="sort-arrow-up" className="w-5 h-5 text-[#5c5c9a]" />
                                                             ) : (
-                                                                <IconAssets name="sort-arrow-down" className="w-3 h-3 text-[#5c5c9a]" />
+                                                                <IconAssets name="sort-arrow-down" className="w-5 h-5 text-[#5c5c9a]" />
                                                             )
                                                         ) : (
-                                                            <IconAssets name="sort-arrow-neutral" className="w-3 h-3 text-gray-300 group-hover:text-gray-400" />
+                                                            <IconAssets name="sort-arrow-neutral" className="w-5 h-5 text-gray-300 group-hover:text-gray-400" />
                                                         )}
                                                     </div>
                                                 </div>
@@ -460,23 +460,20 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                                                             <div className="flex items-center gap-3">
                                                                 <button
                                                                     onClick={() => handleEdit(role)}
-                                                                    className="text-gray-600 hover:text-blue-600"
+                                                                    className="group flex items-center justify-center w-8 h-8 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                                                                     title="Edit Role"
                                                                 >
                                                                     <IconAssets
-                                                                        name="menu 16px"
-                                                                        className="w-5 h-5"
+                                                                        name="Edit"
+                                                                        className="w-5 h-5 group-hover:brightness-0 group-hover:saturate-100 group-hover:invert-27 group-hover:sepia-51 group-hover:saturate-2878 group-hover:hue-rotate-206 group-hover:brightness-104 group-hover:contrast-97"
                                                                     />
                                                                 </button>
                                                                 <button
                                                                     onClick={() => handleDelete(role)}
-                                                                    className="text-gray-600 hover:text-red-600"
+                                                                    className="group flex items-center justify-center w-8 h-8 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
                                                                     title="Delete Role"
                                                                 >
-                                                                    <IconAssets
-                                                                        name="Trash"
-                                                                        className="w-5 h-5"
-                                                                    />
+                                                                    <Trash2 className="w-4 h-4" />
                                                                 </button>
                                                             </div>
                                                         </td>
@@ -550,6 +547,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                     showNotification('success', msg);
                     jumpToLastPageRef.current = true;
                 }}
+                onModuleAdded={(msg) => showNotification('success', msg)}
             />
 
             {selectedRole && (
@@ -571,6 +569,8 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                 open={openManagePermissions}
                 onClose={() => setOpenManagePermissions(false)}
                 permissions={allPermissions}
+                onSuccess={(msg) => showNotification('success', msg)}
+                onError={(msg) => showNotification('error', msg)}
             />
         </AppLayout>
     );

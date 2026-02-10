@@ -32,10 +32,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Users Management
     Route::prefix('users')->name('users.')->group(function () {
-        Route::get('/', [UserController::class, 'index'])->name('index');
-        Route::post('/', [UserController::class, 'store'])->name('store');
-        Route::put('/{user}', [UserController::class, 'update'])->name('update');
-        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        Route::get('/', [App\Http\Controllers\UserTeamController::class, 'index'])->name('index');
+        Route::post('/', [App\Http\Controllers\UserTeamController::class, 'store'])->name('store');
+        Route::put('/{user}', [App\Http\Controllers\UserTeamController::class, 'update'])->name('update');
+        Route::delete('/{user}', [App\Http\Controllers\UserTeamController::class, 'destroy'])->name('destroy');
     });
 
     // Roles Management

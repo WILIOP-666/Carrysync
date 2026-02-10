@@ -4,78 +4,18 @@ import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
 import { type BreadcrumbItem } from '@/types';
 import InviteUserModal, { type UserFormData } from "@/components/permissions/InviteUserModal";
+import UserTable from "@/components/team/UserTable";
 
-export default function Users() {
+interface UsersProps {
+  users: any[]; // UserTable will handle the specific type
+  roles: any[];
+  branches: any[];
+}
+
+import { router } from '@inertiajs/react';
+
+export default function Users({ users, roles: initialRoles, branches: initialBranches }: UsersProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // BADGE COLOR MAPPING (UI EXACT COLORS)
-  const badgeStyles: Record<string, string> = {
-    green: "bg-green-100 text-green-700",
-    red: "bg-red-100 text-red-700",
-    orange: "bg-orange-100 text-orange-700",
-    yellow: "bg-yellow-100 text-yellow-700",
-    blue: "bg-blue-100 text-blue-700",
-    purple: "bg-purple-100 text-purple-700",
-    gray: "bg-gray-100 text-gray-700",
-  };
-
-  // DUMMY DATA
-  const [users, setUsers] = useState([
-    {
-      avatar: "/assets/Avatar1.svg",
-      name: "Nisha Giri Puri",
-      email: "nisha@nps.com",
-      title: "Manager",
-      role: { label: "Superadmin", color: "green" },
-      branch: { label: "Head Office", color: "orange" },
-      status: { label: "Inactive", color: "red" },
-    },
-    {
-      avatar: "/assets/avatar2.svg",
-      name: "Paityn Carder",
-      email: "tclark@hotmail.com",
-      title: "Clerk",
-      role: { label: "Admin", color: "red" },
-      branch: { label: "Home Branch", color: "yellow" },
-      status: { label: "Active", color: "green" },
-    },
-    {
-      avatar: "/assets/avatar3.svg",
-      name: "Leo Septimus",
-      email: "cgeorge@icloud.com",
-      title: "Title",
-      role: { label: "Manager", color: "yellow" },
-      branch: { label: "Nepalgunj", color: "green" },
-      status: { label: "Active", color: "green" },
-    },
-    {
-      avatar: "/assets/avatar1.svg",
-      name: "Cooper Aminoff",
-      email: "khernandez@gmail.com",
-      title: "Title",
-      role: { label: "Staff", color: "blue" },
-      branch: { label: "Birgunj", color: "yellow" },
-      status: { label: "Pending", color: "orange" },
-    },
-    {
-      avatar: "/assets/avatar2.svg",
-      name: "Alena Press",
-      email: "crobinson@yahoo.com",
-      title: "Editor",
-      role: { label: "Editor", color: "purple" },
-      branch: { label: "Pokhara", color: "gray" },
-      status: { label: "Active", color: "green" },
-    },
-    {
-      avatar: "/assets/avatar3.svg",
-      name: "Anika Mango",
-      email: "nsanchez@yahoo.com",
-      title: "Title",
-      role: { label: "Viewer", color: "yellow" },
-      branch: { label: "Kathmandu", color: "blue" },
-      status: { label: "Pending", color: "yellow" },
-    },
-  ]);
 
   const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -88,60 +28,137 @@ export default function Users() {
     },
   ];
 
+  const badgeStyles: Record<string, string> = {
+    green: "bg-green-100 text-green-700",
+    red: "bg-red-100 text-red-700",
+    orange: "bg-orange-100 text-orange-700",
+    yellow: "bg-yellow-100 text-yellow-700",
+    blue: "bg-blue-100 text-blue-700",
+    purple: "bg-purple-100 text-purple-700",
+    gray: "bg-gray-100 text-gray-700",
+  };
+
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+
+  const handleSort = (key: string) => {
+    setSortConfig((current) => {
+      if (current?.key === key) {
+        if (current.direction === 'asc') return { key, direction: 'desc' };
+        if (current.direction === 'desc') return null;
+      }
+      return { key, direction: 'asc' };
+    });
+  };
+
+  // Role Hierarchy (Lower index = Higher rank)
+  const roleOrder = [
+    'Super Admin',
+    'Admin',
+    'Manager',
+    'Agent',
+    'Editor',
+    'Staff',
+    'Viewer'
+  ];
+
+  const sortedUsers = [...users].sort((a, b) => {
+    if (!sortConfig) return 0;
+    const { key, direction } = sortConfig;
+
+    let aValue: any = "";
+    let bValue: any = "";
+
+    if (key === 'role') {
+      const getHighestRoleIndex = (roles: any[]) => {
+        if (!roles || roles.length === 0) return 999;
+        const indices = roles.map((r: any) => {
+          const idx = roleOrder.indexOf(r.label);
+          return idx === -1 ? 999 : idx; // Unknown roles go to bottom
+        });
+        return Math.min(...indices);
+      };
+
+      const aIndex = getHighestRoleIndex(a.roles);
+      const bIndex = getHighestRoleIndex(b.roles);
+
+      if (aIndex < bIndex) return direction === 'asc' ? -1 : 1;
+      if (aIndex > bIndex) return direction === 'asc' ? 1 : -1;
+      return 0;
+
+    } else if (key === 'branch') {
+      const aLabel = (a.branch?.label || "").toLowerCase();
+      const bLabel = (b.branch?.label || "").toLowerCase();
+      const headOffice = "head office";
+
+      // "Head Office" always on top
+      if (aLabel === headOffice && bLabel !== headOffice) return direction === 'asc' ? -1 : 1;
+      if (bLabel === headOffice && aLabel !== headOffice) return direction === 'asc' ? 1 : -1;
+
+      aValue = aLabel;
+      bValue = bLabel;
+    } else if (key === 'status') {
+      const aStatus = (a.status?.label || "").toLowerCase();
+      const bStatus = (b.status?.label || "").toLowerCase();
+
+      const statusPriority: Record<string, number> = {
+        'active': 1,
+        'pending': 2,
+        'inactive': 3
+      };
+
+      const aPrio = statusPriority[aStatus] || 99;
+      const bPrio = statusPriority[bStatus] || 99;
+
+      if (aPrio < bPrio) return direction === 'asc' ? -1 : 1;
+      if (aPrio > bPrio) return direction === 'asc' ? 1 : -1;
+      return 0;
+    } else {
+      aValue = (a[key] || "").toString().toLowerCase();
+      bValue = (b[key] || "").toString().toLowerCase();
+    }
+
+    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
+    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+
   // Handle modal submit
   const handleInviteUser = (userData: UserFormData) => {
-    // Map role and branch to colors based on your existing logic
-    const roleColorMap: Record<string, string> = {
-      Superadmin: "green",
-      Admin: "red",
-      Manager: "yellow",
-      Staff: "blue",
-      Editor: "purple",
-      Viewer: "yellow",
-    };
+    router.post(route('users.store'), userData as any, {
+      onSuccess: () => {
+        setIsModalOpen(false);
+      }
+    });
+  };
 
-    const branchColorMap: Record<string, string> = {
-      "Head Office": "orange",
-      "Home Branch": "yellow",
-      Kathmandu: "blue",
-      Pokhara: "gray",
-      Nepalgunj: "green",
-      Birgunj: "yellow",
-    };
+  // Sort Options for Dropdowns
+  const sortedRoles = [...initialRoles].sort((a, b) => {
+    const idxA = roleOrder.indexOf(a.role_name); // Assuming role_name is the key
+    const idxB = roleOrder.indexOf(b.role_name);
+    return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+  });
 
-    const statusColorMap: Record<string, string> = {
-      Active: "green",
-      Inactive: "red",
-      Pending: "orange",
-    };
+  const sortedBranches = [...initialBranches].sort((a, b) => {
+    const nameA = a.office_name.toLowerCase();
+    const nameB = b.office_name.toLowerCase();
+    if (nameA === 'head office') return -1;
+    if (nameB === 'head office') return 1;
+    return nameA.localeCompare(nameB);
+  });
 
-    // Create new user object
-    const newUser = {
-      avatar: "/assets/avatar1.svg", // Default avatar
-      name: userData.name,
-      email: userData.email,
-      title: userData.title,
-      role: {
-        label: userData.role,
-        color: roleColorMap[userData.role] || "gray",
-      },
-      branch: {
-        label: userData.branch,
-        color: branchColorMap[userData.branch] || "gray",
-      },
-      status: {
-        label: userData.status,
-        color: statusColorMap[userData.status] || "gray",
-      },
-    };
+  const statusOptions = ['Active', 'Pending', 'Inactive'];
 
-    // Add to users list
-    setUsers([...users, newUser]);
-
-    // In a real app, you would send this data to your backend:
-    // await axios.post('/api/users/invite', userData);
-
-    console.log("New user invited:", userData);
+  const handleUpdateUser = (id: number, field: string, value: string) => {
+    // Optimistic update could be handled here or rely on Inertia reload
+    router.put(route('users.update', id), {
+      field,
+      value
+    }, {
+      preserveScroll: true,
+      onSuccess: () => {
+        // Optional: Show notification
+      }
+    });
   };
 
   return (
@@ -221,79 +238,16 @@ export default function Users() {
 
           {/* TABLE */}
           <div className="px-4 pb-4 mt-4">
-            <div className="rounded-xl border border-gray-200 overflow-hidden max-w-full">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                      {[
-                        "Name",
-                        "Email",
-                        "Title",
-                        "Role",
-                        "Branch",
-                        "Status",
-                        "Actions",
-                      ].map((col) => (
-                        <th
-                          key={col}
-                          className="text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap">
-                          {col}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {users.map((user, index) => (
-                      <tr
-                        key={index}
-                        className="hover:bg-gray-50 border-b border-gray-200">
-                        <td className="px-4 py-3 flex items-center gap-2">
-                          <img
-                            src={user.avatar}
-                            className="w-8 h-8 rounded-full" />
-                          {user.name}
-                        </td>
-
-                        <td className="px-4 py-3 text-blue-600">
-                          {user.email}
-                        </td>
-
-                        <td className="px-4 py-3">{user.title}</td>
-
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.role.color]}`}>
-                            {user.role.label}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.branch.color]}`}>
-                            {user.branch.label}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color]}`}>
-                            {user.status.label}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3 text-center">
-                          <IconAssets
-                            name="Edit"
-                            className="w-5 h-5 opacity-70 hover:opacity-100 cursor-pointer mx-auto" />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <UserTable
+              users={sortedUsers}
+              badgeStyles={badgeStyles}
+              sortConfig={sortConfig}
+              onSort={handleSort}
+              roles={sortedRoles}
+              branches={sortedBranches}
+              statusOptions={statusOptions}
+              onUpdateUser={handleUpdateUser}
+            />
           </div>
 
           {/* PAGINATION */}
