@@ -7,15 +7,24 @@ import InviteUserModal, { type UserFormData } from "@/components/permissions/Inv
 import UserTable from "@/components/team/UserTable";
 
 interface UsersProps {
-  users: any[]; // UserTable will handle the specific type
+  users: any[];
   roles: any[];
   branches: any[];
+  flash?: {
+    new_user_id?: number;
+  };
 }
 
 import { router } from '@inertiajs/react';
 
-export default function Users({ users, roles: initialRoles, branches: initialBranches }: UsersProps) {
+export default function Users({ users, roles: initialRoles, branches: initialBranches, flash }: UsersProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Pagination & Sorting State
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 8;
+  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -38,8 +47,6 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     gray: "bg-gray-100 text-gray-700",
   };
 
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-
   const handleSort = (key: string) => {
     setSortConfig((current) => {
       if (current?.key === key) {
@@ -61,7 +68,16 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     'Viewer'
   ];
 
-  const sortedUsers = [...users].sort((a, b) => {
+  // Process Data: Filter -> Sort
+  const processedData = [...(users as any[])].filter(user => {
+    if (!searchQuery) return true;
+    const lowerQuery = searchQuery.toLowerCase();
+    return (
+      user.name.toLowerCase().includes(lowerQuery) ||
+      user.email.toLowerCase().includes(lowerQuery) ||
+      (user.title || '').toLowerCase().includes(lowerQuery)
+    );
+  }).sort((a, b) => {
     if (!sortConfig) return 0;
     const { key, direction } = sortConfig;
 
@@ -122,11 +138,36 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     return 0;
   });
 
+  // Pagination Logic
+  const totalPages = Math.ceil(processedData.length / ITEMS_PER_PAGE);
+  const paginatedData = processedData.slice(
+    (currentPage - 1) * ITEMS_PER_PAGE,
+    currentPage * ITEMS_PER_PAGE
+  );
+
+  // Validate current page if data shrinks (e.g. search)
+  if (totalPages > 0 && currentPage > totalPages) {
+    setCurrentPage(totalPages);
+  } else if (totalPages === 0 && currentPage !== 1) {
+    setCurrentPage(1);
+  }
+
   // Handle modal submit
+  const [isInviteProcessing, setIsInviteProcessing] = useState(false);
+
   const handleInviteUser = (userData: UserFormData) => {
-    router.post(route('users.store'), userData as any, {
+    setIsInviteProcessing(true);
+    router.post('/users', userData as any, {
+      preserveScroll: true,
       onSuccess: () => {
         setIsModalOpen(false);
+        setIsInviteProcessing(false);
+      },
+      onError: () => {
+        setIsInviteProcessing(false);
+      },
+      onFinish: () => {
+        setIsInviteProcessing(false);
       }
     });
   };
@@ -150,7 +191,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
   const handleUpdateUser = (id: number, field: string, value: string) => {
     // Optimistic update could be handled here or rely on Inertia reload
-    router.put(route('users.update', id), {
+    router.put(`/users/${id}`, {
       field,
       value
     }, {
@@ -214,6 +255,8 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 <input
                   type="text"
                   placeholder="Search Particular"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500" />
               </div>
 
@@ -239,7 +282,8 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
           {/* TABLE */}
           <div className="px-4 pb-4 mt-4">
             <UserTable
-              users={sortedUsers}
+              users={paginatedData}
+              newUserId={flash?.new_user_id}
               badgeStyles={badgeStyles}
               sortConfig={sortConfig}
               onSort={handleSort}
@@ -247,28 +291,10 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
               branches={sortedBranches}
               statusOptions={statusOptions}
               onUpdateUser={handleUpdateUser}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
             />
-          </div>
-
-          {/* PAGINATION */}
-          <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600">
-            <button className="px-3 py-1 border rounded hover:bg-gray-100">
-              Previous
-            </button>
-
-            <div className="flex items-center gap-1">
-              <button className="px-3 py-1 border rounded bg-gray-300">1</button>
-              <button className="px-3 py-1 border rounded hover:bg-gray-100">
-                2
-              </button>
-              <button className="px-3 py-1 border rounded hover:bg-gray-100">
-                3
-              </button>
-            </div>
-
-            <button className="px-3 py-1 border rounded hover:bg-gray-100">
-              Next
-            </button>
           </div>
         </div>
       </div>
@@ -278,6 +304,10 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleInviteUser}
+        roles={sortedRoles}
+        branches={sortedBranches}
+        badgeStyles={badgeStyles}
+        isLoading={isInviteProcessing}
       />
     </AppLayout>
   );

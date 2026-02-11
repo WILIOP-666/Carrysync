@@ -1,10 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { IconAssets } from "@/components/icon-assets";
+import { usePage } from '@inertiajs/react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { PageProps } from '@inertiajs/core';
 
 interface InviteUserModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (userData: UserFormData) => void;
+    roles: any[];
+    branches: any[];
+    badgeStyles: Record<string, string>;
+    isLoading?: boolean;
 }
 
 export interface UserFormData {
@@ -20,7 +33,30 @@ export default function InviteUserModal({
     isOpen,
     onClose,
     onSubmit,
+    roles = [],
+    branches = [],
+    badgeStyles = {},
+    isLoading = false,
 }: InviteUserModalProps) {
+    const { errors: serverErrors } = usePage<any>().props;
+
+    // Lock body scroll when modal is open
+    useEffect(() => {
+        if (isOpen) {
+            const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+            document.body.style.paddingRight = `${scrollbarWidth}px`;
+            document.body.style.overflow = 'hidden';
+        } else {
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+        }
+
+        return () => {
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+        };
+    }, [isOpen]);
+
     const [formData, setFormData] = useState<UserFormData>({
         name: "",
         email: "",
@@ -32,27 +68,23 @@ export default function InviteUserModal({
 
     const [errors, setErrors] = useState<Partial<UserFormData>>({});
 
-    // Form options
-    const roles = ["Superadmin", "Admin", "Manager", "Staff", "Editor", "Viewer"];
-    const branches = [
-        "Head Office",
-        "Home Branch",
-        "Kathmandu",
-        "Pokhara",
-        "Nepalgunj",
-        "Birgunj",
-    ];
     const statuses = ["Active", "Inactive", "Pending"];
 
     const handleChange = (
-        e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+        field: string, value: string
+    ) => {
+        setFormData((prev) => ({ ...prev, [field]: value }));
+        // Clear error when user starts typing
+        if (errors[field as keyof UserFormData]) {
+            setErrors((prev) => ({ ...prev, [field]: "" }));
+        }
+    };
+
+    const handleInputChange = (
+        e: React.ChangeEvent<HTMLInputElement>
     ) => {
         const { name, value } = e.target;
-        setFormData((prev) => ({ ...prev, [name]: value }));
-        // Clear error when user starts typing
-        if (errors[name as keyof UserFormData]) {
-            setErrors((prev) => ({ ...prev, [name]: "" }));
-        }
+        handleChange(name, value);
     };
 
     const validateForm = (): boolean => {
@@ -77,7 +109,7 @@ export default function InviteUserModal({
         e.preventDefault();
         if (validateForm()) {
             onSubmit(formData);
-            handleClose();
+            // handleClose(); // Removed: Parent handles closing on success
         }
     };
 
@@ -100,7 +132,7 @@ export default function InviteUserModal({
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             {/* Backdrop */}
             <div
-                className="absolute inset-0 bg-black bg-opacity-50"
+                className="absolute inset-0 bg-black/40"
                 onClick={handleClose}
             />
 
@@ -138,13 +170,13 @@ export default function InviteUserModal({
                                 id="name"
                                 name="name"
                                 value={formData.name}
-                                onChange={handleChange}
+                                onChange={handleInputChange}
                                 placeholder="Enter full name"
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.name ? "border-red-500" : "border-gray-300"
+                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.name || serverErrors.name ? "border-red-500" : "border-gray-300"
                                     }`}
                             />
-                            {errors.name && (
-                                <p className="text-red-500 text-xs mt-1">{errors.name}</p>
+                            {(errors.name || serverErrors.name) && (
+                                <p className="text-red-500 text-xs mt-1">{errors.name || serverErrors.name}</p>
                             )}
                         </div>
 
@@ -161,13 +193,13 @@ export default function InviteUserModal({
                                 id="email"
                                 name="email"
                                 value={formData.email}
-                                onChange={handleChange}
+                                onChange={handleInputChange}
                                 placeholder="user@example.com"
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.email ? "border-red-500" : "border-gray-300"
+                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.email || serverErrors.email ? "border-red-500" : "border-gray-300"
                                     }`}
                             />
-                            {errors.email && (
-                                <p className="text-red-500 text-xs mt-1">{errors.email}</p>
+                            {(errors.email || serverErrors.email) && (
+                                <p className="text-red-500 text-xs mt-1">{errors.email || serverErrors.email}</p>
                             )}
                         </div>
 
@@ -184,13 +216,13 @@ export default function InviteUserModal({
                                 id="title"
                                 name="title"
                                 value={formData.title}
-                                onChange={handleChange}
+                                onChange={handleInputChange}
                                 placeholder="e.g., Manager, Clerk, Editor"
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.title ? "border-red-500" : "border-gray-300"
+                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.title || serverErrors.title ? "border-red-500" : "border-gray-300"
                                     }`}
                             />
-                            {errors.title && (
-                                <p className="text-red-500 text-xs mt-1">{errors.title}</p>
+                            {(errors.title || serverErrors.title) && (
+                                <p className="text-red-500 text-xs mt-1">{errors.title || serverErrors.title}</p>
                             )}
                         </div>
 
@@ -202,23 +234,33 @@ export default function InviteUserModal({
                             >
                                 Role <span className="text-red-500">*</span>
                             </label>
-                            <select
-                                id="role"
-                                name="role"
+                            <Select
                                 value={formData.role}
-                                onChange={handleChange}
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.role ? "border-red-500" : "border-gray-300"
-                                    }`}
+                                onValueChange={(value) => handleChange('role', value === 'unselected_role_placeholder' ? '' : value)}
                             >
-                                <option value="">Select a role</option>
-                                {roles.map((role) => (
-                                    <option key={role} value={role}>
-                                        {role}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.role && (
-                                <p className="text-red-500 text-xs mt-1">{errors.role}</p>
+                                <SelectTrigger className={`w-full ${errors.role || serverErrors.role ? "border-red-500" : "border-gray-300"}`}>
+                                    <SelectValue placeholder="Select a role" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="unselected_role_placeholder">
+                                        <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">
+                                            Select a role
+                                        </span>
+                                    </SelectItem>
+                                    {roles.map((role) => {
+                                        const color = role.color || 'gray';
+                                        return (
+                                            <SelectItem key={role.id || role.role_name} value={role.role_name}>
+                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"}`}>
+                                                    {role.role_name}
+                                                </span>
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {(errors.role || serverErrors.role) && (
+                                <p className="text-red-500 text-xs mt-1">{errors.role || serverErrors.role}</p>
                             )}
                         </div>
 
@@ -230,23 +272,33 @@ export default function InviteUserModal({
                             >
                                 Branch <span className="text-red-500">*</span>
                             </label>
-                            <select
-                                id="branch"
-                                name="branch"
+                            <Select
                                 value={formData.branch}
-                                onChange={handleChange}
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.branch ? "border-red-500" : "border-gray-300"
-                                    }`}
+                                onValueChange={(value) => handleChange('branch', value === 'unselected_branch_placeholder' ? '' : value)}
                             >
-                                <option value="">Select a branch</option>
-                                {branches.map((branch) => (
-                                    <option key={branch} value={branch}>
-                                        {branch}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.branch && (
-                                <p className="text-red-500 text-xs mt-1">{errors.branch}</p>
+                                <SelectTrigger className={`w-full ${errors.branch || serverErrors.branch ? "border-red-500" : "border-gray-300"}`}>
+                                    <SelectValue placeholder="Select a branch" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="unselected_branch_placeholder">
+                                        <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">
+                                            Select a branch
+                                        </span>
+                                    </SelectItem>
+                                    {branches.map((branch) => {
+                                        const color = branch.color || 'gray';
+                                        return (
+                                            <SelectItem key={branch.id || branch.office_name} value={branch.office_name}>
+                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"}`}>
+                                                    {branch.office_name}
+                                                </span>
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {(errors.branch || serverErrors.branch) && (
+                                <p className="text-red-500 text-xs mt-1">{errors.branch || serverErrors.branch}</p>
                             )}
                         </div>
 
@@ -258,43 +310,67 @@ export default function InviteUserModal({
                             >
                                 Status <span className="text-red-500">*</span>
                             </label>
-                            <select
-                                id="status"
-                                name="status"
+                            <Select
                                 value={formData.status}
-                                onChange={handleChange}
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.status ? "border-red-500" : "border-gray-300"
-                                    }`}
+                                onValueChange={(value) => handleChange('status', value === 'unselected_status_placeholder' ? '' : value)}
                             >
-                                <option value="">Select status</option>
-                                {statuses.map((status) => (
-                                    <option key={status} value={status}>
-                                        {status}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.status && (
-                                <p className="text-red-500 text-xs mt-1">{errors.status}</p>
+                                <SelectTrigger className={`w-full ${errors.status || serverErrors.status ? "border-red-500" : "border-gray-300"}`}>
+                                    <SelectValue placeholder="Select status" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="unselected_status_placeholder">
+                                        <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">
+                                            Select status
+                                        </span>
+                                    </SelectItem>
+                                    {statuses.map((status) => {
+                                        const colorMap: Record<string, string> = {
+                                            'Active': 'green',
+                                            'Pending': 'orange',
+                                            'Inactive': 'red'
+                                        };
+                                        const color = colorMap[status] || 'gray';
+                                        return (
+                                            <SelectItem key={status} value={status}>
+                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"}`}>
+                                                    {status}
+                                                </span>
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {(errors.status || serverErrors.status) && (
+                                <p className="text-red-500 text-xs mt-1">{errors.status || serverErrors.status}</p>
                             )}
                         </div>
                     </div>
 
                     {/* Footer Buttons */}
-                    <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
-                        <button
-                            type="button"
-                            onClick={handleClose}
-                            className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            className="px-4 py-2 bg-[#4747A4] text-white rounded-md hover:bg-[#3F3F94] transition flex items-center gap-2"
-                        >
-                            <IconAssets name="send-01" className="w-4 h-4" />
-                            Send Invitation
-                        </button>
+                    <div className="flex flex-col sm:flex-row items-center justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
+                        {(Object.keys(errors).length > 0 || Object.keys(serverErrors).length > 0) && (
+                            <p className="text-red-500 text-sm mr-auto sm:mr-4">
+                                Please fill in all required fields or fix errors.
+                            </p>
+                        )}
+                        <div className="flex gap-3 w-full sm:w-auto">
+                            <button
+                                type="button"
+                                onClick={handleClose}
+                                disabled={isLoading}
+                                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={isLoading}
+                                className={`px-4 py-2 bg-[#4747A4] text-white rounded-md hover:bg-[#3F3F94] transition flex items-center justify-center gap-2 flex-1 sm:flex-none ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            >
+                                <IconAssets name="send-01" className="w-4 h-4" />
+                                Send Invitation
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
