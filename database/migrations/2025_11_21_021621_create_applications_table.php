@@ -13,7 +13,6 @@ return new class extends Migration
     {
         Schema::create('applications', function (Blueprint $table) {
             $table->id('application_id');
-            $table->string('application_name');
             $table->unsignedBigInteger('workflow_id');
             $table->unsignedBigInteger('partner_id');
             $table->unsignedBigInteger('product_id');

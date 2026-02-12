@@ -10,7 +10,8 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Plus } from 'lucide-react';
-import { BranchCard, BranchPagination, type Branch } from '.';
+import { BranchCard, BranchPagination } from '.';
+import { Branch } from '@/types/branch';
 
 interface BranchTabsProps {
     branches: Branch[];
@@ -48,7 +49,7 @@ export function BranchTabs({ branches, onAddBranch, onEditBranch }: BranchTabsPr
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 p-6 w-3/4">
                     {branches.map((branch) => (
                         <BranchCard
-                            key={branch.id}
+                            key={branch.office_branch_id}
                             branch={branch}
                             onEdit={onEditBranch}
                         />

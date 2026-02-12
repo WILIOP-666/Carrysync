@@ -15,6 +15,7 @@ import {
     Puzzle,
     Cable,
 } from 'lucide-react';
+import { IconAssets } from '@/components/icon-assets';
 import { Link } from '@inertiajs/react';
 import { Input } from '@/components/ui/input';
 import { Search } from 'lucide-react';
@@ -26,6 +27,10 @@ interface SettingsNavItem {
     href: string;
     icon: React.ComponentType<{ className?: string }>;
 }
+
+const ServiceIcon = ({ className }: { className?: string }) => (
+    <IconAssets name="service" className={className} />
+);
 
 const settingsNavItems: SettingsNavItem[] = [
     {
@@ -51,7 +56,7 @@ const settingsNavItems: SettingsNavItem[] = [
     {
         title: 'Services',
         href: '/settings/services',
-        icon: Wrench,
+        icon: ServiceIcon,
     },
     {
         title: 'Templates',

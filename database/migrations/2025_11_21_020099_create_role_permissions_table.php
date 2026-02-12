@@ -17,6 +17,7 @@ return new class extends Migration
             $table->unsignedBigInteger('permission_id');
             $table->foreign('role_id')->references('role_id')->on('roles');
             $table->foreign('permission_id')->references('id')->on('permissions');
+            $table->unique(['role_id', 'permission_id']);
             $table->timestamps();
         });
     }

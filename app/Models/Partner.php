@@ -53,6 +53,6 @@ class Partner extends Model
     }
 
     public function products() {
-        return $this->hasMany(Products::class, 'partner_id', 'partner_id');
+        return $this->hasMany(Product::class, 'partner_id', 'partner_id');
     }
 }

@@ -1,8 +1,22 @@
 import { useState, useEffect } from "react";
 import { IconAssets } from "@/components/icon-assets";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { UserMenuContent } from "@/components/user-menu-content";
+import { usePage } from "@inertiajs/react";
+import type { SharedData } from "@/types";
+import { Link } from '@inertiajs/react';
+import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
+import { edit } from '@/routes/profile';
 
 export default function Navbar() {
   const [isSaving, setIsSaving] = useState(true);
+  const page = usePage<SharedData>();
+  const { auth } = page.props;
+  const cleanup = useMobileNavigation();
 
   useEffect(() => {
     // simulasi: berubah dari Saving → Saved setelah 2 detik
@@ -34,7 +48,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-            <IconAssets name="checkmark-circle-02" className="w-5 h-5" />
+              <IconAssets name="checkmark-circle-02" className="w-5 h-5" />
               <span className="text-sm text-gray-500 transition-opacity duration-300">
                 Saved
               </span>
@@ -45,7 +59,7 @@ export default function Navbar() {
 
       {/* === RIGHT SECTION === */}
       <div className="flex items-center gap-3">
-        <button className="bg-[#4747A4] w-9 h-9  text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
+        <button className="bg-[#4747A4] w-9 h-9 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
           <IconAssets name="plus" className="w-6 h-6" />
         </button>
 
@@ -60,22 +74,37 @@ export default function Navbar() {
           <IconAssets name="mail-03" className="w-5 h-5" />
         </div>
 
-        <div className="bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+        {/* SETTINGS BUTTON - NOW FUNCTIONAL */}
+        <Link
+          href={edit()}
+          as="button"
+          prefetch
+          onClick={cleanup}
+          className="bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer"
+        >
           <IconAssets name="setting-01" className="w-5 h-5" />
-        </div>
+        </Link>
 
         <div className="bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
           <IconAssets name="Search" className="w-5 h-5" />
         </div>
 
-        <div className="relative flex items-center">
-          <img
-            src="/assets/Avatar.svg"
-            className="w-10 h-10 rounded-full object-cover"
-            alt="avatar"
-          />
-          <IconAssets name="chevron-down" className="w-4 h-4 ml-2 opacity-70 cursor-pointer" />
-        </div>
+        {/* DROPDOWN MENU FOR AVATAR */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <div className="relative flex items-center cursor-pointer hover:opacity-80 transition">
+              <img
+                src="/assets/Avatar.svg"
+                className="w-10 h-10 rounded-full object-cover"
+                alt="avatar"
+              />
+              <IconAssets name="chevron-down" className="w-4 h-4 ml-2 opacity-70" />
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end">
+            <UserMenuContent user={auth.user} />
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );

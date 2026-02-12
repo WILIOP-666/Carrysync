@@ -9,6 +9,8 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '../../layouts/app-layout';
+import CreateTaskForm from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/createTaskForm';
+
 
 interface Task {
     id: number;
@@ -109,6 +111,7 @@ export default function Index() {
     const [selectedTasks, setSelectedTasks] = useState<number[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
     const [activeTab, setActiveTab] = useState('Application');
+    const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
 
     const priorityStyles = {
         Low: 'border-brand-primary text-brand-dark bg-transparent',
@@ -198,7 +201,11 @@ export default function Index() {
                     {/* Action Bar */}
                     <div className="flex items-center justify-between bg-white px-6 py-3">
                         <div className="flex flex-1 items-center gap-6">
-                            <button className="bg-brand-primary flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium text-black shadow-sm">
+                            {/* 3. UBAH TOMBOL NEW TASK */}
+                            <button
+                                onClick={() => setIsCreateTaskOpen(true)}
+                                className="bg-brand-primary flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium text-black shadow-sm"
+                            >
                                 <Plus className="h-5 w-5" />
                                 <span>New Task</span>
                             </button>
@@ -322,45 +329,45 @@ export default function Index() {
                                                 <td className="px-4 py-2">
                                                     {task.attachments.length >
                                                         0 && (
-                                                        <div className="flex items-center gap-2">
-                                                            <div className="flex h-8 w-8 items-center justify-center">
-                                                                {task
-                                                                    .attachments[0]
-                                                                    .type ===
-                                                                'pdf' ? (
-                                                                    <div className="relative h-8 w-8">
-                                                                        <div className="absolute inset-0 rounded-sm bg-red-600" />
-                                                                        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-white">
-                                                                            PDF
-                                                                        </span>
-                                                                    </div>
-                                                                ) : (
-                                                                    <div className="relative h-8 w-8">
-                                                                        <div className="absolute inset-0 rounded-sm bg-blue-500" />
-                                                                        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-white">
-                                                                            IMG
-                                                                        </span>
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                            <div>
-                                                                <div className="text-grey-h1 text-xs font-medium">
-                                                                    {
-                                                                        task
-                                                                            .attachments[0]
-                                                                            .name
-                                                                    }
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="flex h-8 w-8 items-center justify-center">
+                                                                    {task
+                                                                        .attachments[0]
+                                                                        .type ===
+                                                                        'pdf' ? (
+                                                                        <div className="relative h-8 w-8">
+                                                                            <div className="absolute inset-0 rounded-sm bg-red-600" />
+                                                                            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-white">
+                                                                                PDF
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <div className="relative h-8 w-8">
+                                                                            <div className="absolute inset-0 rounded-sm bg-blue-500" />
+                                                                            <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold text-white">
+                                                                                IMG
+                                                                            </span>
+                                                                        </div>
+                                                                    )}
                                                                 </div>
-                                                                <div className="text-grey-h3 text-xs font-normal">
-                                                                    {
-                                                                        task
-                                                                            .attachments[0]
-                                                                            .size
-                                                                    }
+                                                                <div>
+                                                                    <div className="text-grey-h1 text-xs font-medium">
+                                                                        {
+                                                                            task
+                                                                                .attachments[0]
+                                                                                .name
+                                                                        }
+                                                                    </div>
+                                                                    <div className="text-grey-h3 text-xs font-normal">
+                                                                        {
+                                                                            task
+                                                                                .attachments[0]
+                                                                                .size
+                                                                        }
+                                                                    </div>
                                                                 </div>
                                                             </div>
-                                                        </div>
-                                                    )}
+                                                        )}
                                                 </td>
                                                 <td className="px-4 py-2">
                                                     <div className="flex items-center gap-2">
@@ -404,11 +411,10 @@ export default function Index() {
                             {[1, 2, 3, '...', 8, 9, 10].map((page, index) => (
                                 <button
                                     key={index}
-                                    className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium ${
-                                        page === 1
-                                            ? 'bg-main-fill text-grey-h1'
-                                            : 'text-grey-h1'
-                                    }`}
+                                    className={`flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium ${page === 1
+                                        ? 'bg-main-fill text-grey-h1'
+                                        : 'text-grey-h1'
+                                        }`}
                                 >
                                     {page}
                                 </button>
@@ -433,6 +439,21 @@ export default function Index() {
                         </button>
                     </div>
                 </div>
+                {/* 4. RENDER MODAL CREATE TASK DI BAGIAN BAWAH */}
+                {isCreateTaskOpen && (
+                    <div
+                        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
+                        onClick={() => setIsCreateTaskOpen(false)} // Tutup jika klik di luar form
+                    >
+                        {/* Stop propagation agar klik di dalam form tidak menutup modal */}
+                        <div onClick={(e) => e.stopPropagation()}>
+                            <CreateTaskForm
+                                open={isCreateTaskOpen}
+                                onClose={() => setIsCreateTaskOpen(false)}
+                            />
+                        </div>
+                    </div>
+                )}
             </div>
         </AppLayout>
     );

@@ -27,9 +27,15 @@ interface EmailAccountFormProps {
     formData: FormData;
     onFormDataChange: (data: FormData) => void;
     idPrefix?: string;
+    availableUsers?: Array<{ id: number; name: string }>;
 }
 
-export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: EmailAccountFormProps) {
+export function EmailAccountForm({
+    formData,
+    onFormDataChange,
+    idPrefix = '',
+    availableUsers = [],
+}: EmailAccountFormProps) {
     const [showUserSelect, setShowUserSelect] = useState(false);
     const [userSearch, setUserSearch] = useState('');
 
@@ -38,7 +44,7 @@ export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: 
     };
 
     // Sample users for dropdown
-    const availableUsers = [
+    const fallbackUsers = [
         { id: 1, name: 'John Doe' },
         { id: 2, name: 'Jane Smith' },
         { id: 3, name: 'Bob Johnson' },
@@ -46,7 +52,9 @@ export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: 
         { id: 5, name: 'Charlie Wilson' },
     ];
 
-    const filteredUsers = availableUsers.filter(
+    const users = availableUsers.length > 0 ? availableUsers : fallbackUsers;
+
+    const filteredUsers = users.filter(
         (user) =>
             user.name.toLowerCase().includes(userSearch.toLowerCase()) &&
             !formData.selectedUsers.some((u) => u.id === user.id)
@@ -123,6 +131,8 @@ export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: 
                 </div>
             </div>
 
+            <hr className="border-gray-200" />
+
             {/* Incoming Emails Section */}
             <div className="space-y-4 bg-white p-6 rounded-lg">
                 <h3 className="font-semibold text-base text-gray-900">Incoming Emails</h3>
@@ -157,6 +167,8 @@ export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: 
                     </div>
                 </div>
             </div>
+
+            <hr className="border-gray-200" />
 
             {/* User Sharing Section */}
             <div className="space-y-4 bg-white p-6 rounded-lg">
@@ -212,6 +224,8 @@ export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: 
                 </div>
             </div>
 
+            <hr className="border-gray-200" />
+
             {/* Company Email Signature Section */}
             <div className="space-y-4 bg-white p-6 rounded-lg">
                 <h3 className="font-semibold text-base text-gray-900">Company Email Signature</h3>
@@ -261,6 +275,8 @@ export function EmailAccountForm({ formData, onFormDataChange, idPrefix = '' }: 
                     />
                 </div>
             </div>
+
+            <hr className="border-gray-200" />
 
             {/* Attachments Section */}
             <div className="space-y-4 bg-white p-6 rounded-lg">

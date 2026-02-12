@@ -107,8 +107,8 @@ export default function CreateTaskForm({ open, onClose }: CreateTaskFormProps) {
             type: file.type.includes('pdf')
                 ? 'pdf'
                 : file.type.includes('image')
-                  ? 'img'
-                  : 'doc',
+                    ? 'img'
+                    : 'doc',
             progress: 0,
             source: 'local',
         }));
@@ -403,10 +403,10 @@ export default function CreateTaskForm({ open, onClose }: CreateTaskFormProps) {
                                                 (sf) => sf.id === f.id,
                                             ),
                                     ).length === 0 && (
-                                        <div className="px-4 py-2.5 text-xs text-gray-400">
-                                            All followers selected
-                                        </div>
-                                    )}
+                                            <div className="px-4 py-2.5 text-xs text-gray-400">
+                                                All followers selected
+                                            </div>
+                                        )}
                                 </div>
                             )}
                         </div>
@@ -475,11 +475,10 @@ export default function CreateTaskForm({ open, onClose }: CreateTaskFormProps) {
 
                     {/* Drag & Drop Area */}
                     <div
-                        className={`flex flex-col items-center gap-4 rounded-lg border border-dashed p-8 transition-colors ${
-                            isDragging
+                        className={`flex flex-col items-center gap-4 rounded-lg border border-dashed p-8 transition-colors ${isDragging
                                 ? 'border-[#6363AE] bg-purple-50'
                                 : 'border-[#D6DAE1] bg-white'
-                        }`}
+                            }`}
                         onDragOver={handleDragOver}
                         onDragLeave={handleDragLeave}
                         onDrop={handleDrop}
@@ -536,8 +535,8 @@ export default function CreateTaskForm({ open, onClose }: CreateTaskFormProps) {
                                                                 ? '#D53A25'
                                                                 : file.type ===
                                                                     'img'
-                                                                  ? '#6363AE'
-                                                                  : '#47A5FF'
+                                                                    ? '#6363AE'
+                                                                    : '#47A5FF'
                                                         }
                                                     />
                                                     <path

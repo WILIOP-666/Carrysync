@@ -13,6 +13,10 @@ use App\Models\EnglishTestScore;
 use App\Models\OtherTestScore;
 use App\Models\MasterEnglishTest;
 use App\Models\MasterOtherTest;
+use App\Models\Role;
+use App\Models\OfficeBranch;
+use App\Models\MasterCategory;
+use App\Models\PartnerType;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -22,18 +26,31 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // --- Bagian User & Roles (Tetap sesuai permintaan Anda) ---
-        
+
+        $this->call([
+            TagsSeeder::class,
+            ServiceSettingsSeeder::class,
+            // other seeder ...
+        ]);
+
         // Create Roles first
-        $adminRole = Roles::firstOrCreate(
+        $adminRole = Role::firstOrCreate(
             ['role_name' => 'Super Admin'],
             ['role_name' => 'Super Admin']
         );
+        $this->call([
+            OfficeBranchSeeder::class,
+            RoleSeeder::class,
+            MasterCategorySeeder::class,
+            ProductTypeSeeder::class,
+            PartnerTypeSeeder::class,
+        ]);
 
-        $userRole = Roles::firstOrCreate(
-            ['role_name' => 'User'],
-            ['role_name' => 'User']
-        );
+        $branch = OfficeBranch::where('is_default', true)->firstOrFail();
+
+        // Create Roles first
+        $superAdminRole = Role::where('role_name', 'Super Admin')->firstOrFail();
+        $staffRole = Role::where('role_name', 'Staff')->firstOrFail();
 
         // Create Admin User
         $admin=User::firstOrCreate(
@@ -41,18 +58,20 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin User',
                 'password' => bcrypt('password'),
-                'role_id' => $adminRole->role_id,
+                'role_id' => $superAdminRole->role_id,
+                'office_branch_id' => $branch->office_branch_id,
                 'email_verified_at' => now(),
             ]
         );
-        
+
         // Create Test User
         User::firstOrCreate(
             ['email' => 'user@gmail.com'],
             [
                 'name' => 'Test User',
                 'password' => bcrypt('password'),
-                'role_id' => $userRole->role_id,
+                'role_id' => $staffRole->role_id,
+                'office_branch_id' => $branch->office_branch_id,
                 'email_verified_at' => now(),
             ]
         );
