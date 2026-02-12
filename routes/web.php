@@ -13,6 +13,7 @@ use App\Http\Controllers\WorkflowController;
 use App\Http\Controllers\OfficeBranchController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\ComposedEmailController;
+use App\Models\Client;
 
 Route::get('/', function () {
     return auth()->check() 
@@ -57,6 +58,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{client}/detail', 'show')->name('show');
+    });
+
+    Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
+        Route::post('/store/{client}', 'storeEducation')->name('store');
+        Route::put('/update/{id}', 'updateEducation')->name('update');
+        Route::delete('/destroy/{id}', 'destroyEducation')->name('destroy');
+        Route::post('/english-score/update', 'updateEnglishScore')->name('english-score.update');
+        Route::delete('/english-score/destroy/{id}', 'destroyEnglishScore')->name('english-score.destroy');
+        Route::post('/other-score/update', 'updateOtherScore')->name('other-score.update');
+        Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
     });
 
     Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
