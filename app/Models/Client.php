@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\EducationBackground;
+use App\Models\EnglishTestScore;
+use App\Models\OtherTestScore;
+use App\Models\Application;
+use App\Models\OfficeBranch;
+use App\Models\User;
+
 
 class Client extends Model
 {
@@ -30,11 +37,40 @@ class Client extends Model
     ];
 
     protected $casts = [
-        'dob' => 'date',
-        'rating' => 'integer',
-    ];
+    'dob' => 'date',
+    'created_at' => 'datetime',
+    'updated_at' => 'datetime',
+];
+
+
 
     /**
+     * Relasi ke Education Background
+     * Satu client bisa punya banyak riwayat pendidikan (hasMany)
+     */
+    public function educations(): HasMany
+    {
+        return $this->hasMany(EducationBackground::class, 'client_id', 'client_id');
+    }
+
+    /**
+     * Relasi ke English Test Scores
+     */
+    public function englishScores(): HasMany
+    {
+        return $this->hasMany(EnglishTestScore::class, 'client_id', 'client_id');
+    }
+
+    /**
+     * Relasi ke Other Test Scores (SAT, GRE, dsb)
+     */
+    public function otherScores(): HasMany
+    {
+        return $this->hasMany(OtherTestScore::class, 'client_id', 'client_id');
+    }
+
+    /**
+     * Relasi ke Applications (Proses Visa/Sekolah)
      * Boot the model.
      */
     protected static function boot()
@@ -57,6 +93,7 @@ class Client extends Model
     {
         return $this->hasMany(Application::class, 'client_id', 'client_id');
     }
+
     /**
      * Get the user (assignee) for the client.
      */
@@ -129,3 +166,4 @@ class Client extends Model
         return in_array(trim($tag), $this->tags_array);
     }
 }
+
