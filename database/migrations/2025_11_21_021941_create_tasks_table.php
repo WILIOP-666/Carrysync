@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('category');
             $table->unsignedBigInteger('assignee_id')->nullable();
             $table->enum('priority', ['low','medium','high','urgent']);
-            $table->enum('status', ['to_do', 'in_progress', 'in_review', 'completed'])->default('to_do')->after('priority');
+            $table->enum('status', ['to_do', 'in_progress', 'in_review', 'completed'])->default('to_do');
             $table->dateTime('duedate')->nullable();
             $table->text('description')->nullable();
             $table->enum('send_via', ['email','sms']);
