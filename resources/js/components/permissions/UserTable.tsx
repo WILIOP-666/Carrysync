@@ -5,7 +5,13 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, Mail, RefreshCw } from "lucide-react";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface User {
     id: number;
@@ -27,6 +33,7 @@ interface UserTableProps {
     branches?: any[];
     statusOptions?: string[];
     onUpdateUser?: (id: number, field: string, value: string) => void;
+    onResendInvitation?: (id: number) => void;
     newUserId?: number;
     currentPage: number;
     totalPages: number;
@@ -66,6 +73,7 @@ export default function UserTable({
     branches = [],
     statusOptions = [],
     onUpdateUser,
+    onResendInvitation,
     newUserId,
     currentPage,
     totalPages,
@@ -227,48 +235,94 @@ export default function UserTable({
                                         </td>
 
                                         <td className="px-4 py-3">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger className="outline-none">
-                                                    <span
-                                                        className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80 w-fit`}
-                                                    >
-                                                        {user.status.label}
-                                                        <ChevronDown className="w-3 h-3 opacity-50" />
-                                                    </span>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="start">
-                                                    {statusOptions.map((status) => {
-                                                        // Map status to color
-                                                        const colorMap: Record<string, string> = {
-                                                            'Active': 'green',
-                                                            'Pending': 'orange',
-                                                            'Inactive': 'red'
-                                                        };
-                                                        const color = colorMap[status] || 'gray';
+                                            {user.status.label === 'Pending' || user.status.label === 'Expired' ? (
+                                                <span
+                                                    className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 w-fit cursor-not-allowed`}
+                                                >
+                                                    {user.status.label}
+                                                </span>
+                                            ) : (
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger className="outline-none">
+                                                        <span
+                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80 w-fit`}
+                                                        >
+                                                            {user.status.label}
+                                                            <ChevronDown className="w-3 h-3 opacity-50" />
+                                                        </span>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="start">
+                                                        {statusOptions.map((status) => {
+                                                            // Map status to color
+                                                            const colorMap: Record<string, string> = {
+                                                                'Active': 'green',
+                                                                'Pending': 'orange',
+                                                                'Inactive': 'red',
+                                                                'Expired': 'red'
+                                                            };
+                                                            const color = colorMap[status] || 'gray';
 
-                                                        return (
-                                                            <DropdownMenuItem
-                                                                key={status}
-                                                                onClick={() => onUpdateUser?.(user.id, 'status', status)}
-                                                                className="focus:bg-transparent"
-                                                            >
-                                                                <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                    {status}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        );
-                                                    })}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                            return (
+                                                                <DropdownMenuItem
+                                                                    key={status}
+                                                                    onClick={() => onUpdateUser?.(user.id, 'status', status)}
+                                                                    className="focus:bg-transparent"
+                                                                >
+                                                                    <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
+                                                                        {status}
+                                                                    </span>
+                                                                </DropdownMenuItem>
+                                                            );
+                                                        })}
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            )}
                                         </td>
 
                                         <td className="px-4 py-3 text-center">
-                                            <button className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-blue-50 transition-colors">
-                                                <IconAssets
-                                                    name="Edit"
-                                                    className="w-5 h-5 opacity-70 group-hover:opacity-100 group-hover:brightness-0 group-hover:saturate-100 group-hover:invert-27 group-hover:sepia-51 group-hover:saturate-2878 group-hover:hue-rotate-206 group-hover:brightness-104 group-hover:contrast-97 cursor-pointer"
-                                                />
-                                            </button>
+                                            {user.status.label === 'Pending' ? (
+                                                <TooltipProvider>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <button
+                                                                onClick={() => onResendInvitation?.(user.id)}
+                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-orange-50 transition-colors text-gray-500 hover:text-orange-600"
+                                                            >
+                                                                <Mail className="w-5 h-5" />
+                                                            </button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>Resend Invitation</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </TooltipProvider>
+                                            ) : user.status.label === 'Expired' ? (
+                                                <TooltipProvider>
+                                                    <Tooltip>
+                                                        <TooltipTrigger asChild>
+                                                            <button
+                                                                onClick={() => {
+                                                                    console.log("Button 'Mail' clicked for user:", user.id); // DEBUG LOG
+                                                                    onResendInvitation?.(user.id)
+                                                                }}
+                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-700"
+                                                            >
+                                                                <Mail className="w-5 h-5" />
+                                                            </button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>Resend Invitation (New Link)</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </TooltipProvider>
+                                            ) : (
+                                                <button className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-blue-50 transition-colors">
+                                                    <IconAssets
+                                                        name="Edit"
+                                                        className="w-5 h-5 opacity-70 group-hover:opacity-100 group-hover:brightness-0 group-hover:saturate-100 group-hover:invert-27 group-hover:sepia-51 group-hover:saturate-2878 group-hover:hue-rotate-206 group-hover:brightness-104 group-hover:contrast-97 cursor-pointer"
+                                                    />
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}

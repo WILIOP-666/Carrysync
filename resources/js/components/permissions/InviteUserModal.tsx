@@ -120,7 +120,7 @@ export default function InviteUserModal({
             title: "",
             role: "",
             branch: "",
-            status: "Pending",
+            status: "Pending", // Always Pending for new invites
         });
         setErrors({});
         onClose();
@@ -156,9 +156,9 @@ export default function InviteUserModal({
 
                 {/* Form */}
                 <form onSubmit={handleSubmit} className="p-6">
-                    <div className="space-y-4">
+                    <div className="space-y-6">
                         {/* Name */}
-                        <div>
+                        <div className="relative">
                             <label
                                 htmlFor="name"
                                 className="block text-sm font-medium text-gray-700 mb-1"
@@ -176,12 +176,12 @@ export default function InviteUserModal({
                                     }`}
                             />
                             {(errors.name || serverErrors.name) && (
-                                <p className="text-red-500 text-xs mt-1">{errors.name || serverErrors.name}</p>
+                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.name || serverErrors.name}</p>
                             )}
                         </div>
 
                         {/* Email */}
-                        <div>
+                        <div className="relative">
                             <label
                                 htmlFor="email"
                                 className="block text-sm font-medium text-gray-700 mb-1"
@@ -199,12 +199,12 @@ export default function InviteUserModal({
                                     }`}
                             />
                             {(errors.email || serverErrors.email) && (
-                                <p className="text-red-500 text-xs mt-1">{errors.email || serverErrors.email}</p>
+                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.email || serverErrors.email}</p>
                             )}
                         </div>
 
                         {/* Title */}
-                        <div>
+                        <div className="relative">
                             <label
                                 htmlFor="title"
                                 className="block text-sm font-medium text-gray-700 mb-1"
@@ -222,12 +222,12 @@ export default function InviteUserModal({
                                     }`}
                             />
                             {(errors.title || serverErrors.title) && (
-                                <p className="text-red-500 text-xs mt-1">{errors.title || serverErrors.title}</p>
+                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.title || serverErrors.title}</p>
                             )}
                         </div>
 
                         {/* Role */}
-                        <div>
+                        <div className="relative">
                             <label
                                 htmlFor="role"
                                 className="block text-sm font-medium text-gray-700 mb-1"
@@ -260,12 +260,12 @@ export default function InviteUserModal({
                                 </SelectContent>
                             </Select>
                             {(errors.role || serverErrors.role) && (
-                                <p className="text-red-500 text-xs mt-1">{errors.role || serverErrors.role}</p>
+                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.role || serverErrors.role}</p>
                             )}
                         </div>
 
                         {/* Branch */}
-                        <div>
+                        <div className="relative">
                             <label
                                 htmlFor="branch"
                                 className="block text-sm font-medium text-gray-700 mb-1"
@@ -298,12 +298,12 @@ export default function InviteUserModal({
                                 </SelectContent>
                             </Select>
                             {(errors.branch || serverErrors.branch) && (
-                                <p className="text-red-500 text-xs mt-1">{errors.branch || serverErrors.branch}</p>
+                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.branch || serverErrors.branch}</p>
                             )}
                         </div>
 
                         {/* Status */}
-                        <div>
+                        <div className="relative">
                             <label
                                 htmlFor="status"
                                 className="block text-sm font-medium text-gray-700 mb-1"
@@ -311,49 +311,35 @@ export default function InviteUserModal({
                                 Status <span className="text-red-500">*</span>
                             </label>
                             <Select
-                                value={formData.status}
-                                onValueChange={(value) => handleChange('status', value === 'unselected_status_placeholder' ? '' : value)}
+                                value="Pending" // Forever Pending
+                                disabled={true} // Lock it
                             >
-                                <SelectTrigger className={`w-full ${errors.status || serverErrors.status ? "border-red-500" : "border-gray-300"}`}>
-                                    <SelectValue placeholder="Select status" />
+                                <SelectTrigger className="w-full border-gray-300 bg-white text-gray-900 cursor-not-allowed opacity-100">
+                                    <SelectValue placeholder="Pending" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="unselected_status_placeholder">
-                                        <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-500">
-                                            Select status
+                                    <SelectItem value="Pending">
+                                        <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles['orange'] || "bg-orange-100 text-orange-700"}`}>
+                                            Pending
                                         </span>
                                     </SelectItem>
-                                    {statuses.map((status) => {
-                                        const colorMap: Record<string, string> = {
-                                            'Active': 'green',
-                                            'Pending': 'orange',
-                                            'Inactive': 'red'
-                                        };
-                                        const color = colorMap[status] || 'gray';
-                                        return (
-                                            <SelectItem key={status} value={status}>
-                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"}`}>
-                                                    {status}
-                                                </span>
-                                            </SelectItem>
-                                        );
-                                    })}
                                 </SelectContent>
                             </Select>
                             {(errors.status || serverErrors.status) && (
-                                <p className="text-red-500 text-xs mt-1">{errors.status || serverErrors.status}</p>
+                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.status || serverErrors.status}</p>
                             )}
                         </div>
                     </div>
 
                     {/* Footer Buttons */}
-                    <div className="flex flex-col sm:flex-row items-center justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
+                    <div className="relative flex flex-col sm:flex-row items-center justify-end gap-3 mt-8 pt-6 border-t border-gray-200">
+                        {/* Error Message - Absolute positioned to not affect layout flow */}
                         {(Object.keys(errors).length > 0 || Object.keys(serverErrors).length > 0) && (
-                            <p className="text-red-500 text-sm mr-auto sm:mr-4">
+                            <p className="absolute left-0 top-6 text-red-500 text-xs w-full sm:w-auto max-w-[30%] leading-tight break-words">
                                 Please fill in all required fields or fix errors.
                             </p>
                         )}
-                        <div className="flex gap-3 w-full sm:w-auto">
+                        <div className="flex gap-3 w-full sm:w-auto ml-auto">
                             <button
                                 type="button"
                                 onClick={handleClose}

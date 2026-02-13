@@ -25,6 +25,12 @@ Route::get('/', function () {
         : Inertia::render('auth/login');
 })->name('home');
 
+// Invitation Routes (Guest accessible)
+Route::controller(App\Http\Controllers\Auth\AcceptInvitationController::class)->group(function () {
+    Route::get('/invitation/{user}', 'show')->name('invitation.accept');
+    Route::post('/invitation/{user}', 'store')->name('invitation.store');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
@@ -35,6 +41,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', [App\Http\Controllers\UserTeamController::class, 'index'])->name('index');
         Route::post('/', [App\Http\Controllers\UserTeamController::class, 'store'])->name('store');
         Route::put('/{user}', [App\Http\Controllers\UserTeamController::class, 'update'])->name('update');
+        Route::post('/{user}/resend', [App\Http\Controllers\UserTeamController::class, 'resendInvitation'])->name('resend');
         Route::delete('/{user}', [App\Http\Controllers\UserTeamController::class, 'destroy'])->name('destroy');
     });
 

@@ -4,7 +4,21 @@ import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
 import { type BreadcrumbItem } from '@/types';
 import InviteUserModal, { type UserFormData } from "@/components/permissions/InviteUserModal";
-import UserTable from "@/components/team/UserTable";
+import UserTable from "@/components/permissions/UserTable";
+import MakeUserInactiveModal from "@/components/permissions/MakeUserInactiveModal";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+} from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface UsersProps {
   users: any[];
@@ -21,10 +35,15 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Pagination & Sorting State
-  const [currentPage, setCurrentPage] = useState(1);
+  // const [currentPage, setCurrentPage] = useState(1); // REPLACED by pendingPage and registeredPage
   const ITEMS_PER_PAGE = 8;
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Filter State
+  const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
+  const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
 
   const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -47,6 +66,14 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     gray: "bg-gray-100 text-gray-700",
   };
 
+  const statusColorMap: Record<string, string> = {
+    'Active': 'green',
+    'Pending': 'orange',
+    'Inactive': 'red',
+    'Expired': 'red'
+  };
+
+
   const handleSort = (key: string) => {
     setSortConfig((current) => {
       if (current?.key === key) {
@@ -57,100 +84,101 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     });
   };
 
-  // Role Hierarchy (Lower index = Higher rank)
-  const roleOrder = [
-    'Super Admin',
-    'Admin',
-    'Manager',
-    'Agent',
-    'Editor',
-    'Staff',
-    'Viewer'
-  ];
+  const [pendingPage, setPendingPage] = useState(1);
+  const [registeredPage, setRegisteredPage] = useState(1);
+  const itemsPerPage = 8;
 
-  // Process Data: Filter -> Sort
-  const processedData = [...(users as any[])].filter(user => {
-    if (!searchQuery) return true;
+  // 1. Filter Users (Search & Dropdown Filters)
+  const filteredUsers = users.filter((user) => {
     const lowerQuery = searchQuery.toLowerCase();
-    return (
+    const matchesSearch = (
       user.name.toLowerCase().includes(lowerQuery) ||
       user.email.toLowerCase().includes(lowerQuery) ||
       (user.title || '').toLowerCase().includes(lowerQuery)
     );
-  }).sort((a, b) => {
-    if (!sortConfig) return 0;
-    const { key, direction } = sortConfig;
 
-    let aValue: any = "";
-    let bValue: any = "";
+    const matchesRole =
+      selectedRoles.length === 0 ||
+      user.roles.some((r: any) => selectedRoles.includes(r.role_name || r.label)); // Handle both structures if needed
 
-    if (key === 'role') {
-      const getHighestRoleIndex = (roles: any[]) => {
-        if (!roles || roles.length === 0) return 999;
-        const indices = roles.map((r: any) => {
-          const idx = roleOrder.indexOf(r.label);
-          return idx === -1 ? 999 : idx; // Unknown roles go to bottom
-        });
-        return Math.min(...indices);
-      };
+    const matchesBranch =
+      selectedBranches.length === 0 ||
+      selectedBranches.includes(user.branch?.office_name || user.branch?.label);
 
-      const aIndex = getHighestRoleIndex(a.roles);
-      const bIndex = getHighestRoleIndex(b.roles);
+    const matchesStatus =
+      selectedStatus.length === 0 ||
+      selectedStatus.includes(user.status?.label);
 
-      if (aIndex < bIndex) return direction === 'asc' ? -1 : 1;
-      if (aIndex > bIndex) return direction === 'asc' ? 1 : -1;
-      return 0;
-
-    } else if (key === 'branch') {
-      const aLabel = (a.branch?.label || "").toLowerCase();
-      const bLabel = (b.branch?.label || "").toLowerCase();
-      const headOffice = "head office";
-
-      // "Head Office" always on top
-      if (aLabel === headOffice && bLabel !== headOffice) return direction === 'asc' ? -1 : 1;
-      if (bLabel === headOffice && aLabel !== headOffice) return direction === 'asc' ? 1 : -1;
-
-      aValue = aLabel;
-      bValue = bLabel;
-    } else if (key === 'status') {
-      const aStatus = (a.status?.label || "").toLowerCase();
-      const bStatus = (b.status?.label || "").toLowerCase();
-
-      const statusPriority: Record<string, number> = {
-        'active': 1,
-        'pending': 2,
-        'inactive': 3
-      };
-
-      const aPrio = statusPriority[aStatus] || 99;
-      const bPrio = statusPriority[bStatus] || 99;
-
-      if (aPrio < bPrio) return direction === 'asc' ? -1 : 1;
-      if (aPrio > bPrio) return direction === 'asc' ? 1 : -1;
-      return 0;
-    } else {
-      aValue = (a[key] || "").toString().toLowerCase();
-      bValue = (b[key] || "").toString().toLowerCase();
-    }
-
-    if (aValue < bValue) return direction === 'asc' ? -1 : 1;
-    if (aValue > bValue) return direction === 'asc' ? 1 : -1;
-    return 0;
+    return matchesSearch && matchesRole && matchesBranch && matchesStatus;
   });
 
-  // Pagination Logic
-  const totalPages = Math.ceil(processedData.length / ITEMS_PER_PAGE);
-  const paginatedData = processedData.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+  // 2. Split into Pending and Registered
+  const pendingUsersList = filteredUsers.filter(u => u.status?.label === 'Pending' || u.status?.label === 'Expired');
+  const registeredUsersList = filteredUsers.filter(u => u.status?.label !== 'Pending' && u.status?.label !== 'Expired');
+
+  // 3. Sort Logic
+  const roleOrder = [
+    'Super Admin', 'Admin', 'Manager', 'Agent', 'Editor', 'Staff', 'Viewer'
+  ];
+
+  const sortUsers = (list: any[]) => {
+    if (!sortConfig) return list;
+    return [...list].sort((a, b) => {
+      const { key, direction } = sortConfig;
+      let aValue: any = "";
+      let bValue: any = "";
+
+      if (key === 'role') {
+        const getHighestRoleIndex = (roles: any[]) => {
+          if (!roles || roles.length === 0) return 999;
+          const indices = roles.map((r: any) => {
+            const label = r.role_name || r.label;
+            const idx = roleOrder.indexOf(label);
+            return idx === -1 ? 999 : idx;
+          });
+          return Math.min(...indices);
+        };
+        aValue = getHighestRoleIndex(a.roles);
+        bValue = getHighestRoleIndex(b.roles);
+      } else if (key === 'branch') {
+        aValue = (a.branch?.office_name || a.branch?.label || "").toLowerCase();
+        bValue = (b.branch?.office_name || b.branch?.label || "").toLowerCase();
+        if (aValue === 'head office') return direction === 'asc' ? -1 : 1;
+        if (bValue === 'head office') return direction === 'asc' ? 1 : -1;
+      } else if (key === 'status') {
+        const statusPriority: Record<string, number> = { 'active': 1, 'pending': 2, 'expired': 3, 'inactive': 4 };
+        aValue = statusPriority[(a.status?.label || "").toLowerCase()] || 99;
+        bValue = statusPriority[(b.status?.label || "").toLowerCase()] || 99;
+      } else {
+        aValue = (a[key] || "").toString().toLowerCase();
+        bValue = (b[key] || "").toString().toLowerCase();
+      }
+
+      if (aValue < bValue) return direction === 'asc' ? -1 : 1;
+      if (aValue > bValue) return direction === 'asc' ? 1 : -1;
+      return 0;
+    });
+  };
+
+  const sortedPending = sortUsers(pendingUsersList);
+  const sortedRegistered = sortUsers(registeredUsersList);
+
+  // 4. Pagination
+  const totalPendingPages = Math.ceil(sortedPending.length / itemsPerPage);
+  const paginatedPending = sortedPending.slice(
+    (pendingPage - 1) * itemsPerPage,
+    pendingPage * itemsPerPage
   );
 
-  // Validate current page if data shrinks (e.g. search)
-  if (totalPages > 0 && currentPage > totalPages) {
-    setCurrentPage(totalPages);
-  } else if (totalPages === 0 && currentPage !== 1) {
-    setCurrentPage(1);
-  }
+  const totalRegisteredPages = Math.ceil(sortedRegistered.length / itemsPerPage);
+  const paginatedRegistered = sortedRegistered.slice(
+    (registeredPage - 1) * itemsPerPage,
+    registeredPage * itemsPerPage
+  );
+
+  // Reset pages if filter changes reduce count
+  if (totalPendingPages > 0 && pendingPage > totalPendingPages) setPendingPage(totalPendingPages);
+  if (totalRegisteredPages > 0 && registeredPage > totalRegisteredPages) setRegisteredPage(totalRegisteredPages);
 
   // Handle modal submit
   const [isInviteProcessing, setIsInviteProcessing] = useState(false);
@@ -172,6 +200,19 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     });
   };
 
+  const handleResendInvitation = (id: number) => {
+    console.log("handleResendInvitation triggered for ID:", id); // DEBUG LOG
+    router.post(`/users/${id}/resend`, {}, {
+      preserveScroll: true,
+      onSuccess: () => {
+        console.log("Resend invitation success"); // DEBUG LOG
+      },
+      onError: (errors) => {
+        console.error("Resend invitation error", errors); // DEBUG LOG
+      }
+    });
+  };
+
   // Sort Options for Dropdowns
   const sortedRoles = [...initialRoles].sort((a, b) => {
     const idxA = roleOrder.indexOf(a.role_name); // Assuming role_name is the key
@@ -187,10 +228,24 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     return nameA.localeCompare(nameB);
   });
 
-  const statusOptions = ['Active', 'Pending', 'Inactive'];
+  const statusOptions = ['Active', 'Inactive'];
+
+  // Inactive User Modal State
+  const [isInactiveModalOpen, setIsInactiveModalOpen] = useState(false);
+  const [userToDeactivate, setUserToDeactivate] = useState<any>(null);
 
   const handleUpdateUser = (id: number, field: string, value: string) => {
-    // Optimistic update could be handled here or rely on Inertia reload
+    // Intercept "Inactive" status change
+    if (field === 'status' && value === 'Inactive') {
+      const user = users.find(u => u.id === id);
+      if (user) {
+        setUserToDeactivate(user);
+        setIsInactiveModalOpen(true);
+        return; // Stop immediate update
+      }
+    }
+
+    // Normal update for other fields/statuses
     router.put(`/users/${id}`, {
       field,
       value
@@ -198,6 +253,29 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
       preserveScroll: true,
       onSuccess: () => {
         // Optional: Show notification
+      }
+    });
+  };
+
+  const handleConfirmInactive = (assigneeId: number | null) => {
+    if (!userToDeactivate) return;
+
+    // Here we would typically send the assigneeId to the backend
+    // For now, we proceed with the status update to "Inactive"
+    // You might want to pass 'assignee_id' in the payload if backend supports it
+
+    router.put(`/users/${userToDeactivate.id}`, {
+      field: 'status',
+      value: 'Inactive',
+      assignee_id: assigneeId // Send assignee ID if selected
+    }, {
+      preserveScroll: true,
+      onSuccess: () => {
+        setIsInactiveModalOpen(false);
+        setUserToDeactivate(null);
+      },
+      onError: () => {
+        // Handle error
       }
     });
   };
@@ -260,9 +338,160 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                   className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500" />
               </div>
 
-              <select className="border rounded-md py-2 px-3 text-sm">
-                <option>Select Users</option>
-              </select>
+
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className={`border rounded-md py-2 px-3 text-sm flex items-center gap-2 ${(selectedRoles.length + selectedBranches.length + selectedStatus.length) > 0
+                    ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                    : 'text-gray-600'
+                    }`}>
+                    {(selectedRoles.length + selectedBranches.length + selectedStatus.length) > 0 ? (
+                      <span className="flex items-center justify-center bg-indigo-600 text-white text-[10px] w-5 h-5 rounded-full">
+                        {selectedRoles.length + selectedBranches.length + selectedStatus.length}
+                      </span>
+                    ) : null}
+                    Filter Options
+                    <IconAssets name="chevron-down" className="w-4 h-4 opacity-70" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-[160px]">
+                  <DropdownMenuLabel>Filter Users By</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+
+                  {/* ROLE SUBMENU */}
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      Role
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="w-48" side="right" align="start">
+                      <DropdownMenuLabel>Select Roles</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      {sortedRoles.map((role: any) => (
+                        <DropdownMenuItem
+                          key={role.role_name}
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            const checked = selectedRoles.includes(role.role_name);
+                            setSelectedRoles(prev =>
+                              checked ? prev.filter(r => r !== role.role_name) : [...prev, role.role_name]
+                            );
+                          }}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={selectedRoles.includes(role.role_name)}
+                            onCheckedChange={(checked) => {
+                              setSelectedRoles(prev =>
+                                checked ? [...prev, role.role_name] : prev.filter(r => r !== role.role_name)
+                              );
+                            }}
+                            className="border-gray-300 data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4]"
+                          />
+                          <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
+                            {role.role_name}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+
+                  {/* BRANCH SUBMENU */}
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      Branch
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="w-48" side="right" align="start">
+                      <DropdownMenuLabel>Select Branches</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      {sortedBranches.map((branch: any) => (
+                        <DropdownMenuItem
+                          key={branch.office_name}
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            const checked = selectedBranches.includes(branch.office_name);
+                            setSelectedBranches(prev =>
+                              checked ? prev.filter(b => b !== branch.office_name) : [...prev, branch.office_name]
+                            );
+                          }}
+                          className="flex items-center gap-2 cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={selectedBranches.includes(branch.office_name)}
+                            onCheckedChange={(checked) => {
+                              setSelectedBranches(prev =>
+                                checked ? [...prev, branch.office_name] : prev.filter(b => b !== branch.office_name)
+                              );
+                            }}
+                            className="border-gray-300 data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4]"
+                          />
+                          <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[branch.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
+                            {branch.office_name}
+                          </span>
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+
+                  {/* STATUS SUBMENU */}
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger>
+                      Status
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent className="w-48" side="right" align="start">
+                      <DropdownMenuLabel>Select Status</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      {statusOptions.map((status) => {
+                        const color = statusColorMap[status] || 'gray';
+                        return (
+                          <DropdownMenuItem
+                            key={status}
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              const checked = selectedStatus.includes(status);
+                              setSelectedStatus(prev =>
+                                checked ? prev.filter(s => s !== status) : [...prev, status]
+                              );
+                            }}
+                            className="flex items-center gap-2 cursor-pointer"
+                          >
+                            <Checkbox
+                              checked={selectedStatus.includes(status)}
+                              onCheckedChange={(checked) => {
+                                setSelectedStatus(prev =>
+                                  checked ? [...prev, status] : prev.filter(s => s !== status)
+                                );
+                              }}
+                              className="border-gray-300 data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4]"
+                            />
+                            <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
+                              {status}
+                            </span>
+                          </DropdownMenuItem>
+                        );
+                      })}
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
+
+                  {(selectedRoles.length > 0 || selectedBranches.length > 0 || selectedStatus.length > 0) && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setSelectedRoles([]);
+                          setSelectedBranches([]);
+                          setSelectedStatus([]);
+                        }}
+                        className="text-red-600 justify-center font-medium cursor-pointer focus:bg-red-50"
+                      >
+                        Clear All Filters
+                      </DropdownMenuItem>
+                    </>
+                  )}
+
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             <button className="border border-gray-300 rounded-md py-2 px-4 flex items-center gap-2 hover:bg-gray-100">
@@ -279,22 +508,61 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
             </button>
           </div>
 
-          {/* TABLE */}
-          <div className="px-4 pb-4 mt-4">
-            <UserTable
-              users={paginatedData}
-              newUserId={flash?.new_user_id}
-              badgeStyles={badgeStyles}
-              sortConfig={sortConfig}
-              onSort={handleSort}
-              roles={sortedRoles}
-              branches={sortedBranches}
-              statusOptions={statusOptions}
-              onUpdateUser={handleUpdateUser}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
+          {/* TABLES */}
+          <div className="px-4 pb-4 mt-4 space-y-8">
+            {/* PENDING USERS TABLE */}
+            {sortedPending.length > 0 && (
+              <div className="border border-orange-100 rounded-lg overflow-hidden">
+                <div className="bg-orange-50 px-4 py-2 border-b border-orange-100 flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-orange-500"></div>
+                  <h3 className="font-semibold text-orange-900">Pending & Expired Users</h3>
+                  <span className="text-xs bg-white text-orange-700 px-2 py-0.5 rounded-full border border-orange-200">
+                    {sortedPending.length}
+                  </span>
+                </div>
+                <UserTable
+                  users={paginatedPending}
+                  newUserId={flash?.new_user_id}
+                  badgeStyles={badgeStyles}
+                  sortConfig={sortConfig}
+                  onSort={handleSort}
+                  roles={sortedRoles}
+                  branches={sortedBranches}
+                  statusOptions={statusOptions}
+                  onUpdateUser={handleUpdateUser}
+                  onResendInvitation={handleResendInvitation}
+                  currentPage={pendingPage}
+                  totalPages={totalPendingPages}
+                  onPageChange={setPendingPage}
+                />
+              </div>
+            )}
+
+            {/* REGISTERED USERS TABLE */}
+            <div className="border border-gray-200 rounded-lg overflow-hidden">
+              <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-indigo-500"></div>
+                <h3 className="font-semibold text-gray-800">Registered Users</h3>
+                <span className="text-xs bg-white text-gray-600 px-2 py-0.5 rounded-full border border-gray-200">
+                  {sortedRegistered.length}
+                </span>
+              </div>
+              <UserTable
+                users={paginatedRegistered}
+                newUserId={flash?.new_user_id} // Should only highlight if in registered? Logic might need tweak but ok for now
+                badgeStyles={badgeStyles}
+                sortConfig={sortConfig}
+                onSort={handleSort}
+                roles={sortedRoles}
+                branches={sortedBranches}
+                statusOptions={statusOptions}
+                onUpdateUser={handleUpdateUser}
+                onResendInvitation={handleResendInvitation}
+                currentPage={registeredPage}
+                totalPages={totalRegisteredPages}
+                onPageChange={setRegisteredPage}
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -309,6 +577,16 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         badgeStyles={badgeStyles}
         isLoading={isInviteProcessing}
       />
-    </AppLayout>
+
+      {/* MAKE USER INACTIVE MODAL */}
+      <MakeUserInactiveModal
+        isOpen={isInactiveModalOpen}
+        onClose={() => setIsInactiveModalOpen(false)}
+        onConfirm={handleConfirmInactive}
+        users={users} // Pass all users potentially, or filter in the parent
+        userToDeactivate={userToDeactivate}
+        isLoading={false}
+      />
+    </AppLayout >
   );
 }

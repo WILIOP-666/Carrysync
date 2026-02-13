@@ -19,6 +19,7 @@ class UserTeamController extends Controller
     public function index()
     {
         $users = User::with(['roles', 'officeBranch'])
+            ->orderBy('id', 'desc')
             ->get()
             ->map(function ($user) {
                 // Prepare roles array
@@ -118,10 +119,12 @@ class UserTeamController extends Controller
 
                 // 2. Resolve Branch (Opsional / Safe Check)
                 $branchId = null;
+                $branchName = 'N/A';
                 if (!empty($validated['branch'])) {
                     $branch = OfficeBranch::where('office_name', $validated['branch'])->first();
                     if ($branch) {
                         $branchId = $branch->office_branch_id;
+                        $branchName = $branch->office_name;
                         \Illuminate\Support\Facades\Log::info('UserTeamController::store - Branch Found', ['id' => $branchId, 'name' => $branch->office_name]);
                     } else {
                         // Seharusnya tidak masuk sini jika validasi lolos, tapi untuk jaga-jaga
@@ -130,12 +133,17 @@ class UserTeamController extends Controller
                 }
 
                 // 3. Create User (Tabel Utama)
+                // Force status 'Pending' for new invitations regardless of input (unless specified otherwise)
+                // But let's respect input if they want to create an Active user directly? 
+                // The plan says "Buat user dengan status 'Pending'". So we enforce it or ensure input is Pending.
+                // However, the modal dropdown sends 'Pending' anyway.
+                
                 $user = User::create([
                     'name' => $validated['name'],
                     'email' => $validated['email'],
                     'password' => Hash::make('password'), // Password default
                     'title' => $validated['title'] ?? null,
-                    'status' => $validated['status'],
+                    'status' => 'Pending', // Force Pending for invitations
                     'avatar' => null,
                     'role_id' => $role->role_id, // Simpan ID Role ke tabel users
                     'office_branch_id' => $branchId, // Simpan ID Branch ke tabel users (bisa null)
@@ -151,6 +159,17 @@ class UserTeamController extends Controller
                 ]);
 
                 \Illuminate\Support\Facades\Log::info('UserTeamController::store - Pivot Attached');
+
+                // 5. Send Invitation Email
+                $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                    'invitation.accept', now()->addHours(12), ['user' => $user->id]
+                );
+                
+                \Illuminate\Support\Facades\Mail::to($user->email)->send(
+                    new \App\Mail\UserInvitation($user, $url, $role->role_name, $branchName)
+                );
+                
+                \Illuminate\Support\Facades\Log::info('UserTeamController::store - Invitation Email Sent');
             });
 
             // Hitung halaman terakhir agar user langsung melihat data yang baru diinput
@@ -170,6 +189,59 @@ class UserTeamController extends Controller
     }
 
     /**
+     * Resend invitation email to user
+     */
+    public function resendInvitation($id)
+    {
+        \Illuminate\Support\Facades\Log::info("ResendInvitation called for ID: {$id}");
+
+        try {
+            $user = User::with(['roles', 'officeBranch'])->findOrFail($id);
+            \Illuminate\Support\Facades\Log::info("User found: {$user->email}, Status: {$user->status}");
+            
+            // Only allow resend for Pending or Expired users
+            if (!in_array($user->status, ['Pending', 'Expired'])) {
+                \Illuminate\Support\Facades\Log::warning("Resend failed: Invalid status {$user->status}");
+                return redirect()->back()->with('error', 'Can only resend invitation for Pending or Expired users.');
+            }
+
+            // Update status to Pending if Expired
+            if ($user->status === 'Expired') {
+                $user->status = 'Pending';
+                $user->save();
+                \Illuminate\Support\Facades\Log::info("Status updated to Pending.");
+            } else {
+                // Just touch timestamp for Pending users to refresh their "cycle" ? 
+                // Or just keep it as is. The plan said "Update status to Pending if Expired".
+                $user->touch(); 
+                \Illuminate\Support\Facades\Log::info("User touched (Pending).");
+            }
+
+            // Generate URL
+            $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+                'invitation.accept', now()->addHours(12), ['user' => $user->id]
+            );
+            \Illuminate\Support\Facades\Log::info("URL generated: {$url}");
+
+            // Prepare details
+            $roleName = $user->roles->first()->role_name ?? 'N/A';
+            $branchName = $user->officeBranch->office_name ?? 'N/A';
+
+            // Send Email
+            \Illuminate\Support\Facades\Mail::to($user->email)->send(
+                new \App\Mail\UserInvitation($user, $url, $roleName, $branchName)
+            );
+            \Illuminate\Support\Facades\Log::info("Email queued/sent.");
+
+            return redirect()->back()->with('success', 'Invitation resent successfully.');
+
+        } catch (\Exception $e) {
+             \Illuminate\Support\Facades\Log::error('UserTeamController::resendInvitation - Exception', ['message' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
+            return redirect()->back()->with('error', 'Failed to resend invitation: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Update the specified resource in storage.
      */
     public function update(Request $request, User $user)
@@ -177,12 +249,13 @@ class UserTeamController extends Controller
         $validated = $request->validate([
             'field' => 'required|in:role,branch,status',
             'value' => 'required|string',
+            'assignee_id' => 'nullable|exists:users,id',
         ]);
 
         $field = $validated['field'];
         $value = $validated['value'];
 
-        DB::transaction(function () use ($user, $field, $value) {
+        DB::transaction(function () use ($user, $field, $value, $request) {
             if ($field === 'role') {
                 $role = Role::where('role_name', $value)->firstOrFail();
 
@@ -211,6 +284,22 @@ class UserTeamController extends Controller
                     ]);
                 }
             } elseif ($field === 'status') {
+                if ($value === 'Inactive' && $request->has('assignee_id')) {
+                    $assigneeId = $request->input('assignee_id');
+                    
+                    if ($assigneeId) {
+                        // Reassign Clients
+                        \App\Models\Client::where('assignee_id', $user->id)
+                            ->update(['assignee_id' => $assigneeId]);
+
+                        // Reassign Tasks
+                        \App\Models\Task::where('assignee_id', $user->id)
+                            ->update(['assignee_id' => $assigneeId]);
+                            
+                        \Illuminate\Support\Facades\Log::info("UserTeamController::update - Reassigned assets from User {$user->id} to User {$assigneeId}");
+                    }
+                }
+
                 $user->status = $value;
                 $user->save();
             }
@@ -260,6 +349,7 @@ class UserTeamController extends Controller
             'active' => 'green',
             'inactive' => 'red',
             'pending' => 'orange',
+            'expired' => 'red',
             default => 'gray',
         };
     }
