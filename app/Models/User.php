@@ -21,12 +21,14 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'username',
         'name',
         'email',
+        'title',
         'password',
+        'avatar',
         'role_id',
-        'office_branch_id'
+        'office_branch_id',
+        'status',
     ];
 
     /**
@@ -59,6 +61,12 @@ class User extends Authenticatable
         return $this->belongsTo(OfficeBranch::class, 'office_branch_id');
     }
 
+    public function roles() {
+        return $this->belongsToMany(Role::class, 'user_teams', 'user_id', 'role_id')
+                    ->withPivot('office_branch_id')
+                    ->withTimestamps();
+    }
+
     public function role() {
         return $this->belongsTo(Role::class, 'role_id', 'role_id');
     }
@@ -73,7 +81,7 @@ class User extends Authenticatable
     }
 
     public function tasks() {
-        return $this->hasMany(Task::class, 'assignnee_id');
+        return $this->hasMany(Task::class, 'assignee_id');
     }
 
 

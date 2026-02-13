@@ -20,6 +20,7 @@ return new class extends Migration
             $table->tinyInteger('rating')->nullable();
             $table->date('dob')->nullable();
             $table->string('internal_id')->nullable()->unique();
+            // $table->string('client_id')->nullable();
             $table->string('phone')->nullable();
             $table->string('added_from')->nullable();
             $table->text('notes')->nullable();
