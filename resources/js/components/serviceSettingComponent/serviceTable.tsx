@@ -77,9 +77,9 @@ const ServiceTable = ({
 
     const renderSortIcon = (columnKey: keyof ServiceItem) => {
         const isActive = sortConfig?.key === columnKey;
-        if (isActive && sortConfig.direction === 'asc') return <IconAssets name="sort-arrow-up" className="ml-1 w-3 h-3 text-[#5c5c9a]" />;
-        if (isActive && sortConfig.direction === 'desc') return <IconAssets name="sort-arrow-down" className="ml-1 w-3 h-3 text-[#5c5c9a]" />;
-        return <IconAssets name="sort-arrow-neutral" className="ml-1 w-3 h-3 text-gray-300" />;
+        if (isActive && sortConfig.direction === 'asc') return <IconAssets name="sort-arrow-up" className="ml-1 w-5 h-5 text-[#5c5c9a]" />;
+        if (isActive && sortConfig.direction === 'desc') return <IconAssets name="sort-arrow-down" className="ml-1 w-5 h-5 text-[#5c5c9a]" />;
+        return <IconAssets name="sort-arrow-neutral" className="ml-1 w-5 h-5 text-gray-300" />;
     };
 
     const generatePagination = () => {

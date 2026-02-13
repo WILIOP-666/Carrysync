@@ -7,6 +7,10 @@ use Laravel\Fortify\Features;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\Client\ClientController;
 use App\Http\Controllers\Client\ClientApplicationController;
+use App\Http\Controllers\Client\ClientActivityController;
+use App\Http\Controllers\Client\ClientDocumentController;
+use App\Http\Controllers\Client\ClientNotesController;
+use App\Http\Controllers\Client\ClientTaskController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
@@ -25,6 +29,12 @@ Route::get('/', function () {
         : Inertia::render('auth/login');
 })->name('home');
 
+// Invitation Routes (Guest accessible)
+Route::controller(App\Http\Controllers\Auth\AcceptInvitationController::class)->group(function () {
+    Route::get('/invitation/{user}', 'show')->name('invitation.accept');
+    Route::post('/invitation/{user}', 'store')->name('invitation.store');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
@@ -32,10 +42,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Users Management
     Route::prefix('users')->name('users.')->group(function () {
-        Route::get('/', [UserController::class, 'index'])->name('index');
-        Route::post('/', [UserController::class, 'store'])->name('store');
-        Route::put('/{user}', [UserController::class, 'update'])->name('update');
-        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        Route::get('/', [App\Http\Controllers\UserTeamController::class, 'index'])->name('index');
+        Route::post('/', [App\Http\Controllers\UserTeamController::class, 'store'])->name('store');
+        Route::put('/{user}', [App\Http\Controllers\UserTeamController::class, 'update'])->name('update');
+        Route::post('/{user}/resend', [App\Http\Controllers\UserTeamController::class, 'resendInvitation'])->name('resend');
+        Route::delete('/{user}', [App\Http\Controllers\UserTeamController::class, 'destroy'])->name('destroy');
     });
 
     // Roles Management
@@ -45,6 +56,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{role}', [RolesController::class, 'show'])->name('show');
         Route::put('/{role}', [RolesController::class, 'update'])->name('update');
         Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
+        Route::post('/bulk-delete', [RolesController::class, 'bulkDestroy'])->name('bulkDestroy');
     });
 
     // Permissions Management
@@ -89,13 +101,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{client}', 'destroy')->name('destroy');
     });
 
-    Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{application}/detail', 'show')->name('show');
-        Route::put('/{application}', 'update')->name('update');
-        Route::delete('/{application}', 'destroy')->name('destroy');
+    Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
+        Route::post('/store/{client}', 'storeEducation')->name('store');
+        Route::put('/update/{id}', 'updateEducation')->name('update');
+        Route::delete('/destroy/{id}', 'destroyEducation')->name('destroy');
+        Route::post('/english-score/update', 'updateEnglishScore')->name('english-score.update');
+        Route::delete('/english-score/destroy/{id}', 'destroyEnglishScore')->name('english-score.destroy');
+        Route::post('/other-score/update', 'updateOtherScore')->name('other-score.update');
+        Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
+    });
+
+    Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
+        Route::post('/store/{client}', 'storeEducation')->name('store');
+        Route::put('/update/{id}', 'updateEducation')->name('update');
+        Route::delete('/destroy/{id}', 'destroyEducation')->name('destroy');
+        Route::post('/english-score/update', 'updateEnglishScore')->name('english-score.update');
+        Route::delete('/english-score/destroy/{id}', 'destroyEnglishScore')->name('english-score.destroy');
+        Route::post('/other-score/update', 'updateOtherScore')->name('other-score.update');
+        Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
     });
 
     Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {

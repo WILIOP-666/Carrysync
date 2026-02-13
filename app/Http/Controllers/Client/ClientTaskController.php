@@ -1,0 +1,373 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Http\Controllers\Controller;
+use App\Models\Application;
+use App\Models\ApplicationStage;
+use App\Models\Task;
+use App\Models\User;
+use App\Models\Attachment;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class ClientTaskController extends Controller
+{
+    /**
+     * Get all tasks for an application grouped by stage.
+     */
+    public function index(Application $application)
+    {
+        // Get all stages for this workflow with their tasks
+        $stages = ApplicationStage::where('application_id', $application->getKey())
+            ->with(['stage'])
+            ->orderBy('created_at', 'asc')
+            ->get()
+            ->map(function ($appStage) use ($application) {
+                $stage = $appStage->stage;
+                
+                $tasks = Task::where('application_id', $application->getKey())
+                    ->where('stage_id', $stage->workflow_stage_id)
+                    ->with(['assignee', 'followers', 'attachments'])
+                    ->orderBy('created_at', 'desc')
+                    ->get()
+                    ->map(function ($task) {
+                        return $this->formatTask($task);
+                    });
+
+                return [
+                    'id' => $stage->workflow_stage_id,
+                    'title' => $stage->stage_name,
+                    'completed' => $appStage->status === 'completed',
+                    'isExpanded' => $appStage->status === 'in_progress',
+                    'disabled' => $appStage->status === 'pending',
+                    'hasAddTask' => true,
+                    'tasks' => $tasks,
+                ];
+            });
+
+        return response()->json([
+            'stages' => $stages,
+        ]);
+    }
+
+    /**
+     * Store a new task.
+     */
+    public function store(Request $request, Application $application)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|string',
+            'assignee_id' => 'nullable|exists:users,id',
+            'priority' => 'required|in:low,medium,high,urgent',
+            'status' => 'nullable|in:to_do,in_progress,in_review,completed',
+            'duedate' => 'nullable|date',
+            'time' => 'nullable|date_format:h:i A',
+            'description' => 'nullable|string',
+            'stage_id' => 'required|exists:workflow_stages,workflow_stage_id',
+            'followers' => 'nullable|array',
+            'followers.*' => 'exists:users,id',
+            'send_via' => 'nullable|in:email,sms',
+            'before' => 'nullable|string',
+            'attachments' => 'nullable|array',
+            'attachments.*' => 'file|max:10240',
+        ]);
+
+        return DB::transaction(function () use ($validated, $application, $request) {
+            // Combine date and time
+            $dueDateTime = null;
+            if (!empty($validated['duedate'])) {
+                $date = $validated['duedate'];
+                $time = $validated['time'] ?? '00:00';
+                $dueDateTime = date('Y-m-d H:i:s', strtotime("$date $time"));
+            }
+
+            // Create task
+            $task = Task::create([
+                'application_id' => $application->getKey(),
+                'stage_id' => $validated['stage_id'],
+                'created_by' => auth()->id(),
+                'assignee_id' => $validated['assignee_id'] ?? null,
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'category' => $validated['category'],
+                'priority' => $validated['priority'],
+                'status' => $validated['status'] ?? 'to_do',
+                'duedate' => $dueDateTime,
+                'send_via' => $validated['send_via'] ?? 'email',
+                'before' => $validated['before'] ?? null,
+            ]);
+
+            // Add followers
+            if (!empty($validated['followers'])) {
+                $task->followers()->attach($validated['followers']);
+            }
+
+            // Handle attachments
+            if ($request->hasFile('attachments')) {
+                foreach ($request->file('attachments') as $file) {
+                    $path = $file->store("applications/{$application->getKey()}/tasks/{$task->task_id}", 'public');
+                    
+                    Attachment::create([
+                        'task_id' => $task->task_id,
+                        'application_id' => $application->getKey(),
+                        'stages_id' => $validated['stage_id'],
+                        'url' => $path,
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_type' => $file->getClientOriginalExtension(),
+                        'file_size' => $file->getSize(),
+                        'mime_type' => $file->getMimeType(),
+                        'users_id' => auth()->id(),
+                    ]);
+                }
+            }
+
+            // Load relationships for response
+            $task->load(['assignee', 'followers', 'attachments']);
+
+            return response()->json([
+                'message' => 'Task created successfully',
+                'task' => $this->formatTask($task),
+            ], 201);
+        });
+    }
+
+    /**
+     * Update a task.
+     */
+    public function update(Request $request, Application $application, Task $task)
+    {
+        // Verify task belongs to application
+        if ($task->application_id != $application->getKey()) {
+            return response()->json(['error' => 'Task not found'], 404);
+        }
+
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'category' => 'sometimes|required|string',
+            'assignee_id' => 'nullable|exists:users,id',
+            'priority' => 'sometimes|required|in:low,medium,high,urgent',
+            'status' => 'sometimes|required|in:to_do,in_progress,in_review,completed',
+            'duedate' => 'nullable|date',
+            'time' => 'nullable|date_format:h:i A',
+            'description' => 'nullable|string',
+            'followers' => 'nullable|array',
+            'followers.*' => 'exists:users,id',
+            'send_via' => 'nullable|in:email,sms',
+            'before' => 'nullable|string',
+        ]);
+
+        return DB::transaction(function () use ($validated, $task, $request) {
+            // Combine date and time if provided
+            if (isset($validated['duedate'])) {
+                $date = $validated['duedate'];
+                $time = $validated['time'] ?? $task->duedate->format('H:i');
+                $validated['duedate'] = date('Y-m-d H:i:s', strtotime("$date $time"));
+            }
+
+            $task->update($validated);
+
+            // Update followers if provided
+            if (isset($validated['followers'])) {
+                $task->followers()->sync($validated['followers']);
+            }
+
+            $task->load(['assignee', 'followers', 'attachments']);
+
+            return response()->json([
+                'message' => 'Task updated successfully',
+                'task' => $this->formatTask($task),
+            ]);
+        });
+    }
+
+    /**
+     * Delete a task.
+     */
+    public function destroy(Application $application, Task $task)
+    {
+        // Verify task belongs to application
+        if ($task->application_id != $application->getKey()) {
+            return response()->json(['error' => 'Task not found'], 404);
+        }
+
+        // Delete attachments from storage
+        foreach ($task->attachments as $attachment) {
+            if (Storage::disk('public')->exists($attachment->url)) {
+                Storage::disk('public')->delete($attachment->url);
+            }
+        }
+
+        $task->delete();
+
+        return response()->json([
+            'message' => 'Task deleted successfully',
+        ]);
+    }
+
+    /**
+     * Get available users for assignment.
+     */
+    public function getUsers(Application $application)
+    {
+        $users = User::select('id', 'name', 'email')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'avatar' => $user->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($user->name),
+                ];
+            });
+
+        return response()->json([
+            'users' => $users,
+        ]);
+    }
+
+    /**
+     * Upload attachment to existing task.
+     */
+    public function uploadAttachment(Request $request, Application $application, Task $task)
+    {
+        $request->validate([
+            'file' => 'required|file|max:10240',
+        ]);
+
+        $file = $request->file('file');
+        $path = $file->store("applications/{$application->getKey()}/tasks/{$task->task_id}", 'public');
+        
+        $attachment = Attachment::create([
+            'task_id' => $task->task_id,
+            'application_id' => $application->getKey(),
+            'stages_id' => $task->stage_id,
+            'url' => $path,
+            'file_name' => $file->getClientOriginalName(),
+            'file_type' => $file->getClientOriginalExtension(),
+            'file_size' => $file->getSize(),
+            'mime_type' => $file->getMimeType(),
+            'users_id' => auth()->id(),
+        ]);
+
+        return response()->json([
+            'message' => 'File uploaded successfully',
+            'attachment' => [
+                'id' => $attachment->attachment_id,
+                'name' => $attachment->file_name,
+                'size' => $this->formatFileSize($attachment->file_size),
+                'type' => $attachment->file_type,
+            ],
+        ]);
+    }
+
+    /**
+     * Delete attachment from task.
+     */
+    public function deleteAttachment(Application $application, Task $task, Attachment $attachment)
+    {
+        // Verify attachment belongs to task
+        if ($attachment->task_id != $task->task_id) {
+            return response()->json(['error' => 'Attachment not found'], 404);
+        }
+
+        // Delete file from storage
+        if (Storage::disk('public')->exists($attachment->url)) {
+            Storage::disk('public')->delete($attachment->url);
+        }
+
+        $attachment->delete();
+
+        return response()->json([
+            'message' => 'Attachment deleted successfully',
+        ]);
+    }
+
+    // Helper methods
+    private function formatTask($task)
+    {
+        return [
+            'id' => $task->task_id,
+            'title' => $task->title,
+            'category' => $task->category,
+            'assignee' => $task->assignee ? [
+                'name' => $task->assignee->name,
+                'avatar' => $task->assignee->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($task->assignee->name),
+            ] : null,
+            'priority' => [
+                'label' => ucfirst($task->priority),
+                'color' => $this->getPriorityColor($task->priority),
+            ],
+            'status' => [
+                'label' => $this->getStatusLabel($task->status),
+                'color' => $this->getStatusColor($task->status),
+            ],
+            'dueDate' => $task->formatted_due_date,
+            'dueTime' => $task->formatted_due_time,
+            'description' => $task->description,
+            'sendVia' => $task->send_via,
+            'before' => $task->before,
+            'followers' => $task->followers->map(function ($follower) {
+                return [
+                    'id' => $follower->id,
+                    'name' => $follower->name,
+                    'avatar' => $follower->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($follower->name),
+                ];
+            }),
+            'attachments' => $task->attachments->map(function ($attachment) {
+                return [
+                    'id' => $attachment->attachment_id,
+                    'name' => $attachment->file_name,
+                    'size' => $this->formatFileSize($attachment->file_size),
+                    'type' => $attachment->file_type,
+                ];
+            }),
+        ];
+    }
+
+    private function getPriorityColor($priority)
+    {
+        return match($priority) {
+            'urgent' => 'danger',
+            'high' => 'warning',
+            'medium' => 'primary',
+            'low' => 'gray',
+            default => 'gray',
+        };
+    }
+
+    private function getStatusColor($status)
+    {
+        return match($status) {
+            'completed' => 'success',
+            'in_progress' => 'primary',
+            'in_review' => 'gray',
+            'to_do' => 'warning',
+            default => 'gray',
+        };
+    }
+
+    private function getStatusLabel($status)
+    {
+        return match($status) {
+            'to_do' => 'To Do',
+            'in_progress' => 'In Progress',
+            'in_review' => 'In Review',
+            'completed' => 'Completed',
+            default => ucfirst($status),
+        };
+    }
+
+    private function formatFileSize($bytes)
+    {
+        if ($bytes >= 1048576) {
+            return number_format($bytes / 1048576, 2) . ' MB';
+        } elseif ($bytes >= 1024) {
+            return number_format($bytes / 1024, 2) . ' KB';
+        }
+        return $bytes . ' B';
+    }
+}

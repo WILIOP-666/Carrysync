@@ -1,312 +1,45 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ChevronDown, ListTodo, MessageSquare } from 'lucide-react';
+import { ListTodo } from 'lucide-react';
 import { useState } from 'react';
 import CreateTaskForm from './createTaskForm';
+import { TaskTable } from './taskTable';
 
-const tasks = [
-    {
-        id: 1,
-        title: 'Task Title...',
-        category: 'Follow Up',
-        assignee: {
-            name: 'Raja Swarmak',
-            avatar: 'https://i.pravatar.cc/150?img=12',
-        },
-        priority: { label: 'Medium', color: 'primary' },
-        status: { label: 'In Review', color: 'gray' },
-        dueDate: '24-09-023',
-    },
-    {
-        id: 2,
-        title: 'Task Title...',
-        category: 'Reminder',
-        assignee: {
-            name: 'Mina Kumari',
-            avatar: 'https://i.pravatar.cc/150?img=9',
-        },
-        priority: { label: 'Normal', color: 'gray' },
-        status: { label: 'In Progress', color: 'primary' },
-        dueDate: '24-09-023',
-    },
-    {
-        id: 3,
-        title: 'Task Title...',
-        category: 'Email',
-        assignee: {
-            name: 'Raja Swarmak',
-            avatar: 'https://i.pravatar.cc/150?img=12',
-        },
-        priority: { label: 'High', color: 'warning' },
-        status: { label: 'To Do', color: 'warning' },
-        dueDate: '',
-    },
-    {
-        id: 4,
-        title: 'Task Title...',
-        category: 'Meeting',
-        assignee: {
-            name: 'Mina Kumari',
-            avatar: 'https://i.pravatar.cc/150?img=9',
-        },
-        priority: { label: 'Urgent', color: 'danger' },
-        status: { label: 'Completed', color: 'success' },
-        dueDate: '24-09-023',
-    },
-];
-
-function TaskTable() {
-    return (
-        <div className="border-stroke-hard flex flex-col overflow-hidden rounded-lg border bg-white">
-            <div className="scrollbar-hide overflow-x-auto">
-                <table className="w-full min-w-[900px]">
-                    <thead>
-                        <tr className="border-stroke-light border-b bg-white">
-                            <th className="min-w-[150px] px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Task Name
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[100px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Category
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[150px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Assignee
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[130px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Priority
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[120px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <span className="text-grey-h3 text-xs font-normal">
-                                    Status
-                                </span>
-                            </th>
-                            <th className="border-stroke-light min-w-[100px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <span className="text-grey-h3 text-xs font-normal">
-                                    Due Date
-                                </span>
-                            </th>
-                            <th className="border-stroke-light min-w-[80px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <span className="text-grey-h3 text-xs font-normal">
-                                    Actions
-                                </span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tasks.map((task) => (
-                            <tr
-                                key={task.id}
-                                className="border-stroke-light hover:bg-hover-table border-b"
-                            >
-                                <td className="px-3 py-2 md:px-[18px]">
-                                    <div className="flex items-center gap-3 md:gap-5">
-                                        <span className="text-grey-h1 text-xs font-medium">
-                                            {task.title}
-                                        </span>
-                                        <MessageSquare className="text-grey-muted h-5 w-5 flex-shrink-0" />
-                                    </div>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <span className="text-grey-h1 text-xs font-normal">
-                                        {task.category}
-                                    </span>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <div className="flex items-center gap-2">
-                                        <Avatar className="h-8 w-8 flex-shrink-0">
-                                            <AvatarImage
-                                                src={task.assignee.avatar}
-                                            />
-                                            <AvatarFallback>
-                                                {task.assignee.name.slice(0, 2)}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="text-grey-h1 truncate text-xs font-medium">
-                                            {task.assignee.name}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <PriorityBadge
-                                            priority={task.priority}
-                                        />
-                                        <ChevronDown className="text-grey-muted h-5 w-5 flex-shrink-0" />
-                                    </div>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <StatusBadge status={task.status} />
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <span className="text-grey-h1 text-xs font-normal">
-                                        {task.dueDate}
-                                    </span>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <div className="h-6 w-6"></div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    );
+interface WorkflowTabsProps {
+    applicationId: string;
+    stages: any[];
+    users: any[];
+    onTaskCreated: () => void;
+    onTaskUpdated: () => void;
+    onTaskDeleted: () => void;
 }
 
-function PriorityBadge({
-    priority,
-}: {
-    priority: { label: string; color: string };
-}) {
-    const colors = {
-        primary: 'border-primary-normal text-primary-dark-hover',
-        gray: 'border-grey-h4 text-grey-h1',
-        warning: 'border-yellow-primary-400 text-yellow-600',
-        danger: 'border-danger-primary-400 text-danger-600',
-    };
-
-    const dotColors = {
-        primary: 'bg-primary-normal',
-        gray: 'bg-grey-h3',
-        warning: 'bg-yellow-primary-400',
-        danger: 'bg-danger-primary-400',
-    };
-
-    return (
-        <div
-            className={`inline-flex items-center gap-1 rounded-full border-[1.5px] px-1.5 py-0.5 md:px-2 ${colors[priority.color as keyof typeof colors]}`}
-        >
-            <div
-                className={`h-2 w-2 flex-shrink-0 rounded-full ${dotColors[priority.color as keyof typeof dotColors]}`}
-            />
-            <span className="text-xs font-medium whitespace-nowrap">
-                {priority.label}
-            </span>
-        </div>
-    );
-}
-
-function StatusBadge({ status }: { status: { label: string; color: string } }) {
-    const colors = {
-        gray: 'bg-hover-table border-stroke-hard text-grey-h2',
-        primary: 'bg-hover-table border-stroke-hard text-primary-normal',
-        warning: 'bg-yellow-25 border-yellow-100 text-yellow-600',
-        success:
-            'bg-green-success-25 border-green-success-100 text-green-success-600',
-    };
-
-    return (
-        <div
-            className={`inline-flex items-center rounded-full border px-1.5 py-0.5 whitespace-nowrap md:px-2 ${colors[status.color as keyof typeof colors]}`}
-        >
-            <span className="text-xs font-medium">{status.label}</span>
-        </div>
-    );
-}
-
-const WorkflowSteps = [
-    { id: 1, title: 'Initial Consultation', completed: true, hasAddTask: true },
-    {
-        id: 2,
-        title: 'Send Checklist, Collection and Verification of the documents',
-        completed: true,
-        hasAddTask: true,
-    },
-    {
-        id: 3,
-        title: 'Engagement Contract, 956 form and Invoice',
-        completed: true,
-        hasAddTask: true,
-    },
-    {
-        id: 4,
-        title: 'Request for missing documents',
-        completed: true,
-        hasAddTask: true,
-    },
-    {
-        id: 5,
-        title: 'Step5',
-        completed: false,
-        isExpanded: true,
-        hasAddTask: true,
-    },
-    {
-        id: 6,
-        title: 'Send Draft for Review',
-        completed: false,
-        disabled: true,
-        hasAddTask: true,
-    },
-    {
-        id: 7,
-        title: 'Received feedback, Please Amend',
-        completed: false,
-        disabled: true,
-        hasAddTask: true,
-    },
-    {
-        id: 8,
-        title: 'To Lodge',
-        completed: false,
-        disabled: true,
-        hasAddTask: true,
-    },
-    {
-        id: 9,
-        title: 'Lodge',
-        completed: false,
-        disabled: true,
-        hasAddTask: true,
-    },
-];
-
-export function WorkflowTabs() {
+export function WorkflowTabs({
+    applicationId,
+    stages,
+    users,
+    onTaskCreated,
+    onTaskUpdated,
+    onTaskDeleted
+}: WorkflowTabsProps) {
     const [openCreateModal, setOpenCreateModal] = useState(false);
-    const [selectedStep, setSelectedStep] = useState<{
+    const [selectedStage, setSelectedStage] = useState<{
         id: number;
         title: string;
     } | null>(null);
 
-    const handleAddTask = (stepId: number, stepTitle: string) => {
-        setSelectedStep({ id: stepId, title: stepTitle });
+    const handleAddTask = (stageId: number, stageTitle: string) => {
+        setSelectedStage({ id: stageId, title: stageTitle });
         setOpenCreateModal(true);
     };
 
     const handleCloseModal = () => {
         setOpenCreateModal(false);
-        setSelectedStep(null);
+        setSelectedStage(null);
+    };
+
+    const handleTaskCreated = () => {
+        onTaskCreated();
+        handleCloseModal();
     };
 
     return (
@@ -317,29 +50,27 @@ export function WorkflowTabs() {
                         Workflow Steps
                     </h1>
 
-                    {WorkflowSteps.map((step, index) => (
-                        <div key={step.id} className="flex gap-4">
+                    {stages.map((stage, index) => (
+                        <div key={stage.id} className="flex gap-4">
                             {/* Timeline */}
                             <div className="flex flex-col items-center pt-1">
                                 {index > 0 && (
                                     <div className="h-3 w-0.5 bg-gray-300"></div>
                                 )}
                                 <div
-                                    className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 ${
-                                        step.completed
+                                    className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 ${stage.completed
                                             ? 'border-purple-600 bg-purple-600'
-                                            : step.disabled
-                                              ? 'border-gray-300 bg-white'
-                                              : 'border-purple-600 bg-purple-600'
-                                    }`}
+                                            : stage.disabled
+                                                ? 'border-gray-300 bg-white'
+                                                : 'border-purple-600 bg-purple-600'
+                                        }`}
                                 >
-                                    {step.completed ? (
+                                    {stage.completed ? (
                                         <svg
                                             width="14"
                                             height="14"
                                             viewBox="0 0 14 14"
                                             fill="none"
-                                            xmlns="http://www.w3.org/2000/svg"
                                         >
                                             <path
                                                 d="M11.6668 3.5L5.25016 9.91667L2.3335 7"
@@ -349,13 +80,13 @@ export function WorkflowTabs() {
                                                 strokeLinejoin="round"
                                             />
                                         </svg>
-                                    ) : !step.disabled ? (
+                                    ) : !stage.disabled ? (
                                         <div className="h-2 w-2 rounded-full bg-white"></div>
                                     ) : null}
                                 </div>
-                                {index < WorkflowSteps.length - 1 && (
+                                {index < stages.length - 1 && (
                                     <div
-                                        className={`w-0.5 flex-1 ${step.isExpanded ? 'min-h-[450px]' : 'h-6'} bg-gray-300`}
+                                        className={`w-0.5 flex-1 ${stage.isExpanded ? 'min-h-[450px]' : 'h-6'} bg-gray-300`}
                                     ></div>
                                 )}
                             </div>
@@ -363,49 +94,44 @@ export function WorkflowTabs() {
                             {/* Content */}
                             <div className="min-w-0 flex-1 pb-6">
                                 <div
-                                    className={`flex items-center justify-between rounded-lg px-4 py-2.5 ${
-                                        step.completed
+                                    className={`flex items-center justify-between rounded-lg px-4 py-2.5 ${stage.completed
                                             ? 'bg-gray-100'
-                                            : step.disabled
-                                              ? 'bg-gray-50'
-                                              : 'border border-purple-200 bg-purple-50'
-                                    }`}
+                                            : stage.disabled
+                                                ? 'bg-gray-50'
+                                                : 'border border-purple-200 bg-purple-50'
+                                        }`}
                                 >
                                     <span
-                                        className={`text-sm font-medium ${
-                                            step.completed
+                                        className={`text-sm font-medium ${stage.completed
                                                 ? 'text-gray-900'
-                                                : step.disabled
-                                                  ? 'text-gray-500'
-                                                  : 'text-purple-700'
-                                        }`}
+                                                : stage.disabled
+                                                    ? 'text-gray-500'
+                                                    : 'text-purple-700'
+                                            }`}
                                     >
-                                        {step.title}
+                                        {stage.title}
                                     </span>
 
                                     {/* Add Task Button */}
-                                    {step.hasAddTask && (
+                                    {stage.hasAddTask && (
                                         <div className="group relative">
                                             <button
                                                 onClick={() =>
                                                     handleAddTask(
-                                                        step.id,
-                                                        step.title,
+                                                        stage.id,
+                                                        stage.title,
                                                     )
                                                 }
-                                                className={`rounded p-1 transition-colors ${
-                                                    step.disabled
+                                                className={`rounded p-1 transition-colors ${stage.disabled
                                                         ? 'cursor-not-allowed text-gray-400'
                                                         : 'text-gray-400 hover:bg-purple-100 hover:text-purple-600'
-                                                }`}
-                                                disabled={step.disabled}
+                                                    }`}
+                                                disabled={stage.disabled}
                                             >
                                                 <ListTodo className="h-4 w-4" />
                                             </button>
-                                            {/* Tooltip */}
                                             <div className="pointer-events-none absolute top-full right-0 mt-1 rounded-md bg-gray-900 px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
                                                 Add Task
-                                                {/* Tooltip arrow */}
                                                 <div className="absolute right-2 bottom-full h-0 w-0 border-4 border-transparent border-b-gray-900"></div>
                                             </div>
                                         </div>
@@ -413,9 +139,15 @@ export function WorkflowTabs() {
                                 </div>
 
                                 {/* Expanded Content */}
-                                {step.isExpanded && (
+                                {stage.isExpanded && (
                                     <div className="mt-4">
-                                        <TaskTable />
+                                        <TaskTable
+                                            applicationId={applicationId}
+                                            tasks={stage.tasks || []}
+                                            users={users}
+                                            onTaskUpdated={onTaskUpdated}
+                                            onTaskDeleted={onTaskDeleted}
+                                        />
                                     </div>
                                 )}
                             </div>
@@ -424,8 +156,8 @@ export function WorkflowTabs() {
                 </div>
             </div>
 
-            {/* Create Task Modal - Outside main container */}
-            {openCreateModal && (
+            {/* Create Task Modal */}
+            {openCreateModal && selectedStage && (
                 <div
                     style={{
                         position: 'fixed',
@@ -450,8 +182,13 @@ export function WorkflowTabs() {
                         }}
                     >
                         <CreateTaskForm
+                            applicationId={applicationId}
+                            stageId={selectedStage.id}
+                            stageTitle={selectedStage.title}
+                            users={users}
                             open={openCreateModal}
                             onClose={handleCloseModal}
+                            onSuccess={handleTaskCreated}
                         />
                     </div>
                 </div>

@@ -16,14 +16,20 @@ return new class extends Migration
             $table->unsignedBigInteger('application_id')->nullable();
             $table->unsignedBigInteger('workflow_id')->nullable();
             $table->unsignedBigInteger('stages_id')->nullable();
+            $table->unsignedBigInteger('created_by');
             $table->string('title');
             $table->text('description')->nullable();
+            $table->string('category')->default('General');
+            $table->json('tags')->nullable();
+            $table->boolean('is_pinned')->default(false);
             $table->timestamps();
+            $table->softDeletes();
             $table->foreign('application_id')->references('application_id')->on('applications');
             $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
             $table->foreign('stages_id')->references('workflow_stage_id')->on('workflow_stages');
+            $table->foreign('created_by')->references('id')->on('users');
         });
-    }
+  }
 
     /**
      * Reverse the migrations.

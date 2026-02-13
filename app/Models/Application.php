@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Application extends Model
 {
@@ -54,5 +55,62 @@ class Application extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class, 'client_id', 'client_id');
+    }
+
+    /**
+     * Get all application stages for this application
+     */
+    public function applicationStages(): HasMany
+    {
+        return $this->hasMany(ApplicationStage::class, 'application_id', 'application_id');
+    }
+
+    /**
+     * Get all activities for this application
+     */
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class, 'application_id', 'application_id');
+    }
+
+    /**
+     * Get the current active stage
+     */
+    public function currentStage()
+    {
+        return $this->hasOne(ApplicationStage::class, 'application_id', 'application_id')
+            ->where('status', 'in_progress')
+            ->with('stage');
+    }
+
+    /**
+     * Get all completed stages
+     */
+    public function completedStages()
+    {
+        return $this->applicationStages()
+            ->where('status', 'completed')
+            ->with('stage')
+            ->orderBy('completed_at');
+    }
+
+    /**
+     * Get the progress percentage
+     */
+    public function getProgressPercentageAttribute(): int
+    {
+        $totalStages = WorkflowStages::where('workflow_id', $this->workflow_id)
+            ->where('is_active', true)
+            ->count();
+
+        $completedStages = $this->applicationStages()
+            ->where('status', 'completed')
+            ->count();
+
+        if ($totalStages === 0) {
+            return 0;
+        }
+
+        return (int) (($completedStages / $totalStages) * 100);
     }
 }

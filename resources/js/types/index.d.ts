@@ -54,3 +54,9 @@ export interface NavGroup {
     icon?: (() => JSX.Element) | LucideIcon | null;
     items: NavItem[];
 }
+
+export { }; // Ensure it's treated as a module
+
+declare global {
+    var route: (name?: string, params?: any, absolute?: boolean) => string;
+}

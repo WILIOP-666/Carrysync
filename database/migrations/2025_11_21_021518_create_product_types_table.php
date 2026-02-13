@@ -23,8 +23,8 @@ return new class extends Migration
 
             // Opsional: Foreign Key (Hapus baris ini jika bikin error)
             // $table->foreign('master_category_id')->references('master_category_id')->on('master_categorys');
-            $table->unsignedBigInteger('master_category_id');
-            $table->timestamps();
+            // $table->unsignedBigInteger('master_category_id');
+            // $table->timestamps();
 
             $table->foreign('master_category_id')->references('master_category_id')->on('master_categorys');
         });
