@@ -24,9 +24,9 @@ return new class extends Migration
             $table->string('before')->nullable();
             $table->timestamps();
             $table->foreign('assignee_id')->references('id')->on('users');
-            $table->foreignId('application_id')->nullable()->after('task_id')->constrained('applications', 'application_id')->nullOnDelete();
-            $table->foreignId('stage_id')->nullable()->after('application_id')->constrained('workflow_stages', 'workflow_stage_id')->nullOnDelete();
-            $table->foreignId('created_by')->nullable()->after('description')->constrained('users')->nullOnDelete();
+            $table->foreignId('application_id')->nullable()->constrained('applications', 'application_id')->nullOnDelete();
+            $table->foreignId('stage_id')->nullable()->constrained('workflow_stages', 'workflow_stage_id')->nullOnDelete();
+            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
         });
     }
 
