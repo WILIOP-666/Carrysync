@@ -25,6 +25,12 @@ Route::get('/', function () {
         : Inertia::render('auth/login');
 })->name('home');
 
+// Invitation Routes (Guest accessible)
+Route::controller(App\Http\Controllers\Auth\AcceptInvitationController::class)->group(function () {
+    Route::get('/invitation/{user}', 'show')->name('invitation.accept');
+    Route::post('/invitation/{user}', 'store')->name('invitation.store');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
@@ -32,10 +38,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Users Management
     Route::prefix('users')->name('users.')->group(function () {
-        Route::get('/', [UserController::class, 'index'])->name('index');
-        Route::post('/', [UserController::class, 'store'])->name('store');
-        Route::put('/{user}', [UserController::class, 'update'])->name('update');
-        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        Route::get('/', [App\Http\Controllers\UserTeamController::class, 'index'])->name('index');
+        Route::post('/', [App\Http\Controllers\UserTeamController::class, 'store'])->name('store');
+        Route::put('/{user}', [App\Http\Controllers\UserTeamController::class, 'update'])->name('update');
+        Route::post('/{user}/resend', [App\Http\Controllers\UserTeamController::class, 'resendInvitation'])->name('resend');
+        Route::delete('/{user}', [App\Http\Controllers\UserTeamController::class, 'destroy'])->name('destroy');
     });
 
     // Roles Management
@@ -45,6 +52,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{role}', [RolesController::class, 'show'])->name('show');
         Route::put('/{role}', [RolesController::class, 'update'])->name('update');
         Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
+        Route::post('/bulk-delete', [RolesController::class, 'bulkDestroy'])->name('bulkDestroy');
     });
 
     // Permissions Management

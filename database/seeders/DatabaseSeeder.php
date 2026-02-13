@@ -24,16 +24,19 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Create Roles first
-        $adminRole = Roles::firstOrCreate(
+        $adminRole = Role::firstOrCreate(
             ['role_name' => 'Super Admin'],
             ['role_name' => 'Super Admin']
         );
         $this->call([
             OfficeBranchSeeder::class,
+            PermissionSeeder::class,
             RoleSeeder::class,
             MasterCategorySeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
+            RolePermissionSeeder::class,
+            UserTeamSeeder::class,
         ]);
 
         $branch = OfficeBranch::where('is_default', true)->firstOrFail();
