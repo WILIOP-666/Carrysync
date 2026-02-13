@@ -20,21 +20,13 @@ class DatabaseSeeder extends Seeder
         $this->call([
             TagsSeeder::class,
             ServiceSettingsSeeder::class,
-            // other seeder ...
-        ]);
-
-        // Create Roles first
-        $adminRole = Roles::firstOrCreate(
-            ['role_name' => 'Super Admin'],
-            ['role_name' => 'Super Admin']
-        );
-        $this->call([
             OfficeBranchSeeder::class,
             RoleSeeder::class,
             MasterCategorySeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
         ]);
+
 
         $branch = OfficeBranch::where('is_default', true)->firstOrFail();
 

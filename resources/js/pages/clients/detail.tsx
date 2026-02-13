@@ -6,8 +6,8 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import ActivityFeed from '../../components/client/activityFeeds';
 import AddApplicationModal from '../../components/client/applicationComponent/addApplication';
-import ApplicationsTable from '../../components/client/applicationComponent/application';
-import ApplicationDetail from '../../components/client/applicationComponent/applicationDetailComponent/detail';
+import ApplicationsTable from './applicationTab/application';
+import ApplicationDetail from './applicationTab/applicationDetail/detail';
 import DeleteConfirmationDialog from '../../components/client/applicationComponent/deleteConfirmationDialog';
 import EditApplicationModal from '../../components/client/applicationComponent/editApplication';
 import FilterBar from '../../components/client/filterBar';
@@ -15,13 +15,15 @@ import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
 import { FileText, Plus } from 'lucide-react';
 import CreateTaskForm from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/createTaskForm';
-import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotes';
+import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotesModal';
 import CreateAppointmentForm from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/createAppointment';
 import AppointmentTable from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/appointmentTable';
 import Notes from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/notesTable';
+import StageNavigation from '../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/stageNavigation';
 
 import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
+import axios from 'axios';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -77,7 +79,7 @@ interface Props {
     workflows: Workflow[];
     partners: Partner[];
     products: Product[];
-    notes: any; // Menggunakan any sementara agar tidak error di halaman ini
+    notes: any;
 }
 
 export default function Detail({
@@ -100,8 +102,14 @@ export default function Detail({
     const [applicationToDelete, setApplicationToDelete] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [viewingApplicationDetail, setViewingApplicationDetail] = useState(false);
-
     const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+
+    // Stage navigation state
+    const [currentStage, setCurrentStage] = useState<any>(null);
+    const [canMoveNext, setCanMoveNext] = useState(false);
+    const [canMovePrevious, setCanMovePrevious] = useState(false);
+    const [stageLoading, setStageLoading] = useState(false);
+    const [progress, setProgress] = useState(0);
 
     const handleEditApplication = (app: Application) => {
         setSelectedApplication(app);
@@ -141,8 +149,58 @@ export default function Detail({
 
     const handleAddService = () => {
         setIsAddServiceModalOpen(true);
-        // Nanti disini logika untuk membuka Modal Add Service
         console.log("Open Add Service Modal");
+    };
+
+    // Handle stage changes from StageNavigation component
+    const handleStageUpdate = (stageData: any) => {
+        setCurrentStage(stageData.current_stage);
+        setCanMoveNext(stageData.can_move_next);
+        setCanMovePrevious(stageData.can_move_previous);
+
+        // Calculate progress percentage
+        if (stageData.stages && stageData.stages.length > 0) {
+            const completedStages = stageData.stages.filter((s: any) => s.status === 'completed').length;
+            const totalStages = stageData.stages.length;
+            const progressPercent = Math.round((completedStages / totalStages) * 100);
+            setProgress(progressPercent);
+        }
+    };
+
+    // Handle next stage click
+    const handleNextStage = async () => {
+        if (!selectedApplication || stageLoading) return;
+
+        if (!confirm('Are you sure you want to move to the next stage?')) return;
+
+        try {
+            setStageLoading(true);
+            const response = await axios.post(`/client-applications/${selectedApplication.id}/stages/next`);
+            // Success - the StageNavigation component will auto-refresh
+        } catch (err: any) {
+            console.error('Error moving to next stage:', err);
+            alert(err.response?.data?.error || 'Failed to move to next stage');
+        } finally {
+            setStageLoading(false);
+        }
+    };
+
+    // Handle previous stage click
+    const handlePreviousStage = async () => {
+        if (!selectedApplication || stageLoading) return;
+
+        if (!confirm('Are you sure you want to go back to the previous stage?')) return;
+
+        try {
+            setStageLoading(true);
+            const response = await axios.post(`/client-applications/${selectedApplication.id}/stages/previous`);
+            // Success - the StageNavigation component will auto-refresh
+        } catch (err: any) {
+            console.error('Error moving to previous stage:', err);
+            alert(err.response?.data?.error || 'Failed to move to previous stage');
+        } finally {
+            setStageLoading(false);
+        }
     };
 
     // Function to render content based on active tab
@@ -165,17 +223,43 @@ export default function Detail({
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-3">
+                                        {/* Progress Bar */}
+                                        <div className="flex items-center gap-3 border-r border-gray-200 pr-4">
+                                            <div className="text-right">
+                                                <div className="text-xs text-gray-500">Progress</div>
+                                                <div className="text-sm font-semibold text-purple-600">{progress}%</div>
+                                            </div>
+                                            <div className="h-2 w-32 rounded-full bg-gray-200">
+                                                <div
+                                                    className="h-2 rounded-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all duration-300"
+                                                    style={{ width: `${progress}%` }}
+                                                ></div>
+                                            </div>
+                                        </div>
+
                                         <button
                                             onClick={handleBackToApplicationsList}
                                             className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                                         >
                                             Back
                                         </button>
-                                        <button className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Previous</button>
-                                        <button className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700">
-                                            Next Stage
+                                        <button
+                                            onClick={handlePreviousStage}
+                                            disabled={!canMovePrevious || stageLoading}
+                                            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            Previous
                                         </button>
-                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">Discontinue</button>
+                                        <button
+                                            onClick={handleNextStage}
+                                            disabled={!canMoveNext || stageLoading}
+                                            className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            {stageLoading ? 'Loading...' : 'Next Stage'}
+                                        </button>
+                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
+                                            Discontinue
+                                        </button>
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-8 px-6 py-3 text-xs">
@@ -186,6 +270,12 @@ export default function Detail({
                                     <div className="flex items-center gap-2">
                                         <span className="text-gray-500">Application ID:</span>
                                         <span className="font-medium text-gray-900">{selectedApplication.id}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-gray-500">Current Stage:</span>
+                                        <span className="font-medium text-gray-900">
+                                            {currentStage?.name || 'Loading...'}
+                                        </span>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-gray-500">
@@ -217,6 +307,16 @@ export default function Detail({
                                     </div>
                                 </div>
                             </div>
+
+                            {/* Hidden StageNavigation - only for state management */}
+                            <div className="hidden">
+                                <StageNavigation
+                                    applicationId={selectedApplication.id}
+                                    onStageChange={handleStageUpdate}
+                                    headless={true}
+                                />
+                            </div>
+
                             <ApplicationDetail application={selectedApplication} />
                         </div>
                     );
@@ -231,15 +331,11 @@ export default function Detail({
                     />
                 );
             case 'Interested Services':
-                return (
-                    // Tidak perlu props onAdd lagi karena sudah dihandle di dalam komponen
-                    <InterestedServices services={[]} />
-                );
+                return <InterestedServices services={[]} />;
             case 'Documents':
-                // Ganti div placeholder lama dengan komponen baru
                 return <DocumentsTab />;
             case 'Appointments':
-                const hasData = true; // Logika dummy Anda
+                const hasData = true;
                 return hasData ? (
                     <AppointmentTable />
                 ) : (
@@ -251,7 +347,6 @@ export default function Detail({
                     </div>
                 );
             case 'Notes & Terms':
-                // Mengikuti logika yang sama dengan Appointments
                 const hasNotesData = true;
                 return hasNotesData ? (
                     <Notes />
@@ -322,7 +417,6 @@ export default function Detail({
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsNoteModalOpen(false)} />
                     <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
-                        {/* Hapus clientId dari sini jika CreateNoteForm Anda belum mendukungnya */}
                         <CreateNoteForm onClose={() => setIsNoteModalOpen(false)} />
                     </div>
                 </div>

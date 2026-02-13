@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 // Import Documents component according to your path
-import Documents from '@/components/client/applicationComponent/applicationDetailComponent/documentComponent/document';
+import Documents from '@/pages/clients/applicationTab/applicationDetail/document';
 
 export default function DocumentsTab() {
     // Document state (dummy)
