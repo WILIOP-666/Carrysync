@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             OfficeBranchSeeder::class,
             RoleSeeder::class,
             MasterCategorySeeder::class,
+            PermissionSeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
         ]);
