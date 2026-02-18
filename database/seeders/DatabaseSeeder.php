@@ -30,23 +30,12 @@ class DatabaseSeeder extends Seeder
         $this->call([
             TagsSeeder::class,
             ServiceSettingsSeeder::class,
-            // other seeder ...
-        ]);
-
-        // Create Roles first
-        $adminRole = Role::firstOrCreate(
-            ['role_name' => 'Super Admin'],
-            ['role_name' => 'Super Admin']
-        );
-        $this->call([
             OfficeBranchSeeder::class,
-            PermissionSeeder::class,
             RoleSeeder::class,
             MasterCategorySeeder::class,
+            PermissionSeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
-            RolePermissionSeeder::class,
-            UserTeamSeeder::class,
         ]);
 
 
@@ -134,6 +123,7 @@ class DatabaseSeeder extends Seeder
                 'dob' => '1990-09-16',
                 'rating' => 5,
                 'assignee_id' => $admin->id, // Mencegah error 1364
+                'office_branch_id' => $branch->office_branch_id,
             ]
         );
 
