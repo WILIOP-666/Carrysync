@@ -123,6 +123,7 @@ class DatabaseSeeder extends Seeder
                 'dob' => '1990-09-16',
                 'rating' => 5,
                 'assignee_id' => $admin->id, // Mencegah error 1364
+                'office_branch_id' => $branch->office_branch_id,
             ]
         );
 
