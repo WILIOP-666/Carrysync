@@ -19,6 +19,7 @@ import {
   DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
+import ConfirmationDialog from "@/components/ui/confirmation-dialog";
 
 interface UsersProps {
   users: any[];
@@ -36,7 +37,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
   // Pagination & Sorting State
   // const [currentPage, setCurrentPage] = useState(1); // REPLACED by pendingPage and registeredPage
-  const ITEMS_PER_PAGE = 8;
+  const ITEMS_PER_PAGE = 10;
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -73,9 +74,22 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     'Expired': 'red'
   };
 
+  // 3. Sort Logic - SPLIT STATE
+  const [pendingSortConfig, setPendingSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
+  const [registeredSortConfig, setRegisteredSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
-  const handleSort = (key: string) => {
-    setSortConfig((current) => {
+  const handlePendingSort = (key: string) => {
+    setPendingSortConfig((current) => {
+      if (current?.key === key) {
+        if (current.direction === 'asc') return { key, direction: 'desc' };
+        if (current.direction === 'desc') return null;
+      }
+      return { key, direction: 'asc' };
+    });
+  };
+
+  const handleRegisteredSort = (key: string) => {
+    setRegisteredSortConfig((current) => {
       if (current?.key === key) {
         if (current.direction === 'asc') return { key, direction: 'desc' };
         if (current.direction === 'desc') return null;
@@ -86,7 +100,8 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
   const [pendingPage, setPendingPage] = useState(1);
   const [registeredPage, setRegisteredPage] = useState(1);
-  const itemsPerPage = 8;
+  const itemsPerPage = 10;
+  const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
 
   // 1. Filter Users (Search & Dropdown Filters)
   const filteredUsers = users.filter((user) => {
@@ -121,10 +136,10 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     'Super Admin', 'Admin', 'Manager', 'Agent', 'Editor', 'Staff', 'Viewer'
   ];
 
-  const sortUsers = (list: any[]) => {
-    if (!sortConfig) return list;
+  const sortUsers = (list: any[], config: { key: string; direction: 'asc' | 'desc' } | null) => {
+    if (!config) return list;
     return [...list].sort((a, b) => {
-      const { key, direction } = sortConfig;
+      const { key, direction } = config;
       let aValue: any = "";
       let bValue: any = "";
 
@@ -160,18 +175,18 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     });
   };
 
-  const sortedPending = sortUsers(pendingUsersList);
-  const sortedRegistered = sortUsers(registeredUsersList);
+  const sortedPendingUsers = sortUsers(pendingUsersList, pendingSortConfig);
+  const sortedRegisteredUsers = sortUsers(registeredUsersList, registeredSortConfig);
 
   // 4. Pagination
-  const totalPendingPages = Math.ceil(sortedPending.length / itemsPerPage);
-  const paginatedPending = sortedPending.slice(
+  const totalPendingPages = Math.ceil(sortedPendingUsers.length / itemsPerPage);
+  const paginatedPendingUsers = sortedPendingUsers.slice(
     (pendingPage - 1) * itemsPerPage,
     pendingPage * itemsPerPage
   );
 
-  const totalRegisteredPages = Math.ceil(sortedRegistered.length / itemsPerPage);
-  const paginatedRegistered = sortedRegistered.slice(
+  const totalRegisteredPages = Math.ceil(sortedRegisteredUsers.length / itemsPerPage);
+  const paginatedRegisteredUsers = sortedRegisteredUsers.slice(
     (registeredPage - 1) * itemsPerPage,
     registeredPage * itemsPerPage
   );
@@ -386,7 +401,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                                 checked ? [...prev, role.role_name] : prev.filter(r => r !== role.role_name)
                               );
                             }}
-                            className="border-gray-300 data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4]"
+                            className="border-gray-300 bg-white data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4] [&_svg]:!stroke-white [&_svg]:!text-white"
                           />
                           <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
                             {role.role_name}
@@ -423,7 +438,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                                 checked ? [...prev, branch.office_name] : prev.filter(b => b !== branch.office_name)
                               );
                             }}
-                            className="border-gray-300 data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4]"
+                            className="border-gray-300 bg-white data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4] [&_svg]:!stroke-white [&_svg]:!text-white"
                           />
                           <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[branch.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
                             {branch.office_name}
@@ -462,7 +477,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                                   checked ? [...prev, status] : prev.filter(s => s !== status)
                                 );
                               }}
-                              className="border-gray-300 data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4]"
+                              className="border-gray-300 bg-white data-[state=checked]:bg-[#4747A4] data-[state=checked]:border-[#4747A4] [&_svg]:!stroke-white [&_svg]:!text-white"
                             />
                             <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
                               {status}
@@ -494,7 +509,10 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
               </DropdownMenu>
             </div>
 
-            <button className="border border-gray-300 rounded-md py-2 px-4 flex items-center gap-2 hover:bg-gray-100">
+            <button
+              onClick={() => setIsExportDialogOpen(true)}
+              className="border border-gray-300 rounded-md py-2 px-4 flex items-center gap-2 hover:bg-gray-100 transition"
+            >
               <IconAssets name="download_export" className="w-4 h-4" /> Export
             </button>
           </div>
@@ -511,21 +529,21 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
           {/* TABLES */}
           <div className="px-4 pb-4 mt-4 space-y-8">
             {/* PENDING USERS TABLE */}
-            {sortedPending.length > 0 && (
-              <div className="border border-orange-100 rounded-lg overflow-hidden">
+            {sortedPendingUsers.length > 0 && (
+              <div className="border border-orange-100 rounded-t-lg overflow-hidden">
                 <div className="bg-orange-50 px-4 py-2 border-b border-orange-100 flex items-center gap-2">
                   <div className="w-2 h-2 rounded-full bg-orange-500"></div>
                   <h3 className="font-semibold text-orange-900">Pending & Expired Users</h3>
                   <span className="text-xs bg-white text-orange-700 px-2 py-0.5 rounded-full border border-orange-200">
-                    {sortedPending.length}
+                    {sortedPendingUsers.length}
                   </span>
                 </div>
                 <UserTable
-                  users={paginatedPending}
+                  users={paginatedPendingUsers}
                   newUserId={flash?.new_user_id}
                   badgeStyles={badgeStyles}
-                  sortConfig={sortConfig}
-                  onSort={handleSort}
+                  sortConfig={pendingSortConfig}
+                  onSort={handlePendingSort}
                   roles={sortedRoles}
                   branches={sortedBranches}
                   statusOptions={statusOptions}
@@ -539,20 +557,20 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
             )}
 
             {/* REGISTERED USERS TABLE */}
-            <div className="border border-gray-200 rounded-lg overflow-hidden">
+            <div className="border border-gray-200 rounded-t-lg overflow-hidden">
               <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-indigo-500"></div>
                 <h3 className="font-semibold text-gray-800">Registered Users</h3>
                 <span className="text-xs bg-white text-gray-600 px-2 py-0.5 rounded-full border border-gray-200">
-                  {sortedRegistered.length}
+                  {sortedRegisteredUsers.length}
                 </span>
               </div>
               <UserTable
-                users={paginatedRegistered}
+                users={paginatedRegisteredUsers}
                 newUserId={flash?.new_user_id} // Should only highlight if in registered? Logic might need tweak but ok for now
                 badgeStyles={badgeStyles}
-                sortConfig={sortConfig}
-                onSort={handleSort}
+                sortConfig={registeredSortConfig}
+                onSort={handleRegisteredSort}
                 roles={sortedRoles}
                 branches={sortedBranches}
                 statusOptions={statusOptions}
@@ -576,6 +594,21 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         branches={sortedBranches}
         badgeStyles={badgeStyles}
         isLoading={isInviteProcessing}
+      />
+
+      {/* EXPORT CONFIRMATION DIALOG */}
+      <ConfirmationDialog
+        open={isExportDialogOpen}
+        onOpenChange={setIsExportDialogOpen}
+        title="Export Users"
+        description="Are you sure you want to export all users to a CSV file?"
+        confirmText="Export"
+        cancelText="Cancel"
+        variant="default"
+        onConfirm={() => {
+          window.location.href = '/users/export';
+          setIsExportDialogOpen(false);
+        }}
       />
 
       {/* MAKE USER INACTIVE MODAL */}

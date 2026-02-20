@@ -75,10 +75,17 @@ class AcceptInvitationController extends Controller
             'email_verified_at' => now(),
         ])->save();
 
+        // 3a. Send Success Email
+        try {
+            \Illuminate\Support\Facades\Mail::to($user->email)->send(new \App\Mail\UserRegistered($user));
+        } catch (\Exception $e) {
+            // Log error but continue flow (so user can still login)
+            \Illuminate\Support\Facades\Log::error('Failed to send registration success email: ' . $e->getMessage());
+        }
+
         // 4. Login User (Auto login)
         Auth::login($user);
 
-        // 5. Redirect
         // 5. Render Success View (User is logged in)
         return Inertia::render('auth/invitation-success');
     }
