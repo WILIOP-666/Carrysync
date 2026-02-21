@@ -80,11 +80,10 @@ export function Timeline() {
                         {months.map((month, index) => (
                             <div
                                 key={month}
-                                className={`h-full w-px ${
-                                    index % 3 === 0
+                                className={`h-full w-px ${index % 3 === 0
                                         ? 'border-stroke-light border-l'
                                         : 'border-stroke-light/50 border-l'
-                                }`}
+                                    }`}
                             />
                         ))}
                     </div>
@@ -101,11 +100,10 @@ export function Timeline() {
                                 }}
                             >
                                 <div
-                                    className={`h-[15px] w-[15px] flex-shrink-0 rounded-full border-4 ${
-                                        item.isActive
+                                    className={`h-[15px] w-[15px] flex-shrink-0 rounded-full border-4 ${item.isActive
                                             ? 'bg-grey-h2 border-stroke-hard'
                                             : 'bg-grey-h4 border-stroke-hard'
-                                    }`}
+                                        }`}
                                 />
                                 <span className="text-grey-h2 text-xs font-normal whitespace-nowrap">
                                     {item.title}

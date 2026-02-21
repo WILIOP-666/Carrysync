@@ -144,8 +144,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('applications.notes.toggle-pin');
         
         // Document management
-        Route::post('/{application}/documents', [ClientActivityController::class, 'uploadDocuments'])
-            ->name('applications.activitiydocuments.upload');
+        Route::get('/{application}/documents', [ClientDocumentController::class, 'index'])
+        ->name('applications.documents.index');
+    
+        Route::post('/{application}/activitydocuments', [ClientActivityController::class, 'uploadDocuments'])
+            ->name('applications.activitydocuments.upload');
+        
+        Route::post('/{application}/documents/upload', [ClientDocumentController::class, 'upload'])
+            ->name('applications.documents.upload');
+        
+        Route::delete('/{application}/documents/{document}', [ClientDocumentController::class, 'destroy'])
+            ->name('applications.documents.destroy');
         
         // Email
         Route::post('/{application}/emails', [ClientActivityController::class, 'sendEmail'])
@@ -174,7 +183,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Attachment downloads (outside application scope)
     Route::get('/attachments/{attachment}/download', [ClientActivityController::class, 'downloadAttachment'])
-        ->name('activities.attachments.download');
+        ->name('attachments.download');
     Route::get('/activities/{activity}/attachments/download', [ClientActivityController::class, 'downloadAllAttachments'])
         ->name('activities.attachments.download-all');
 

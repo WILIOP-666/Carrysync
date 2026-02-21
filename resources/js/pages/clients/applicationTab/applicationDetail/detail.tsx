@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Activities from './activities';
 import Documents from './document';
 import Notes from './notes';
-import { WorkflowTabs } from '../../../../components/client/applicationComponent/applicationDetailComponent/taskComponent/workflowTabs';
+import Tasks from './task';
 import CreateNoteModal from '../../../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/createNoteModal';
 import UploadDocumentsModal from '../../../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/uploadDocumentModal';
 import Timeline from '../../../../components/client/applicationComponent/applicationDetailComponent/timeline';
@@ -159,8 +159,8 @@ export default function ApplicationDetailPage({ application }: ApplicationDetail
                             )}
 
                             {activeTab === 'task' && (
-                                <div className="p-6 text-gray-600">
-                                    <WorkflowTabs />
+                                <div className="p-0">
+                                    <Tasks applicationId={appId} />
                                 </div>
                             )}
 
