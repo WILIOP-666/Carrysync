@@ -43,7 +43,7 @@ class ActivityAttachment extends Model
      */
     public function getDownloadUrlAttribute(): string
     {
-        return route('activities.attachments.download', $this->attachment_id);
+        return route('attachments.download', $this->attachment_id);
     }
 
     /**

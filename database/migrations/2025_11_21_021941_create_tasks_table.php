@@ -27,6 +27,7 @@ return new class extends Migration
             $table->foreignId('application_id')->nullable()->constrained('applications', 'application_id')->nullOnDelete();
             $table->foreignId('stage_id')->nullable()->constrained('workflow_stages', 'workflow_stage_id')->nullOnDelete();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->softDeletes();
         });
     }
 
