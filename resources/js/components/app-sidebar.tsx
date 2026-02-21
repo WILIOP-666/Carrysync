@@ -39,48 +39,57 @@ const SIDEBAR_MODULES: ModuleMenus = {
         {
             title: 'Dashboard',
             href: dashboard(),
-            icon: () => <IconAssets name="dashboard-square-add" />,
+            icon: () => <IconAssets name="dashboard-outline" />,
+            activeIcon: () => <IconAssets name="dashboard-square-add" />,
         },
-        {
-            title: 'Office Check-In',
-            href: '#',
-            icon: () => <IconAssets name="Office Check in" />,
-        },
-        {
-            title: 'Enquiries',
-            href: '#',
-            icon: () => <IconAssets name="Enquiries" />,
-        },
+        // {
+        //     title: 'Office Check-In',
+        //     href: '#',
+        //     icon: () => <IconAssets name="Office Check in" />,
+        //     activeIcon: () => <IconAssets name="Office Check in" />,
+        // },
+        // {
+        //     title: 'Enquiries',
+        //     href: '#',
+        //     icon: () => <IconAssets name="Enquiries" />,
+        //     activeIcon: () => <IconAssets name="Enquiries" />,
+        // },
         {
             title: 'Clients',
             href: clients.index().url,
             icon: () => <IconAssets name="Clients" />,
+            activeIcon: () => <IconAssets name="Clients" />,
         },
         {
             title: 'Services',
             href: '#',
             icon: () => <IconAssets name="Services" />,
+            activeIcon: () => <IconAssets name="Services" />,
         },
         {
             title: 'Partners',
             href: partners.index().url,
             icon: () => <IconAssets name="Partners" />,
+            activeIcon: () => <IconAssets name="Partners" />,
         },
         {
             title: 'Products',
             href: products.index().url,
             icon: () => <IconAssets name="Products" />,
+            activeIcon: () => <IconAssets name="Products" />,
         },
         {
             title: 'Applications',
             href: applications.index().url,
-            icon: () => <IconAssets name="applications" />,
+            icon: () => <IconAssets name="application-outline" />,
+            activeIcon: () => <IconAssets name="application-bold" />,
         },
-        {
-            title: 'Quotation',
-            href: "#",
-            icon: () => <IconAssets name="Quotation" />,
-        },
+        // {
+        //     title: 'Quotation',
+        //     href: "#",
+        //     icon: () => <IconAssets name="Quotation" />,
+        //     activeIcon: () => <IconAssets name="Quotation" />,
+        // },
         {
             title: 'Accounts',
             icon: () => <IconAssets name="Accounts" />,
@@ -97,15 +106,17 @@ const SIDEBAR_MODULES: ModuleMenus = {
                 { title: 'Permissions', href: role.index().url },
             ],
         },
-        {
-            title: 'Agents',
-            href: "#",
-            icon: () => <IconAssets name="Agents" />,
-        },
+        // {
+        //     title: 'Agents',
+        //     href: "#",
+        //     icon: () => <IconAssets name="Agents" />,
+        //     activeIcon: () => <IconAssets name="Agents" />,
+        // },
         {
             title: 'Tasks',
             href: tasks.index().url,
             icon: () => <IconAssets name="Tasks" />,
+            activeIcon: () => <IconAssets name="task-bold" />,
         },
         {
             title: 'Reports',
@@ -122,67 +133,79 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Company',
             href: companys.index().url,
             icon: () => <IconAssets name="Company" />,
+            activeIcon: () => <IconAssets name="Company" />,
         },
         {
             title: 'Users',
             href: "#",
             icon: () => <IconAssets name="profile-2user" />,
+            activeIcon: () => <IconAssets name="profile-2user" />,
         },
         {
             title: 'Manage Tags',
             href: tags.index().url,
-            // href: '#',
             icon: () => <IconAssets name="Manage Tags" />,
+            activeIcon: () => <IconAssets name="Manage Tags" />,
         },
         {
             title: 'Services',
             href: serviceSettings.index().url,
             icon: () => <IconAssets name="service" />,
+            activeIcon: () => <IconAssets name="service" />,
         },
         {
             title: 'Workflows',
             href: workflows.index().url,
             icon: () => <IconAssets name="Workflow" />,
+            activeIcon: () => <IconAssets name="Workflow" />,
         },
         {
             title: 'Templates',
             href: '/templates',
             icon: () => <IconAssets name="Templates" />,
+            activeIcon: () => <IconAssets name="Templates" />,
         },
         {
             title: 'Accounts',
             href: "#",
             icon: () => <IconAssets name="Account" />,
+            activeIcon: () => <IconAssets name="Account" />,
         },
         {
             title: 'Email',
             href: manageEmail.index().url,
             icon: () => <IconAssets name="mail-setting" />,
+            activeIcon: () => <IconAssets name="mail-setting" />,
         },
         {
             title: 'Subscription',
             href: '#',
             icon: () => <IconAssets name="Quotation" />,
+            activeIcon: () => <IconAssets name="Quotation" />,
         },
         {
             title: 'Import Files',
             href: '#',
             icon: () => <IconAssets name="Import" />,
+            activeIcon: () => <IconAssets name="Import" />,
         },
         {
             title: 'Custom Fields',
             href: '#',
             icon: () => <IconAssets name="Custom Fields" />,
+            activeIcon: () => <IconAssets name="Custom Fields" />,
         },
         {
             title: 'Advanced Automation',
             href: '#',
             icon: () => <IconAssets name="Automation" />,
+            activeIcon: () => <IconAssets name="Automation" />,
         },
         {
             title: 'API & Integrations',
             href: '#',
             icon: () => <IconAssets name="api" />,
+            activeIcon: () => <IconAssets name="api" />,
         },
     ],
 };
@@ -202,8 +225,7 @@ export function AppSidebar() {
                     {/* === DROPDOWN CRM / SETTINGS === */}
                     <Select
                         value={module}
-                        onValueChange={(v: any) => setModule(v)}
-                    >
+                        onValueChange={(v: any) => setModule(v)}>
                         <SelectTrigger className="flex h-7 w-full items-center justify-between rounded border-none bg-transparent px-2 text-xs font-semibold shadow-none transition-all duration-200 group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:text-[10px] hover:bg-gray-100 [&>svg]:hidden">
                             <span className="group-data-[state=collapsed]:truncate-none truncate text-gray-800 transition-all duration-300">
                                 {module}

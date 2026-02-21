@@ -46,6 +46,7 @@ export interface NavItem {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: (() => JSX.Element) | LucideIcon | null;
+    activeIcon?: (() => JSX.Element) | LucideIcon | null;
     isActive?: boolean;
 }
 

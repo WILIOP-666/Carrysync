@@ -25,31 +25,31 @@ export default function Navbar() {
   }, []);
 
   return (
-    <div className="w-full flex items-center justify-between bg-white border border-gray-200 rounded-xl px-6 py-4 shadow-sm">
+    <div className="w-full flex items-center justify-between bg-white border border-gray-200   px-6 py-4 shadow-xs">
       {/* === LEFT SECTION === */}
       <div className="flex items-center gap-4">
         {/* Drag Handle */}
-        <IconAssets name="dots-grid" className="w-5 h-5 opacity-70 cursor-grab" />
+        <IconAssets name="dots-grid" className="w-4 h-4 opacity-70 cursor-grab" />
 
         {/* Title */}
         <div className="flex items-center gap-2">
-          <h1 className="text-[18px] font-semibold text-gray-800">
+          <h1 className="text-sm font-semibold text-gray-800">
             Interlace Studies
           </h1>
-          <IconAssets name="chevron-down" className="w-4 h-4 opacity-70" />
+          {/* <IconAssets name="chevron-down" className="w-4 h-4 opacity-70" /> */}
         </div>
 
         {/* Saving Indicator */}
-        <div className="flex items-center gap-2 ml-4">
+        <div className="flex items-center gap-1 mt-0.5">
           {isSaving ? (
             <>
-              <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-              <span className="text-sm text-gray-500">Saving...</span>
+              <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+              <span className="text-xs text-gray-600">Saving...</span>
             </>
           ) : (
             <>
-              <IconAssets name="checkmark-circle-02" className="w-5 h-5" />
-              <span className="text-sm text-gray-500 transition-opacity duration-300">
+              <IconAssets name="checkmark-circle-02" className="w-3 h-3" />
+              <span className="text-xs text-gray-600 transition-opacity duration-300">
                 Saved
               </span>
             </>
@@ -59,34 +59,28 @@ export default function Navbar() {
 
       {/* === RIGHT SECTION === */}
       <div className="flex items-center gap-3">
-        <button className="bg-[#4747A4] w-9 h-9 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
-          <IconAssets name="plus" className="w-6 h-6" />
+        <button className="bg-[#4747A4] w-8 h-8 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
+          <IconAssets name="plus" className="w-4 h-4" />
         </button>
 
-        <div className="relative bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
-          <IconAssets name="bell" className="w-5 h-5" />
+        <div className="relative bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+          <IconAssets name="bell" className="w-4 h-4" />
           <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 text-[10px] text-white flex items-center justify-center rounded-full">
             1
           </span>
         </div>
 
-        <div className="bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
-          <IconAssets name="mail-03" className="w-5 h-5" />
+        <div className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+          <IconAssets name="mail-03" className="w-4 h-4" />
         </div>
 
         {/* SETTINGS BUTTON - NOW FUNCTIONAL */}
-        <Link
-          href={edit()}
-          as="button"
-          prefetch
-          onClick={cleanup}
-          className="bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer"
-        >
-          <IconAssets name="setting-01" className="w-5 h-5" />
+        <Link href={edit()} as="button" prefetch onClick={cleanup} className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+          <IconAssets name="setting-01" className="w-4 h-4" />
         </Link>
 
-        <div className="bg-white border rounded-lg w-9 h-9 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
-          <IconAssets name="Search" className="w-5 h-5" />
+        <div className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+          <IconAssets name="Search" className="w-4 h-4" />
         </div>
 
         {/* DROPDOWN MENU FOR AVATAR */}
@@ -95,7 +89,7 @@ export default function Navbar() {
             <div className="relative flex items-center cursor-pointer hover:opacity-80 transition">
               <img
                 src="/assets/Avatar.svg"
-                className="w-10 h-10 rounded-full object-cover"
+                className="w-8 h-8 rounded-full object-cover"
                 alt="avatar"
               />
               <IconAssets name="chevron-down" className="w-4 h-4 ml-2 opacity-70" />

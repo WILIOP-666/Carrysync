@@ -40,8 +40,7 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                     return (
                         <Collapsible
                             key={item.title}
-                            className="group/collapsible"
-                        >
+                            className="group/collapsible">
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
                                     <SidebarMenuButton
@@ -50,8 +49,7 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                                             "text-[13px] leading-4 font-medium",
                                             "hover:bg-gray-50",
                                             "data-[state=open]:bg-gray-100 data-[state=open]:border-l-4 data-[state=open]:border-slate-500"
-                                        )}
-                                    >
+                                        )}>
                                         <div className="flex items-center gap-2">
                                             {item.icon && <item.icon />}
                                             <span>{item.title}</span>
@@ -120,7 +118,10 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                         >
                             <Link href={item.href} className="flex items-center justify-between w-full">
                                 <div className="flex items-center gap-2">
-                                    {item.icon && <item.icon />}
+                                    {active
+                                        ? (item.activeIcon ? <item.activeIcon /> : item.icon && <item.icon />)
+                                        : (item.icon && <item.icon />)
+                                    }
                                     <span>{item.title}</span>
                                 </div>
 
