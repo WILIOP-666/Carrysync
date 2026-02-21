@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\ApplicationStage;
+use App\Models\WorkflowStages;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Attachment;
@@ -19,14 +20,50 @@ class ClientTaskController extends Controller
      */
     public function index(Application $application)
     {
-        // Get all stages for this workflow with their tasks
-        $stages = ApplicationStage::where('application_id', $application->getKey())
-            ->with(['stage'])
-            ->orderBy('created_at', 'asc')
-            ->get()
-            ->map(function ($appStage) use ($application) {
-                $stage = $appStage->stage;
+        try {
+            \Log::info('=== TASKS INDEX DEBUG ===');
+            \Log::info('Application ID: ' . $application->getKey());
+            
+            // Load workflow
+            $workflow = $application->workflow;
+            \Log::info('Workflow loaded: ' . ($workflow ? 'YES' : 'NO'));
+            
+            if (!$workflow) {
+                return response()->json([
+                    'stages' => [],
+                    'message' => 'No workflow assigned to this application',
+                ]);
+            }
+
+            \Log::info('Workflow ID: ' . $workflow->workflow_id);
+
+            // Get all workflow stages using WorkflowStages model (add missing import!)
+            $workflowStages = \App\Models\WorkflowStages::where('workflow_id', $workflow->workflow_id)
+                ->where('is_active', true)
+                ->orderBy('stage_order')
+                ->get();
+
+            \Log::info('Found stages: ' . $workflowStages->count());
+
+            if ($workflowStages->isEmpty()) {
+                return response()->json([
+                    'stages' => [],
+                    'message' => 'No stages found for this workflow',
+                ]);
+            }
+
+            // Get application stages to check status
+            $applicationStages = ApplicationStage::where('application_id', $application->getKey())
+                ->get()
+                ->keyBy('stage_id');
+
+            \Log::info('Application stages: ' . $applicationStages->count());
+
+            // Map stages with their tasks
+            $stages = $workflowStages->map(function ($stage) use ($application, $applicationStages) {
+                $appStage = $applicationStages->get($stage->workflow_stage_id);
                 
+                // Get tasks for this stage
                 $tasks = Task::where('application_id', $application->getKey())
                     ->where('stage_id', $stage->workflow_stage_id)
                     ->with(['assignee', 'followers', 'attachments'])
@@ -36,20 +73,33 @@ class ClientTaskController extends Controller
                         return $this->formatTask($task);
                     });
 
+                \Log::info("Stage {$stage->stage_name}: {$tasks->count()} tasks");
+
                 return [
                     'id' => $stage->workflow_stage_id,
                     'title' => $stage->stage_name,
-                    'completed' => $appStage->status === 'completed',
-                    'isExpanded' => $appStage->status === 'in_progress',
-                    'disabled' => $appStage->status === 'pending',
+                    'completed' => $appStage && $appStage->status === 'completed',
+                    'isExpanded' => $appStage && $appStage->status === 'in_progress',
+                    'disabled' => !$appStage || $appStage->status === 'pending',
                     'hasAddTask' => true,
                     'tasks' => $tasks,
                 ];
             });
 
-        return response()->json([
-            'stages' => $stages,
-        ]);
+            return response()->json([
+                'stages' => $stages,
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('Tasks index error: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            
+            return response()->json([
+                'stages' => [],
+                'error' => 'Failed to load tasks',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -213,7 +263,6 @@ class ClientTaskController extends Controller
     public function getUsers(Application $application)
     {
         $users = User::select('id', 'name', 'email')
-            ->where('is_active', true)
             ->orderBy('name')
             ->get()
             ->map(function ($user) {

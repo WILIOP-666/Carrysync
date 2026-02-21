@@ -76,7 +76,7 @@ export default function Activities({ applicationId }: ActivitiesProps) {
         };
 
         window.addEventListener('activityCreated', handleActivityCreated);
-        
+
         return () => {
             window.removeEventListener('activityCreated', handleActivityCreated);
         };
@@ -207,10 +207,10 @@ function StageAccordion({ stage, isLast, onRefresh }: StageAccordionProps) {
             <div className="flex flex-col items-center pt-1">
                 <div
                     className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${stage.status === 'completed'
-                            ? 'border-purple-600 bg-purple-600'
-                            : stage.is_current
-                                ? 'border-purple-600 bg-white'
-                                : 'border-gray-300 bg-white'
+                        ? 'border-purple-600 bg-purple-600'
+                        : stage.is_current
+                            ? 'border-purple-600 bg-white'
+                            : 'border-gray-300 bg-white'
                         }`}
                 >
                     {stage.status === 'completed' && (
@@ -238,10 +238,10 @@ function StageAccordion({ stage, isLast, onRefresh }: StageAccordionProps) {
                 <div
                     onClick={() => setIsExpanded(!isExpanded)}
                     className={`cursor-pointer rounded-lg px-4 py-3 transition-colors ${stage.status === 'completed'
-                            ? 'bg-gray-100'
-                            : stage.is_current
-                                ? 'bg-purple-50 border border-purple-200'
-                                : 'bg-gray-50'
+                        ? 'bg-gray-100'
+                        : stage.is_current
+                            ? 'bg-purple-50 border border-purple-200'
+                            : 'bg-gray-50'
                         } hover:opacity-80`}
                 >
                     <div className="flex items-center justify-between">
@@ -341,9 +341,10 @@ function NoteActivity({ activity, onRefresh }: { activity: Activity; onRefresh: 
 
     const handleUpdate = async () => {
         try {
-            await axios.put(`/client-applications/${activity.application_id}/notes/${activity.id}`, {
+            // CHANGE THIS LINE - use activitynotes endpoint
+            await axios.put(`/client-applications/${activity.application_id}/activitynotes/${activity.id}`, {
                 title,
-                content,
+                description: content, // CHANGE: backend expects 'description' not 'content'
             });
             setIsEditing(false);
             onRefresh();
@@ -356,7 +357,8 @@ function NoteActivity({ activity, onRefresh }: { activity: Activity; onRefresh: 
     const handleDelete = async () => {
         if (!confirm('Delete this note?')) return;
         try {
-            await axios.delete(`/client-applications/${activity.application_id}/notes/${activity.id}`);
+            // CHANGE THIS LINE - use activitynotes endpoint
+            await axios.delete(`/client-applications/${activity.application_id}/activitynotes/${activity.id}`);
             onRefresh();
         } catch (err) {
             console.error('Error deleting note:', err);
