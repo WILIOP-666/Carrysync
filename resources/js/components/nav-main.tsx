@@ -40,21 +40,19 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                     return (
                         <Collapsible
                             key={item.title}
-                            className="group/collapsible"
-                        >
+                            className="group/collapsible">
                             <SidebarMenuItem>
                                 <CollapsibleTrigger asChild>
                                     <SidebarMenuButton
                                         className={cn(
                                             "h-9 px-3 py-2 flex items-center justify-between w-full rounded-lg group relative transition-all",
-                                            "text-[13px] leading-4 font-medium",
+                                            "text-base leading-4 font-medium",
                                             "hover:bg-gray-50",
                                             "data-[state=open]:bg-gray-100 data-[state=open]:border-l-4 data-[state=open]:border-slate-500"
-                                        )}
-                                    >
+                                        )}>
                                         <div className="flex items-center gap-2">
                                             {item.icon && <item.icon />}
-                                            <span>{item.title}</span>
+                                            <span className="text-base">{item.title}</span>
 
                                             {/* CHEVRON placed directly beside text */}
                                             <ChevronRight
@@ -87,7 +85,7 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                                                     isActive={page.url.startsWith(
                                                         resolveUrl(sub.href)
                                                     )}
-                                                    className="h-7 px-2 text-[12px] rounded-md hover:bg-gray-50"
+                                                    className="h-7 px-2 text-sm rounded-md hover:bg-gray-50"
                                                 >
                                                     <Link href={sub.href}>
                                                         {sub.title}
@@ -120,7 +118,10 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                         >
                             <Link href={item.href} className="flex items-center justify-between w-full">
                                 <div className="flex items-center gap-2">
-                                    {item.icon && <item.icon />}
+                                    {active
+                                        ? (item.activeIcon ? <item.activeIcon /> : item.icon && <item.icon />)
+                                        : (item.icon && <item.icon />)
+                                    }
                                     <span>{item.title}</span>
                                 </div>
 

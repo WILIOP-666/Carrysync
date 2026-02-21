@@ -168,5 +168,11 @@ class DatabaseSeeder extends Seeder
             ],
             ['score' => 80]
         );
+
+        // ── Applications (depends on: branches, roles, categories, users) ──
+        $this->call([
+            ApplicationSeeder::class,
+            TaskSeeder::class,
+        ]);
     }
 }

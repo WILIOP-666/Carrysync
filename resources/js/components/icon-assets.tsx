@@ -10,11 +10,11 @@ export function IconAssets({ name, className }: IconAssetsProps) {
         <img
             src={`/assets/${name}.svg`}
             alt={name}
-            className={cn("w-[18px] h-[18px] object-contain", className)}
+            className={cn("w-5 h-5 object-contain", className)}
         />
     );
 }
 
 export const KebabIcon = () => (
-    <IconAssets name="Icon" className="w-[16px] h-[16px]" />
+    <IconAssets name="Icon" className="w-5 h-5" />
 );

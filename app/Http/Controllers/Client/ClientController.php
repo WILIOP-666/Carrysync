@@ -143,7 +143,7 @@ class ClientController extends Controller
                     break;
             }
         }
-        return array_unique($colors);
+        return array_values(array_unique($colors));
     }
 
     /**
