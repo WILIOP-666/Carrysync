@@ -33,7 +33,7 @@ export default function Navbar() {
 
         {/* Title */}
         <div className="flex items-center gap-2">
-          <h1 className="text-sm font-semibold text-gray-800">
+          <h1 className="text-base font-semibold text-gray-800">
             Interlace Studies
           </h1>
           {/* <IconAssets name="chevron-down" className="w-4 h-4 opacity-70" /> */}

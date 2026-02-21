@@ -28,7 +28,7 @@ function LayoutContent({ children, breadcrumbs }: AppLayoutProps) {
 
             {/* === MAIN CONTENT === */}
             <SidebarInset
-                className={`flex-1 transition-all duration-300 ${state === 'expanded' ? 'ml-[260px]' : 'ml-[80px]'} `}>
+                className={`flex-1 min-w-0 transition-all duration-300 ${state === 'expanded' ? 'ml-[220px]' : 'ml-[55px]'} `}>
                 <div className="p-8">
                     <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
                 </div>
@@ -60,18 +60,20 @@ export default function AppLayout({
     return (
         <SidebarProvider defaultOpen={true}>
             <div className="flex min-h-screen w-full flex-col bg-gray-200">
-                <BannerNotification
-                    notification={notification}
-                    onClose={() => setNotification(null)}
-                />
+
 
                 {/* === FIXED NAVBAR === */}
                 <div className="fixed top-0 left-0 z-20 w-full border-b bg-white ">
                     <Navbar />
                 </div>
 
+
                 {/* === LAYOUT CONTENT === */}
                 <LayoutContent breadcrumbs={breadcrumbs}>
+                    <BannerNotification
+                        notification={notification}
+                        onClose={() => setNotification(null)}
+                    />
                     {children}
                 </LayoutContent>
             </div>

@@ -221,8 +221,6 @@ export function AppSidebar() {
         >
             {/* === HEADER === */}
             <SidebarHeader className="flex flex-col gap-3 px-2 py-2">
-                <div className="relative flex w-full items-center justify-between">
-                    {/* === DROPDOWN CRM / SETTINGS === */}
                     <Select
                         value={module}
                         onValueChange={(v: any) => setModule(v)}>
@@ -245,25 +243,8 @@ export function AppSidebar() {
                         </SelectContent>
                     </Select>
 
-                    {/* === TOGGLE === */}
-                    <SidebarTrigger asChild>
-                        <button
-                            className={`absolute top-[8px] right-[6px] z-50 flex h-[18px] w-[18px] items-center justify-center rounded border border-gray-200 bg-white text-gray-600 shadow-sm transition-all duration-200 group-data-[state=collapsed]:fixed group-data-[state=collapsed]:top-[74px] group-data-[state=collapsed]:left-[54px] hover:bg-gray-100`}
-                        >
-                            <IconAssets
-                                name="chevron-left"
-                                className="h-[10px] w-[10px] group-data-[state=collapsed]:hidden group-data-[state=expanded]:block"
-                            />
-                            <IconAssets
-                                name="chevron-right"
-                                className="h-[10px] w-[10px] group-data-[state=collapsed]:block group-data-[state=expanded]:hidden"
-                            />
-                        </button>
-                    </SidebarTrigger>
-                </div>
-
                 {/* === SEARCH === */}
-                <div className="relative mt-1 w-full">
+                <div className="relative mt-1 w-full group-data-[state=collapsed]:hidden group-data-[state=expanded]:block ">
                     <IconAssets
                         name="Search"
                         className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400 transition-all duration-200 group-data-[state=collapsed]:left-1/2 group-data-[state=collapsed]:-translate-x-1/2"
@@ -274,6 +255,8 @@ export function AppSidebar() {
                     />
                 </div>
             </SidebarHeader>
+
+
 
             {/* === MAIN CONTENT === */}
             <SidebarContent className="scrollbar-thin scrollbar-thumb-gray-300/60 scrollbar-track-transparent hover:scrollbar-thumb-gray-400 relative max-h-[calc(100vh-6rem)] overflow-y-auto transition-all duration-300">

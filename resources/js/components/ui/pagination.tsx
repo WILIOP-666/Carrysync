@@ -65,7 +65,7 @@ export default function Pagination({
                 disabled={isPrevDisabled}
                 className={cn(
                     'flex items-center gap-2 px-4 py-2 rounded-lg border border-[#D0D5DD]',
-                    'text-[13px] font-medium text-[#344054] bg-white',
+                    'text-xs font-medium text-[#344054] bg-white',
                     'hover:bg-[#F9FAFB] transition-colors duration-150 select-none',
                     'disabled:opacity-40 disabled:cursor-not-allowed',
                 )}
@@ -81,7 +81,7 @@ export default function Pagination({
                     p === 'ellipsis' ? (
                         <span
                             key={`ellipsis-${idx}`}
-                            className="flex h-9 w-9 items-center justify-center text-[13px] text-[#667085] select-none"
+                            className="flex h-9 w-9 items-center justify-center text-xs text-[#667085] select-none"
                         >
                             ...
                         </span>
@@ -92,7 +92,7 @@ export default function Pagination({
                             aria-current={p === currentPage ? 'page' : undefined}
                             className={cn(
                                 'flex h-9 w-9 items-center justify-center rounded-lg',
-                                'text-[13px] font-medium transition-colors duration-150 select-none',
+                                'text-xs font-medium transition-colors duration-150 select-none',
                                 p === currentPage
                                     ? 'bg-[#F0F0FA] text-[#5555B6] font-semibold'
                                     : 'text-[#667085] hover:bg-[#F9FAFB] hover:text-[#344054]',
@@ -110,7 +110,7 @@ export default function Pagination({
                 disabled={isNextDisabled}
                 className={cn(
                     'flex items-center gap-2 px-4 py-2 rounded-lg border border-[#D0D5DD]',
-                    'text-[13px] font-medium text-[#344054] bg-white',
+                    'text-xs font-medium text-[#344054] bg-white',
                     'hover:bg-[#F9FAFB] transition-colors duration-150 select-none',
                     'disabled:opacity-40 disabled:cursor-not-allowed',
                 )}

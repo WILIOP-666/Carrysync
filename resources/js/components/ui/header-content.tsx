@@ -10,6 +10,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { CalendarIcon, X } from 'lucide-react';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -122,10 +123,12 @@ export default function HeaderContent({
             <div className="flex items-center justify-between px-4 py-3">
                 {/* ── Left: icon + title ── */}
                 <div className="flex items-center gap-2">
+                    <SidebarTrigger className="-ml-" />
+                    <div className="h-4 w-px bg-gray-200 mx-0.5" />
                     {iconName && (
                         <IconAssets name={iconName} className="w-5 h-5" />
                     )}
-                    <h1 className="text-sm font-medium text-gray-700">{title}</h1>
+                    <h1 className="text-base font-medium text-gray-700">{title}</h1>
                 </div>
 
                 {/* ── Right: filters ── */}
@@ -134,8 +137,7 @@ export default function HeaderContent({
                     {(branches.length > 0 || onBranchChange) && (
                         <Select
                             value={selectedBranch ?? 'all'}
-                            onValueChange={(val) => onBranchChange?.(val)}
-                        >
+                            onValueChange={(val) => onBranchChange?.(val)}>
                             <SelectTrigger className="h-8 w-44 border-gray-300 text-xs">
                                 <SelectValue placeholder="All Branches" />
                             </SelectTrigger>
@@ -157,8 +159,7 @@ export default function HeaderContent({
                     {onDateChange && !showCustomPicker && (
                         <Select
                             value={selectedDate ?? ''}
-                            onValueChange={handlePresetChange}
-                        >
+                            onValueChange={handlePresetChange}>
                             <SelectTrigger className="h-8 w-36 border-gray-300 text-xs">
                                 <SelectValue placeholder="Date">
                                     {formatDateLabel(selectedDate, dateRange)}

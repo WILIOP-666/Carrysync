@@ -36,7 +36,7 @@ interface ActiveFilter {
     values: string[];
 }
 
-const ITEMS_PER_PAGE = 8;
+const ITEMS_PER_PAGE = 14;
 
 
 /** Parse "DD-MM-YYYY" and return a universal readable string, e.g. "24 Sep 2023" */
@@ -306,12 +306,12 @@ export default function ApplicationsIndexPage() {
                                     <TableCell>
                                         <Checkbox />
                                     </TableCell>
-                                    <TableCell className="max-w-[120px]">
+                                    <TableCell className="max-w-40">
                                         <div className="flex items-center gap-2 overflow-hidden">
                                             <a href="" className="text-xs truncate" title={application.applicationName}>{application.applicationName}</a>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="max-w-[120px]">
+                                    <TableCell className="max-w-40">
                                         <div className="flex items-center gap-2 overflow-hidden">
                                             <Avatar className="h-6 w-6 rounded-full">
                                                 <AvatarFallback>{application.clientName.charAt(0).toUpperCase()}</AvatarFallback>
@@ -319,12 +319,12 @@ export default function ApplicationsIndexPage() {
                                             <span className="text-xs truncate" title={application.clientName}>{application.clientName}</span>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="max-w-[120px]">
+                                    <TableCell className="max-w-40">
                                         <div className="flex items-center gap-2 overflow-hidden">
                                             <span className="text-xs truncate" title={application.workflow}>{application.workflow}</span>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="max-w-[160px]">
+                                    <TableCell className="max-w-40">
                                         <div className="text-xs truncate" title={application.product}>{application.product}</div>
                                     </TableCell>
                                     <TableCell>
