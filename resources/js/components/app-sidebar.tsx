@@ -58,7 +58,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Clients',
             href: clients.index().url,
             icon: () => <IconAssets name="Clients" />,
-            activeIcon: () => <IconAssets name="Clients" />,
+            activeIcon: () => <IconAssets name="Client-bold" />,
         },
         {
             title: 'Services',
@@ -235,8 +235,7 @@ export function AppSidebar() {
                                 <SelectItem
                                     key={key}
                                     value={key}
-                                    className="text-xs"
-                                >
+                                    className="text-xs">
                                     {key}
                                 </SelectItem>
                             ))}

@@ -1,6 +1,13 @@
 import * as React from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from './select'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -9,8 +16,12 @@ interface PaginationProps {
     currentPage?: number
     /** Total number of pages */
     totalPages?: number
+    /** Current items per page */
+    itemsPerPage?: number
     /** Called when the user navigates to a new page */
     onPageChange?: (page: number) => void
+    /** Called when the user changes items per page */
+    onItemsPerPageChange?: (items: number) => void
     className?: string
 }
 
@@ -44,7 +55,9 @@ function buildPages(current: number, total: number): (number | 'ellipsis')[] {
 export default function Pagination({
     currentPage = 1,
     totalPages  = 10,
+    itemsPerPage = 10,
     onPageChange,
+    onItemsPerPageChange,
     className,
 }: PaginationProps) {
     const pages = buildPages(currentPage, totalPages)
@@ -54,26 +67,53 @@ export default function Pagination({
         onPageChange?.(page)
     }
 
+    const handleItemsPerPageChange = (value: string) => {
+        const numValue = parseInt(value)
+        if (!isNaN(numValue) && numValue > 0) {
+            onItemsPerPageChange?.(numValue)
+        }
+    }
+
     const isPrevDisabled = currentPage <= 1
     const isNextDisabled = currentPage >= totalPages
 
     return (
         <div className={cn('flex items-center justify-between w-full px-6 py-3 border-t border-[#E5E7EB]', className)}>
-            {/* ← Previous */}
-            <button
-                onClick={() => goTo(currentPage - 1)}
-                disabled={isPrevDisabled}
-                className={cn(
-                    'flex items-center gap-2 px-4 py-2 rounded-lg border border-[#D0D5DD]',
-                    'text-xs font-medium text-[#344054] bg-white',
-                    'hover:bg-[#F9FAFB] transition-colors duration-150 select-none',
-                    'disabled:opacity-40 disabled:cursor-not-allowed',
-                )}
-                aria-label="Previous page"
-            >
-                <ChevronLeft className="h-4 w-4" />
-                Previous
-            </button>
+            <div className="flex items-center gap-4">
+                {/* ← Previous */}
+                <button
+                    onClick={() => goTo(currentPage - 1)}
+                    disabled={isPrevDisabled}
+                    className={cn(
+                        'flex items-center gap-2 px-4 py-2 rounded-lg border border-[#D0D5DD]',
+                        'text-xs font-medium text-[#344054] bg-white',
+                        'hover:bg-[#F9FAFB] transition-colors duration-150 select-none',
+                        'disabled:opacity-40 disabled:cursor-not-allowed',
+                    )}
+                    aria-label="Previous page"
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                </button>
+
+                {/* Items per page input */}
+                <div className="flex items-center gap-2 text-xs font-medium text-[#667085]">
+                    <span>Show</span>
+                    <Select value={String(itemsPerPage)} onValueChange={handleItemsPerPageChange}>
+                        <SelectTrigger className="w-[70px] h-8 text-xs border-[#D0D5DD] font-semibold text-[#344054]">
+                            <SelectValue placeholder={itemsPerPage} />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {[10, 15, 20, 50, 100].map(val => (
+                                <SelectItem key={val} value={String(val)} className="text-xs">
+                                    {val}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <span>Items</span>
+                </div>
+            </div>
 
             {/* Page numbers */}
             <div className="flex items-center gap-0.5">

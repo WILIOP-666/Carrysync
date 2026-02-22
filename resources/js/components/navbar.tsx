@@ -33,7 +33,7 @@ export default function Navbar() {
 
         {/* Title */}
         <div className="flex items-center gap-2">
-          <h1 className="text-base font-semibold text-gray-800">
+          <h1 className="text-base font-semibold text-crm-h1-dark-p-text">
             Interlace Studies
           </h1>
           {/* <IconAssets name="chevron-down" className="w-4 h-4 opacity-70" /> */}
@@ -44,12 +44,12 @@ export default function Navbar() {
           {isSaving ? (
             <>
               <div className="w-3 h-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-              <span className="text-xs text-gray-600">Saving...</span>
+              <span className="text-xs text-crm-grey-h3">Saving...</span>
             </>
           ) : (
             <>
               <IconAssets name="checkmark-circle-02" className="w-3 h-3" />
-              <span className="text-xs text-gray-600 transition-opacity duration-300">
+              <span className="text-xs text-crm-grey-h3 transition-opacity duration-300 mt-0.5">
                 Saved
               </span>
             </>
@@ -59,13 +59,13 @@ export default function Navbar() {
 
       {/* === RIGHT SECTION === */}
       <div className="flex items-center gap-3">
-        <button className="bg-[#4747A4] w-8 h-8 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
+        <button className="bg-primary w-8 h-8 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
           <IconAssets name="plus" className="w-4 h-4" />
         </button>
 
         <div className="relative bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
           <IconAssets name="bell" className="w-4 h-4" />
-          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-500 text-[10px] text-white flex items-center justify-center rounded-full">
+          <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-crm-danger-400 text-[7px] text-white flex items-center justify-center rounded-full p- border border-white">
             1
           </span>
         </div>

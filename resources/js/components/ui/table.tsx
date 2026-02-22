@@ -55,7 +55,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-lg">
+      className="relative w-full overflow-x-auto rounded-lg custom-scrollbar">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-xs", className)}
@@ -70,7 +70,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b [&_tr]:border-[#E4E7EC]", className)}
+      className={cn("[&_tr]:border-b [&_tr]:border-[#E4E7EC] border-b-crm-stroke-light text-crm-grey-h3 font-light", className)}
       {...props}
     />
   )
@@ -81,7 +81,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
   return (
     <tbody
       data-slot="table-body"
-      className={cn("divide-y divide-[#E4E7EC] [&_tr:last-child]:border-0", className)}
+      className={cn("divide-y divide-[#E4E7EC] [&_tr:last-child]:border-0 px-4 py-2", className)}
       {...props}
     />
   )
@@ -107,9 +107,9 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b border-[#E4E7EC] bg-white transition-colors duration-150",
-        "hover:bg-[#F9FAFB]",
-        "data-[state=selected]:bg-[#6363AE]/5",
+        "border-b border-crm-stroke-hard bg-white transition-colors duration-150",
+        "hover:bg-crm-hover-table-selection",
+        "data-[state=selected]:bg-crm-hover-table-selection",
         className
       )}
       {...props}
@@ -143,8 +143,8 @@ function TableHead({
       data-slot="table-head"
       className={cn(
         "h-11 px-3 text-left align-middle whitespace-nowrap",
-        "text-xs font-medium text-[#667085]",
-        "border-r border-[#f2f2f2] last:border-r-0",
+        "text-xs text-crm-grey-h3",
+        "border-r border-b border-crm-stroke-light last:border-r-0",
         "[&:has([role=checkbox])]:pr-2 [&>[[role=checkbox]]:translate-y-[2px]",
         sortable && "cursor-pointer select-none",
         className
@@ -182,8 +182,8 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-3 py-1 align-middle text-xs text-[#101828]",
-        "border-r border-[#f2f2f2] last:border-r-0",
+        "px-3 py-2 align-middle text-xs text-crm-grey-h1 text-nowrap",
+        "border-r border-b border-crm-stroke-light last:border-r-0",
         "[&:has([role=checkbox])]:pr-2 [&>[[role=checkbox]]:translate-y-[2px]",
         className
       )}
