@@ -383,7 +383,7 @@ class ClientActivityController extends Controller
                 $activityAttachments[] = [
                     'id' => $activityAttachment->attachment_id,
                     'name' => $activityAttachment->file_name,
-                    'download_url' => route('activities.attachments.download', $activityAttachment->attachment_id),
+                    'download_url' => route('attachments.download', $activityAttachment->attachment_id),
                 ];
             }
 
