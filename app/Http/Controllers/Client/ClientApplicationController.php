@@ -75,15 +75,48 @@ class ClientApplicationController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified resource (dedicated application-detail page).
      */
     public function show(string $id)
     {
         $application = Application::with(['client', 'workflow', 'partner', 'product'])
             ->findOrFail($id);
 
-        return Inertia::render('clients/detail', [
-            'application' => $application,
+        $statusMap = [
+            'at_halt'      => 'At halt',
+            'in_progress'  => 'In Progress',
+            'discontinued' => 'Discontinued',
+            'completed'    => 'Completed',
+        ];
+
+        return Inertia::render('clients/applicationTab/applicationDetail/index', [
+            'application' => [
+                'id'             => (string) $application->application_id,
+                'workflow'       => $application->workflow->workflow_name ?? '',
+                'workflow_id'    => $application->workflow_id,
+                'product'        => $application->product->name ?? '',
+                'product_id'     => $application->product_id,
+                'partner'        => $application->partner->partner_name ?? '',
+                'partner_id'     => $application->partner_id,
+                'partnerSubtext' => $application->partner->description ?? '',
+                'salesForecast'  => $application->sales_forecast
+                    ? number_format($application->sales_forecast, 2) . 'AUD'
+                    : '0.00AUD',
+                'status'         => $statusMap[$application->status]
+                    ?? ucfirst(str_replace('_', ' ', $application->status ?? '')),
+                'raw_status'     => $application->status,
+                'startedDate'    => $application->started_date
+                    ? $application->started_date->format('d-m-Y')
+                    : '',
+                'lastUpdated'    => $application->updated_at
+                    ? $application->updated_at->format('d-m-Y')
+                    : '',
+                'client'         => [
+                    'id'    => (string) $application->client->client_id,
+                    'name'  => $application->client->name,
+                    'email' => $application->client->email,
+                ],
+            ],
         ]);
     }
 

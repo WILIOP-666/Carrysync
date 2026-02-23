@@ -9,12 +9,14 @@ use App\Models\ActivityAttachment;
 use App\Models\Attachment;
 use App\Models\Application;
 use App\Models\ApplicationStage;
+use App\Models\Notes;
 use App\Models\WorkflowStages;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+
 
 class ClientActivityController extends Controller
 {
