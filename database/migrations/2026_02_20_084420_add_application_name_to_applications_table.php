@@ -12,7 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('applications', function (Blueprint $table) {
-            //
+            if (!Schema::hasColumn('applications', 'application_name')) {
+                $table->string('application_name')->nullable()->after('application_id');
+            }
         });
     }
 
@@ -22,7 +24,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('applications', function (Blueprint $table) {
-            //
+            if (Schema::hasColumn('applications', 'application_name')) {
+                $table->dropColumn('application_name');
+            }
         });
     }
 };

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Check } from 'lucide-react';
+import { IconAssets } from '@/components/icon-assets';
 
 // Type definitions
 interface User {
@@ -56,9 +58,11 @@ interface StageWithActivities extends Stage {
 
 interface ActivitiesProps {
     applicationId: string;
+    onAddNote?: () => void;
+    onUpload?: () => void;
 }
 
-export default function Activities({ applicationId }: ActivitiesProps) {
+export default function Activities({ applicationId, onAddNote, onUpload }: ActivitiesProps) {
     const [stages, setStages] = useState<StageWithActivities[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -178,6 +182,8 @@ export default function Activities({ applicationId }: ActivitiesProps) {
                     stage={stage}
                     isLast={index === stages.length - 1}
                     onRefresh={handleRefresh}
+                    onAddNote={onAddNote}
+                    onUpload={onUpload}
                 />
             ))}
         </div>
@@ -188,9 +194,11 @@ interface StageAccordionProps {
     stage: StageWithActivities;
     isLast: boolean;
     onRefresh: () => void;
+    onAddNote?: () => void;
+    onUpload?: () => void;
 }
 
-function StageAccordion({ stage, isLast, onRefresh }: StageAccordionProps) {
+function StageAccordion({ stage, isLast, onRefresh, onAddNote, onUpload }: StageAccordionProps) {
     // Only expand if it's the current stage
     const [isExpanded, setIsExpanded] = useState(stage.is_current);
 
@@ -207,25 +215,16 @@ function StageAccordion({ stage, isLast, onRefresh }: StageAccordionProps) {
             <div className="flex flex-col items-center pt-1">
                 <div
                     className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${stage.status === 'completed'
-                        ? 'border-purple-600 bg-purple-600'
+                        ? 'border-crm-primary-normal bg-crm-primary-normal'
                         : stage.is_current
-                            ? 'border-purple-600 bg-white'
+                            ? 'border-crm-primary-normal bg-white'
                             : 'border-gray-300 bg-white'
-                        }`}
-                >
+                        }`}>
                     {stage.status === 'completed' && (
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                            <path
-                                d="M11.6668 3.5L5.25016 9.91667L2.3335 7"
-                                stroke="white"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
+                        <Check className="h-3 w-3 text-white" />
                     )}
                     {stage.is_current && (
-                        <div className="h-3 w-3 rounded-full bg-purple-600"></div>
+                        <div className="h-3 w-3 rounded-full bg-crm-primary-normal"></div>
                     )}
                 </div>
                 {!isLast && (
@@ -235,23 +234,51 @@ function StageAccordion({ stage, isLast, onRefresh }: StageAccordionProps) {
 
             {/* Stage Card */}
             <div className="flex-1 pb-6">
+                {/* Stage header row */}
                 <div
-                    onClick={() => setIsExpanded(!isExpanded)}
-                    className={`cursor-pointer rounded-lg px-4 py-3 transition-colors ${stage.status === 'completed'
-                        ? 'bg-gray-100'
-                        : stage.is_current
-                            ? 'bg-purple-50 border border-purple-200'
-                            : 'bg-gray-50'
-                        } hover:opacity-80`}
+                    className={`rounded-lg px-4 py-3 transition-colors ${
+                        stage.status === 'completed'
+                            ? 'bg-crm-main-fill-bg'
+                            : stage.is_current
+                                ? 'bg-crm-main-fill-bg border border-crm-primary-normal/25'
+                                : 'bg-gray-50'
+                    }`}
                 >
-                    <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-gray-900">
+                    <div className="flex items-center justify-between gap-4">
+                        {/* Stage name — clicking it toggles expand */}
+                        <span
+                            onClick={() => setIsExpanded(!isExpanded)}
+                            className="cursor-pointer text-sm font-medium text-gray-900 hover:opacity-75 flex-1"
+                        >
                             {stage.name}
                         </span>
+
+                        {/* Action buttons — only on the current (active) stage */}
                         {stage.is_current && (
-                            <span className="rounded-full bg-purple-600 px-2 py-0.5 text-xs text-white">
-                                Add Notes
-                            </span>
+                            <div className="flex items-center gap-4" onClick={(e) => e.stopPropagation()}>
+                                {/* Add Notes */}
+                                <button onClick={onAddNote} className="rounded-lg">
+                                    <IconAssets name="note-outline" />
+                                </button>
+
+                                {/* Email */}
+                                <button onClick={onAddNote} className="rounded-lg">
+                                    <IconAssets name="email-outline" />
+                                </button>
+
+                                {/* Calendar */}
+                                <button onClick={onAddNote} className="rounded-lg">
+                                    <IconAssets name="calendar-outline" />
+                                </button>
+
+                                {/* Upload */}
+                                <button
+                                    onClick={onUpload}
+                                    className="rounded-lg"
+                                    title="Upload document">
+                                    <IconAssets name="upload-outline" />
+                                </button>
+                            </div>
                         )}
                     </div>
                 </div>
@@ -306,7 +333,7 @@ function StageMoveActivity({ activity }: { activity: Activity }) {
         <>
             <div className="mb-3 flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-400"></div>
+                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-blue-400 to-purple-400"></div>
                     <div>
                         <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
                         <span className="text-sm text-gray-500"> moved the stage</span>
@@ -370,7 +397,7 @@ function NoteActivity({ activity, onRefresh }: { activity: Activity; onRefresh: 
         <>
             <div className="mb-3 flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-pink-400 to-orange-400"></div>
+                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-pink-400 to-orange-400"></div>
                     <div>
                         <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
                         <span className="text-sm text-gray-500"> created a note</span>
@@ -437,7 +464,7 @@ function DocumentActivity({ activity }: { activity: Activity }) {
         <>
             <div className="mb-3 flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-green-400 to-teal-400"></div>
+                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-green-400 to-teal-400"></div>
                     <div>
                         <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
                         <span className="text-sm text-gray-500"> added documents</span>
@@ -487,7 +514,7 @@ function EmailActivity({ activity }: { activity: Activity }) {
         <>
             <div className="mb-3 flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-gradient-to-br from-yellow-400 to-red-400"></div>
+                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-yellow-400 to-red-400"></div>
                     <div>
                         <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
                         <span className="text-sm text-gray-500"> sent an email</span>

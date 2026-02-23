@@ -1,4 +1,5 @@
 import React, { useMemo, useCallback } from 'react';
+import { cn } from '@/lib/utils';
 import AppLayout from '@/layouts/app-layout';
 import { Head, usePage, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
@@ -36,7 +37,7 @@ interface ActiveFilter {
     values: string[];
 }
 
-const ITEMS_PER_PAGE = 14;
+const DEFAULT_ITEMS_PER_PAGE = 10;
 
 
 /** Parse "DD-MM-YYYY" and return a universal readable string, e.g. "24 Sep 2023" */
@@ -150,10 +151,17 @@ export default function ApplicationsIndexPage() {
 
     const getSortDir = (col: string): SortDirection => sortColumn === col ? sortDir : null;
 
+    const [itemsPerPage, setItemsPerPage] = React.useState(DEFAULT_ITEMS_PER_PAGE);
+    const [currentPage,   setCurrentPage]   = React.useState(1);
+
+    const handleItemsPerPageChange = (newItems: number) => {
+        setItemsPerPage(newItems);
+        setCurrentPage(1);
+    };
+
     // ── Application list state ───────────────────────────────────────────────
     const [searchQuery,   setSearchQuery]   = React.useState('');
     const [activeFilters, setActiveFilters] = React.useState<ActiveFilter[]>([]);
-    const [currentPage,   setCurrentPage]   = React.useState(1);
     const [showModal,     setShowModal]     = React.useState(false);
     const [editingId,     setEditingId]     = React.useState<string | null>(null);
     const [newApplication, setNewApplication] = React.useState({
@@ -211,11 +219,11 @@ export default function ApplicationsIndexPage() {
         return result;
     }, [applications, searchQuery, activeFilters, sortColumn, sortDir]);
 
-    const totalPages    = Math.max(1, Math.ceil(filteredAndSorted.length / ITEMS_PER_PAGE));
+    const totalPages    = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
     const safePage      = Math.min(currentPage, totalPages);
     const pagedRows     = filteredAndSorted.slice(
-        (safePage - 1) * ITEMS_PER_PAGE,
-        safePage * ITEMS_PER_PAGE
+        (safePage - 1) * itemsPerPage,
+        safePage * itemsPerPage
     );
 
     // Reset to page 1 whenever filters/search change
@@ -282,7 +290,7 @@ export default function ApplicationsIndexPage() {
                 />
 
                 {/* Table */}
-                <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm">
+                <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -307,9 +315,10 @@ export default function ApplicationsIndexPage() {
                                         <Checkbox />
                                     </TableCell>
                                     <TableCell className="max-w-40">
-                                        <div className="flex items-center gap-2 overflow-hidden">
-                                            <a href="" className="text-xs truncate" title={application.applicationName}>{application.applicationName}</a>
-                                        </div>
+                                        <a href='#' className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal">
+                                            <span className="text-xs truncate" title={application.product}>{application.product}</span>
+                                            <span className="text-[8px] truncate text-crm-grey-h3" title={application.partner}>{application.partner}</span>
+                                        </a>
                                     </TableCell>
                                     <TableCell className="max-w-40">
                                         <div className="flex items-center gap-2 overflow-hidden">
@@ -330,37 +339,14 @@ export default function ApplicationsIndexPage() {
                                     <TableCell>
                                         <div className="text-xs">{application.salesForecast}</div>
                                     </TableCell>
-                                    <TableCell className={`
-                                        ${application.status === 'In Progress' ? 'bg-green-300'  : ''}
-                                        ${application.status === 'At halt' ? 'bg-yellow-300' : ''}
-                                        ${application.status === 'Discontinued' ? 'bg-red-300' : ''}`}>
-                                        <Select
-                                            value={application.rawStatus}
-                                            onValueChange={(value) => {
-                                                router.patch(route('applications.updateStatus', { id: application.id }), {
-                                                    status: value
-                                                }, {
-                                                    preserveScroll: true,
-                                                });
-                                            }}>
-                                            <SelectTrigger className="h-8 w-full border-none shadow-none focus:ring-0 bg-transparent">
-                                                {application.status}
-                                            </SelectTrigger>
-                                            <SelectContent className="rounded-none">
-                                                <SelectItem value="in_progress" className="bg-green-300 rounded-none">
-                                                    In Progress
-                                                </SelectItem>
-                                                <SelectItem value="at_halt" className="bg-yellow-300 rounded-none">
-                                                    At halt
-                                                </SelectItem>
-                                                <SelectItem value="discontinued" className="bg-red-300 rounded-none">
-                                                    Discontinued
-                                                </SelectItem>
-                                                <SelectItem value="completed" className="bg-blue-300 rounded-none">
-                                                    Completed
-                                                </SelectItem>
-                                            </SelectContent>
-                                        </Select>
+                                    <TableCell className={cn(
+                                        "px-4 py-2 w-44 text-gray-900",
+                                        application.status === 'In Progress' ? 'bg-purple-100' :
+                                        application.status === 'At halt' ? 'bg-crm-warning-100' :
+                                        application.status === 'Discontinued' ? 'bg-crm-danger-100' :
+                                        application.status === 'Completed' ? 'bg-crm-success-100' : ''
+                                    )}>
+                                        {application.status}
                                     </TableCell>
                                     <TableCell>
                                         <div className="text-xs">{formatDate(application.startedDate)}</div>
@@ -394,7 +380,9 @@ export default function ApplicationsIndexPage() {
                     <Pagination
                         totalPages={totalPages}
                         currentPage={safePage}
+                        itemsPerPage={itemsPerPage}
                         onPageChange={setCurrentPage}
+                        onItemsPerPageChange={handleItemsPerPageChange}
                     />
                 </div>
             </div>

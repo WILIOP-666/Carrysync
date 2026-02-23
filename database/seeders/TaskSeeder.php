@@ -135,7 +135,7 @@ class TaskSeeder extends Seeder
                         'application_id' => $app->application_id,
                         'file_name'      => 'Document_Ref_' . rand(100, 999) . '.' . $ext,
                         'file_type'      => $ext,
-                        'file_size'      => rand(50, 500) . ' KB',
+                        'file_size'      => rand(50000, 500000),
                         'url'            => 'tasks/attachments/dummy.' . $ext,
                         'users_id'       => $admin->id,
                     ]);
