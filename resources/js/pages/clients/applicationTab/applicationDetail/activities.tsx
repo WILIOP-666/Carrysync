@@ -1,60 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
 import { Check } from 'lucide-react';
 import { IconAssets } from '@/components/icon-assets';
+import { AppTooltip } from '@/components/ui/app-tooltip';
+import { ArrowUp, ArrowDown } from 'lucide-react';
 
-// Type definitions
-interface User {
-    id: string;
-    name: string;
-}
-
-interface Stage {
-    id: string;
-    name: string;
-    description?: string;
-    order: number;
-    status: 'completed' | 'in_progress' | 'pending';
-    is_current: boolean;
-    started_at?: string;
-    completed_at?: string;
-}
-
-interface Attachment {
-    id: string;
-    name: string;
-    size: string;
-    type: string;
-    download_url: string;
-}
-
-interface ActivityMetadata {
-    from_stage_name?: string;
-    to_stage_name?: string;
-    recipients?: string[];
-    cc?: string[];
-}
-
-interface Activity {
-    id: string;
-    application_id?: string;
-    stage_id?: string;
-    type: 'stage_move' | 'note' | 'document' | 'email';
-    title: string;
-    description: string;
-    created_at: string;
-    user: User;
-    stage?: {
-        id: string;
-        name: string;
-    };
-    metadata?: ActivityMetadata;
-    attachments?: Attachment[];
-}
-
-interface StageWithActivities extends Stage {
-    activities: Activity[];
-}
+import { 
+    Activity, 
+    Stage,
+    StageWithActivities 
+} from './types';
+import { ActivityCard } from '@/components/client/applicationComponent/applicationDetailComponent/activitiesComponent/ActivityCard';
 
 interface ActivitiesProps {
     applicationId: string;
@@ -180,6 +136,7 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
                 <StageAccordion
                     key={stage.id}
                     stage={stage}
+                    index={index}
                     isLast={index === stages.length - 1}
                     onRefresh={handleRefresh}
                     onAddNote={onAddNote}
@@ -192,22 +149,44 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
 
 interface StageAccordionProps {
     stage: StageWithActivities;
+    index: number;
     isLast: boolean;
     onRefresh: () => void;
     onAddNote?: () => void;
     onUpload?: () => void;
 }
 
-function StageAccordion({ stage, isLast, onRefresh, onAddNote, onUpload }: StageAccordionProps) {
+function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }: StageAccordionProps) {
     // Only expand if it's the current stage
     const [isExpanded, setIsExpanded] = useState(stage.is_current);
+    const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
     // Update expanded state when stage.is_current changes
     useEffect(() => {
         setIsExpanded(stage.is_current);
     }, [stage.is_current]);
 
-    console.log(`Stage ${stage.name}: is_current=${stage.is_current}, isExpanded=${isExpanded}, activities=${stage.activities.length}`);
+    // Robust sorting logic
+    const sortedActivities = useMemo(() => {
+        if (!stage.activities) return [];
+        
+        return [...stage.activities].sort((a, b) => {
+            // Coba parsing tanggal secara aman
+            const timeA = a.created_at ? new Date(a.created_at.replace(/-/g, '/')).getTime() : 0;
+            const timeB = b.created_at ? new Date(b.created_at.replace(/-/g, '/')).getTime() : 0;
+            
+            // Jika parsing gagal, gunakan perbandingan string (alphabetical) sebagai fallback
+            if (isNaN(timeA) || isNaN(timeB)) {
+                return sortDirection === 'asc' 
+                    ? (a.created_at || '').localeCompare(b.created_at || '')
+                    : (b.created_at || '').localeCompare(a.created_at || '');
+            }
+
+            return sortDirection === 'asc' ? timeA - timeB : timeB - timeA;
+        });
+    }, [stage.activities, sortDirection]);
+
+    console.log(`Stage ${stage.name} - Sorted activities (${sortDirection}):`, sortedActivities.length);
 
     return (
         <div className="flex gap-4">
@@ -241,52 +220,88 @@ function StageAccordion({ stage, isLast, onRefresh, onAddNote, onUpload }: Stage
                             ? 'bg-crm-main-fill-bg'
                             : stage.is_current
                                 ? 'bg-crm-main-fill-bg border border-crm-primary-normal/25'
-                                : 'bg-gray-50'
-                    }`}
-                >
+                                : 'bg-crm-main-fill-bg'
+                    }`}>
+                    <AppTooltip message="Click to Expand">
                     <div className="flex items-center justify-between gap-4">
                         {/* Stage name — clicking it toggles expand */}
-                        <span
+                        <div
                             onClick={() => setIsExpanded(!isExpanded)}
-                            className="cursor-pointer text-sm font-medium text-gray-900 hover:opacity-75 flex-1"
+                            className="cursor-pointer flex items-center gap-2 flex-1 hover:opacity-75"
                         >
-                            {stage.name}
-                        </span>
+
+                            <span className="text-sm font-medium text-gray-900">
+                                {stage.name}
+                            </span>
+                        </div>
 
                         {/* Action buttons — only on the current (active) stage */}
                         {stage.is_current && (
                             <div className="flex items-center gap-4" onClick={(e) => e.stopPropagation()}>
                                 {/* Add Notes */}
-                                <button onClick={onAddNote} className="rounded-lg">
-                                    <IconAssets name="note-outline" />
+                                <AppTooltip message="Add Notes">
+                                <button onClick={onAddNote} className="rounded-lg cursor-pointer">
+                                    <IconAssets name="note-outline"/>
                                 </button>
+                                </AppTooltip>
 
                                 {/* Email */}
-                                <button onClick={onAddNote} className="rounded-lg">
+                                <AppTooltip message="Sending Email">
+                                <button onClick={onAddNote} className="rounded-lg cursor-pointer">
                                     <IconAssets name="email-outline" />
                                 </button>
+                                </AppTooltip>
 
                                 {/* Calendar */}
-                                <button onClick={onAddNote} className="rounded-lg">
+                                <AppTooltip message="Add Appoinment">
+                                <button onClick={onAddNote} className="rounded-lg cursor-pointer">
                                     <IconAssets name="calendar-outline" />
                                 </button>
+                                </AppTooltip>
 
                                 {/* Upload */}
+                                <AppTooltip message="Upload Document">
                                 <button
                                     onClick={onUpload}
-                                    className="rounded-lg"
+                                    className="rounded-lg cursor-pointer"
                                     title="Upload document">
                                     <IconAssets name="upload-outline" />
                                 </button>
+                                </AppTooltip>
                             </div>
                         )}
                     </div>
+                    </AppTooltip>
                 </div>
 
                 {/* Expanded Activities */}
                 {isExpanded && stage.activities.length > 0 && (
-                    <div className="mt-4 space-y-3">
-                        {stage.activities.map((activity) => (
+                    <div className="mt-4 space-y-3 bg-crm-main-fill-bg p-4 rounded-lg border border-crm-primary-normal/25">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-xs font-bold uppercase tracking-widest text-crm-primary-normal">
+                                STAGE {index + 1}
+                            </h3>
+
+                            {/* Short acs or dsc */}
+                            <div className="flex items-center gap-1">
+                                <AppTooltip message="Sort Oldest First">
+                                <button
+                                    onClick={() => setSortDirection('asc')}
+                                    className={`p-1 rounded transition-colors ${sortDirection === 'asc' ? 'bg-crm-primary-normal text-white' : 'text-gray-400 hover:bg-gray-100'}`}
+                                >
+                                    <ArrowUp className="h-4 w-4" />
+                                </button>
+                                </AppTooltip>
+                                <AppTooltip message="Sort Newest First">
+                                <button
+                                    onClick={() => setSortDirection('desc')}
+                                    className={`p-1 rounded transition-colors ${sortDirection === 'desc' ? 'bg-crm-primary-normal text-white' : 'text-gray-400 hover:bg-gray-100'}`}>
+                                    <ArrowDown className="h-4 w-4" />
+                                </button>
+                                </AppTooltip>
+                            </div>
+                        </div>
+                        {sortedActivities.map((activity) => (
                             <ActivityCard
                                 key={activity.id}
                                 activity={activity}
@@ -305,249 +320,5 @@ function StageAccordion({ stage, isLast, onRefresh, onAddNote, onUpload }: Stage
                 )}
             </div>
         </div>
-    );
-}
-
-interface ActivityCardProps {
-    activity: Activity;
-    stageName: string;
-    onRefresh: () => void;
-}
-
-function ActivityCard({ activity, stageName, onRefresh }: ActivityCardProps) {
-    console.log('Rendering activity:', activity);
-
-    return (
-        <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-            {activity.type === 'stage_move' && <StageMoveActivity activity={activity} />}
-            {activity.type === 'note' && <NoteActivity activity={activity} onRefresh={onRefresh} />}
-            {activity.type === 'document' && <DocumentActivity activity={activity} />}
-            {activity.type === 'email' && <EmailActivity activity={activity} />}
-        </div>
-    );
-}
-
-// Individual Activity Components
-function StageMoveActivity({ activity }: { activity: Activity }) {
-    return (
-        <>
-            <div className="mb-3 flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-blue-400 to-purple-400"></div>
-                    <div>
-                        <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
-                        <span className="text-sm text-gray-500"> moved the stage</span>
-                    </div>
-                </div>
-                <span className="text-xs text-gray-500">{activity.created_at}</span>
-            </div>
-            <div className="flex items-center gap-2 text-sm">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path
-                        d="M8 3.33333V12.6667M8 12.6667L4 8.66667M8 12.6667L12 8.66667"
-                        stroke="#10B981"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                </svg>
-                <span className="text-gray-700">
-                    <span className="font-medium">{activity.metadata?.from_stage_name}</span>
-                    {' to '}
-                    <span className="font-medium">{activity.metadata?.to_stage_name}</span>
-                </span>
-            </div>
-        </>
-    );
-}
-
-function NoteActivity({ activity, onRefresh }: { activity: Activity; onRefresh: () => void }) {
-    const [isEditing, setIsEditing] = useState(false);
-    const [title, setTitle] = useState(activity.title);
-    const [content, setContent] = useState(activity.description);
-
-    const handleUpdate = async () => {
-        try {
-            // CHANGE THIS LINE - use activitynotes endpoint
-            await axios.put(`/client-applications/${activity.application_id}/activitynotes/${activity.id}`, {
-                title,
-                description: content, // CHANGE: backend expects 'description' not 'content'
-            });
-            setIsEditing(false);
-            onRefresh();
-        } catch (err) {
-            console.error('Error updating note:', err);
-            alert('Failed to update note');
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!confirm('Delete this note?')) return;
-        try {
-            // CHANGE THIS LINE - use activitynotes endpoint
-            await axios.delete(`/client-applications/${activity.application_id}/activitynotes/${activity.id}`);
-            onRefresh();
-        } catch (err) {
-            console.error('Error deleting note:', err);
-            alert('Failed to delete note');
-        }
-    };
-
-    return (
-        <>
-            <div className="mb-3 flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-pink-400 to-orange-400"></div>
-                    <div>
-                        <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
-                        <span className="text-sm text-gray-500"> created a note</span>
-                    </div>
-                </div>
-                <span className="text-xs text-gray-500">{activity.created_at}</span>
-            </div>
-            <div className="pl-10">
-                <div className="flex items-start gap-2">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="mt-0.5">
-                        <path
-                            d="M11 1.33333H5C3 1.33333 2 2 2 4.33333V14C2 14.3682 2.29848 14.6667 2.66667 14.6667H11C13 14.6667 14 14 14 11.6667V4.33333C14 2 13 1.33333 11 1.33333Z"
-                            stroke="#667085"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                    </svg>
-                    <div className="flex-1">
-                        <div className="mb-2 flex items-center justify-between">
-                            {isEditing ? (
-                                <input
-                                    type="text"
-                                    value={title}
-                                    onChange={(e) => setTitle(e.target.value)}
-                                    className="flex-1 rounded border px-2 py-1 text-sm font-semibold"
-                                />
-                            ) : (
-                                <h4 className="text-sm font-semibold text-gray-900">{activity.title}</h4>
-                            )}
-                            <div className="flex gap-2">
-                                {isEditing ? (
-                                    <>
-                                        <button onClick={handleUpdate} className="text-xs text-green-600 hover:underline">Save</button>
-                                        <button onClick={() => setIsEditing(false)} className="text-xs text-gray-600 hover:underline">Cancel</button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <button onClick={() => setIsEditing(true)} className="text-xs text-purple-600 hover:underline">Edit</button>
-                                        <button onClick={handleDelete} className="text-xs text-red-600 hover:underline">Delete</button>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-                        {isEditing ? (
-                            <textarea
-                                value={content}
-                                onChange={(e) => setContent(e.target.value)}
-                                className="w-full rounded border px-2 py-1 text-sm"
-                                rows={3}
-                            />
-                        ) : (
-                            <p className="text-sm text-gray-600">{activity.description}</p>
-                        )}
-                    </div>
-                </div>
-            </div>
-        </>
-    );
-}
-
-function DocumentActivity({ activity }: { activity: Activity }) {
-    return (
-        <>
-            <div className="mb-3 flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-green-400 to-teal-400"></div>
-                    <div>
-                        <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
-                        <span className="text-sm text-gray-500"> added documents</span>
-                    </div>
-                </div>
-                <span className="text-xs text-gray-500">{activity.created_at}</span>
-            </div>
-            <div className="pl-10">
-                <div className="mb-2 flex items-center justify-between">
-                    <h4 className="text-sm font-semibold">{activity.attachments?.length || 0} Attachments</h4>
-                    {activity.attachments && activity.attachments.length > 1 && (
-                        <button
-                            onClick={() => window.location.href = `/activities/${activity.id}/attachments/download`}
-                            className="text-sm text-blue-600 hover:underline"
-                        >
-                            download all
-                        </button>
-                    )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    {activity.attachments?.map((file) => (
-                        <div key={file.id} className="flex items-center gap-2 rounded-lg border bg-gray-50 px-2 py-1.5">
-                            <div className="h-6 w-6 rounded bg-red-100 flex items-center justify-center">
-                                <span className="text-xs">📄</span>
-                            </div>
-                            <div>
-                                <p className="text-xs font-medium">{file.name}</p>
-                                <p className="text-xs text-gray-500">{file.size}</p>
-                            </div>
-                            <a href={file.download_url} className="text-gray-400 hover:text-gray-600">
-                                <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
-                                    <path d="M8 2v8m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" strokeWidth="1.5" />
-                                </svg>
-                            </a>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </>
-    );
-}
-
-function EmailActivity({ activity }: { activity: Activity }) {
-    const [showFull, setShowFull] = useState(false);
-
-    return (
-        <>
-            <div className="mb-3 flex items-start justify-between">
-                <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-yellow-400 to-red-400"></div>
-                    <div>
-                        <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
-                        <span className="text-sm text-gray-500"> sent an email</span>
-                    </div>
-                </div>
-                <span className="text-xs text-gray-500">{activity.created_at}</span>
-            </div>
-            <div className="pl-10">
-                <div className="mb-2">
-                    <span className="text-xs text-gray-500">Sub: </span>
-                    <span className="text-sm font-semibold">{activity.title}</span>
-                </div>
-                {activity.metadata?.recipients && (
-                    <div className="mb-2 flex items-center gap-2">
-                        <span className="text-xs text-gray-500">To:</span>
-                        <div className="flex gap-1">
-                            {activity.metadata.recipients.map((email, i) => (
-                                <span key={i} className="rounded-full bg-purple-100 px-2 py-0.5 text-xs">
-                                    {email.split('@')[0]}
-                                </span>
-                            ))}
-                        </div>
-                    </div>
-                )}
-                <p className="text-sm text-gray-600">
-                    {showFull ? activity.description : activity.description?.substring(0, 150)}
-                    {activity.description?.length > 150 && (
-                        <button onClick={() => setShowFull(!showFull)} className="ml-1 text-blue-600 hover:underline">
-                            {showFull ? 'See less' : '... See more'}
-                        </button>
-                    )}
-                </p>
-            </div>
-        </>
     );
 }

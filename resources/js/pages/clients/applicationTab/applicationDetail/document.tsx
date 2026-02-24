@@ -1,6 +1,20 @@
 import { ChevronDown, Download, Edit2, Plus, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+    SortDirection
+} from '@/components/ui/table';
+import Pagination from '@/components/ui/pagination';
+import { IconAssets } from '@/components/icon-assets';
+import { Avatar, AvatarFallback } from '@radix-ui/react-avatar';
+import { AppTooltip } from '@/components/ui/app-tooltip';
+
 
 interface Checklist {
     id: string;
@@ -41,7 +55,11 @@ export default function Documents({ applicationId }: DocumentsProps) {
     const [selectedDocuments, setSelectedDocuments] = useState<string[]>([]);
     const [stats, setStats] = useState({ total_documents: 0, completed_checklists: 0 });
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const [sortConfig, setSortConfig] = useState<{ column: string; direction: SortDirection }>({ 
+        column: 'filename', 
+        direction: 'asc' 
+    });
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     useEffect(() => {
         fetchDocuments();
@@ -164,6 +182,32 @@ export default function Documents({ applicationId }: DocumentsProps) {
         return icons[type.toLowerCase()] || { bg: 'bg-gray-100', color: '#6B7280' };
     };
 
+    const handleSort = (column: string) => {
+        setSortConfig(prev => ({
+            column,
+            direction: prev.column === column && prev.direction === 'asc' ? 'desc' : 'asc'
+        }));
+    };
+
+    const sortedDocuments = [...documents].sort((a, b) => {
+        if (!sortConfig.column || !sortConfig.direction) return 0;
+
+        const { column, direction } = sortConfig;
+        let valA: any, valB: any;
+
+        if (column === 'addedBy') {
+            valA = a.addedBy.name.toLowerCase();
+            valB = b.addedBy.name.toLowerCase();
+        } else {
+            valA = (a as any)[column]?.toString().toLowerCase() || '';
+            valB = (b as any)[column]?.toString().toLowerCase() || '';
+        }
+
+        if (valA < valB) return direction === 'asc' ? -1 : 1;
+        if (valA > valB) return direction === 'asc' ? 1 : -1;
+        return 0;
+    });
+
     const getAvatarColor = (name: string) => {
         const colors = [
             'from-purple-400 to-pink-400',
@@ -176,8 +220,8 @@ export default function Documents({ applicationId }: DocumentsProps) {
     };
 
     // Pagination
-    const totalPages = Math.ceil(documents.length / itemsPerPage);
-    const paginatedDocuments = documents.slice(
+    const totalPages = Math.ceil(sortedDocuments.length / itemsPerPage);
+    const paginatedDocuments = sortedDocuments.slice(
         (currentPage - 1) * itemsPerPage,
         currentPage * itemsPerPage
     );
@@ -193,7 +237,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
     return (
         <div className="flex gap-6 p-6">
             {/* Left Sidebar - Checklist */}
-            <div className="w-72 flex-shrink-0">
+            <div className="w-72 shrink-0">
                 <div className="rounded-lg border border-gray-200 bg-white">
                     {/* Header */}
                     <div className="border-b border-gray-200 px-4 py-3">
@@ -339,61 +383,29 @@ export default function Documents({ applicationId }: DocumentsProps) {
 
                     {/* Table */}
                     <div className="overflow-x-auto">
-                        <table className="w-full">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-6 py-3 text-left">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-500">
-                                                Filename
-                                            </span>
-                                            <div className="flex flex-col">
-                                                <ChevronDown className="h-3 w-3 rotate-180 text-gray-400" />
-                                                <ChevronDown className="h-3 w-3 text-gray-400" />
-                                            </div>
-                                        </div>
-                                    </th>
-                                    <th className="px-6 py-3 text-left">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-500">
-                                                Stage
-                                            </span>
-                                        </div>
-                                    </th>
-                                    <th className="px-6 py-3 text-left">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-500">
-                                                Added by
-                                            </span>
-                                        </div>
-                                    </th>
-                                    <th className="px-6 py-3 text-left">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-xs font-medium text-gray-500">
-                                                Added on
-                                            </span>
-                                        </div>
-                                    </th>
-                                    <th className="px-6 py-3 text-left">
-                                        <span className="text-xs font-medium text-gray-500">
-                                            Actions
-                                        </span>
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-200">
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="bg-crm-grey-light-input border-b border-crm-stroke-light text-nowrap">
+                                    <TableHead sortable sortDirection={sortConfig.column === 'filename' ? sortConfig.direction : null} onSort={() => handleSort('filename')} className="font-semibold text-xs py-3"> Filename</TableHead>
+                                    <TableHead sortable sortDirection={sortConfig.column === 'stage' ? sortConfig.direction : null} onSort={() => handleSort('stage')} className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6"> Stage</TableHead>
+                                    <TableHead sortable sortDirection={sortConfig.column === 'addedBy' ? sortConfig.direction : null} onSort={() => handleSort('addedBy')} className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">Added by</TableHead>
+                                    <TableHead sortable sortDirection={sortConfig.column === 'addedOn' ? sortConfig.direction : null} onSort={() => handleSort('addedOn')} className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">Added on</TableHead>
+                                    <TableHead className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
                                 {paginatedDocuments.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
+                                    <TableRow>
+                                        <TableCell colSpan={5} className="py-12 text-center text-gray-500">
                                             No documents uploaded yet
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ) : (
                                     paginatedDocuments.map((doc) => {
                                         const fileIcon = getFileIcon(doc.type);
                                         return (
-                                            <tr key={doc.id} className="hover:bg-gray-50">
-                                                <td className="px-6 py-4">
+                                            <TableRow key={doc.id}>
+                                                <TableCell>
                                                     <div className="flex items-center gap-3">
                                                         <input
                                                             type="checkbox"
@@ -401,11 +413,18 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                             onChange={() => toggleDocumentSelection(doc.id)}
                                                             className="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
                                                         />
-                                                        <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded ${fileIcon.bg}`}>
-                                                            <svg width="20" height="24" viewBox="0 0 20 24" fill="none">
-                                                                <rect width="20" height="24" rx="2" fill={fileIcon.color} />
-                                                                <path d="M12.5 0L20 7.5H15C13.6193 7.5 12.5 6.38071 12.5 5V0Z" fill={fileIcon.color} fillOpacity="0.5" />
-                                                            </svg>
+                                                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded`}>
+                                                            <IconAssets 
+                                                                name={(() => {
+                                                                    const ext = doc.filename.split('.').pop()?.toLowerCase();
+                                                                    if (ext === 'pdf') return 'pdf_primary';
+                                                                    if (ext === 'doc') return 'doc_primary';
+                                                                    if (ext === 'docx') return 'docx_primary';
+                                                                    if (ext === 'xls' || ext === 'xlsx') return 'xls_primary';
+                                                                    return 'pdf_primary';
+                                                                })()} 
+                                                                className="h-8 w-8"
+                                                            />
                                                         </div>
                                                         <div>
                                                             <p className="text-sm font-medium text-gray-900">
@@ -416,98 +435,65 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                             </p>
                                                         </div>
                                                     </div>
-                                                </td>
-                                                <td className="px-6 py-4">
+                                                </TableCell>
+                                                <TableCell>
                                                     <span className="text-sm text-gray-700">
                                                         {doc.stage}
                                                     </span>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className={`flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${getAvatarColor(doc.addedBy.name)} text-xs font-medium text-white`}>
-                                                            {doc.addedBy.avatar}
-                                                        </div>
+                                                </TableCell>
+                                                <TableCell >
+                                                    <div className="flex items-center justify-left gap-2">
+                                                        <Avatar className="items-center justify-center bg-crm-blue-normal/20 text-crm-blue-normal px-3 py-2 rounded-full">
+                                                            <AvatarFallback>{doc.addedBy.name.charAt(0)}</AvatarFallback>
+                                                        </Avatar>
                                                         <span className="text-sm text-gray-900">
                                                             {doc.addedBy.name}
                                                         </span>
                                                     </div>
-                                                </td>
-                                                <td className="px-6 py-4">
+                                                </TableCell>
+                                                <TableCell >
                                                     <span className="text-sm text-gray-700">
                                                         {doc.addedOn}
                                                     </span>
-                                                </td>
-                                                <td className="px-6 py-4">
-                                                    <div className="flex items-center gap-1">
-                                                        <button
-                                                            onClick={() => handleDeleteDocument(doc.id)}
-                                                            className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600"
-                                                        >
-                                                            <Trash2 className="h-4 w-4" />
-                                                        </button>
-
-                                                        <a href={doc.download_url}
-                                                            className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                                                        >
-                                                            <Download className="h-4 w-4" />
-                                                        </a>
+                                                </TableCell>
+                                                <TableCell className="border-l border-crm-stroke-light">
+                                                    <div className="flex items-center justify-center gap-1">
+                                                         <AppTooltip message="Delete Document">
+                                                            <button
+                                                                onClick={() => handleDeleteDocument(doc.id)}
+                                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600">
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </button>
+                                                        </AppTooltip>
+                                                        
+                                                        <AppTooltip message="Download Document">
+                                                            <a href={doc.download_url}
+                                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                                                                <Download className="h-4 w-4" />
+                                                            </a>
+                                                        </AppTooltip>
                                                     </div>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         );
                                     })
                                 )}
-                            </tbody>
-                        </table>
+                            </TableBody>
+                        </Table>
                     </div>
 
                     {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-between border-t border-gray-200 px-6 py-4">
-                            <button
-                                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                                disabled={currentPage === 1}
-                                className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                                    <path d="M10 12L6 8L10 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                                Previous
-                            </button>
-                            <div className="flex items-center gap-1">
-                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => i + 1).map((page) => (
-                                    <button
-                                        key={page}
-                                        onClick={() => setCurrentPage(page)}
-                                        className={`rounded-lg px-3 py-2 text-sm font-medium ${currentPage === page
-                                            ? 'bg-purple-600 text-white'
-                                            : 'text-gray-700 hover:bg-gray-50'
-                                            }`}
-                                    >
-                                        {page}
-                                    </button>
-                                ))}
-                                {totalPages > 5 && <span className="px-2 text-sm text-gray-500">...</span>}
-                                {totalPages > 5 && (
-                                    <button
-                                        onClick={() => setCurrentPage(totalPages)}
-                                        className="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                                    >
-                                        {totalPages}
-                                    </button>
-                                )}
-                            </div>
-                            <button
-                                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                                disabled={currentPage === totalPages}
-                                className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Next
-                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                                    <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                                </svg>
-                            </button>
-                        </div>
+                    {totalPages > 0 && (
+                        <Pagination 
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            itemsPerPage={itemsPerPage}
+                            onPageChange={setCurrentPage}
+                            onItemsPerPageChange={(newVal) => {
+                                setItemsPerPage(newVal);
+                                setCurrentPage(1);
+                            }}
+                        />
                     )}
                 </div>
             </div >

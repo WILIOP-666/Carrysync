@@ -25,7 +25,7 @@ export default function CreateTaskForm({
     const [category, setCategory] = useState('');
     const [assigneeId, setAssigneeId] = useState('');
     const [dueDate, setDueDate] = useState('');
-    const [time, setTime] = useState('08:00 AM');
+    const [time, setTime] = useState('08:00');
     const [priority, setPriority] = useState('medium');
     const [description, setDescription] = useState('');
     const [selectedFollowers, setSelectedFollowers] = useState<any[]>([]);
@@ -62,6 +62,8 @@ export default function CreateTaskForm({
                 formData.append(`attachments[${index}]`, file);
             });
 
+            console.log('Submitting task with data:', Object.fromEntries(formData.entries()));
+
             await axios.post(`/client-applications/${applicationId}/tasks`, formData, {
                 headers: {
                     'Content-Type': 'multipart/form-data',
@@ -70,9 +72,17 @@ export default function CreateTaskForm({
 
             onSuccess();
             resetForm();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error creating task:', error);
-            alert('Failed to create task');
+            const errorMessage = error.response?.data?.message || 'Failed to create task';
+            const validationErrors = error.response?.data?.errors;
+            
+            if (validationErrors) {
+                const errorDetails = Object.values(validationErrors).flat().join('\n');
+                alert(`Failed to create task:\n${errorDetails}`);
+            } else {
+                alert(errorMessage);
+            }
         } finally {
             setLoading(false);
         }
@@ -116,7 +126,7 @@ export default function CreateTaskForm({
             {/* Header */}
             <div className="mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                    <TaskSquareIcon />
+                    {/* <TaskSquareIcon /> */}
                     <h2 className="text-sm leading-5 font-medium text-[#101828]">
                         Create New Task - {stageTitle}
                     </h2>
@@ -126,7 +136,7 @@ export default function CreateTaskForm({
                     className="flex items-center justify-center"
                     aria-label="Close"
                 >
-                    <RoundCloseIcon />
+                    {/* <RoundCloseIcon /> */}
                 </button>
             </div>
 
