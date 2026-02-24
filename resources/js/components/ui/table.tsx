@@ -182,7 +182,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-3 py-2 align-middle text-xs text-crm-grey-h1 text-nowrap",
+        "px-3 py-2 align-middle text-sm text-crm-grey-h1 text-nowrap",
         "border-r border-b border-crm-stroke-light last:border-r-0",
         "[&:has([role=checkbox])]:pr-2 [&>[[role=checkbox]]:translate-y-[2px]",
         className

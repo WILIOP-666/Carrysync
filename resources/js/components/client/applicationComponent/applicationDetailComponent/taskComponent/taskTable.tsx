@@ -1,94 +1,233 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
-import { WorkflowTabs } from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/workflowTabs';
+import { Trash2, Edit2, MessageSquare, ChevronDown } from 'lucide-react';
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+    type SortDirection,
+} from '@/components/ui/table';
+import { AppTooltip } from '@/components/ui/app-tooltip';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useMemo, useState } from 'react';
 
-interface TasksProps {
-    applicationId: string;
+interface Task {
+    id: number;
+    title: string;
+    description?: string;
+    assignee_id?: string;
+    assignee?: {
+        id: string;
+        name: string;
+        avatar?: string;
+    };
+    priority: string;
+    duedate?: string;
+    status: string;
+    category?: string;
 }
 
-export default function Tasks({ applicationId }: TasksProps) {
-    const [stages, setStages] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [users, setUsers] = useState<any[]>([]);
-    const [error, setError] = useState<string | null>(null);
+interface TaskTableProps {
+    applicationId: string;
+    tasks: Task[];
+    users: any[];
+    onTaskUpdated: () => void;
+    onTaskDeleted: () => void;
+}
 
-    useEffect(() => {
-        fetchTasks();
-        fetchUsers();
-    }, [applicationId]);
+const priorityStyles: Record<string, { badge: string; dot: string }> = {
+    low: {
+        badge: 'bg-blue-50 text-blue-800 border-blue-200',
+        dot: 'bg-blue-500',
+    },
+    medium: {
+        badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+        dot: 'bg-indigo-500',
+    },
+    normal: {
+        badge: 'bg-slate-50 text-slate-800 border-slate-200',
+        dot: 'bg-slate-500',
+    },
+    high: {
+        badge: 'bg-orange-50 text-orange-800 border-orange-200',
+        dot: 'bg-orange-500',
+    },
+    urgent: {
+        badge: 'bg-red-50 text-red-800 border-red-200',
+        dot: 'bg-red-500',
+    },
+};
 
-    const fetchTasks = async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            const response = await axios.get(`/client-applications/${applicationId}/tasks`);
-            setStages(response.data.stages || []);
-        } catch (error) {
-            console.error('Error fetching tasks:', error);
-            setError('Failed to load tasks. Please try again.');
-            setStages([]);
-        } finally {
-            setLoading(false);
-        }
-    };
+const statusStyles: Record<string, string> = {
+    to_do: 'bg-orange-50 text-orange-600 border-orange-100',
+    'in-progress': 'bg-indigo-50 text-indigo-600 border-indigo-100',
+    in_review: 'bg-blue-50 text-blue-600 border-blue-100',
+    completed: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+};
 
-    const fetchUsers = async () => {
-        try {
-            const response = await axios.get(`/client-applications/${applicationId}/tasks-users`);
-            setUsers(response.data.users || []);
-        } catch (error) {
-            console.error('Error fetching users:', error);
-            setUsers([]);
-        }
-    };
-
-    const handleTaskCreated = () => {
-        fetchTasks();
-        window.dispatchEvent(new CustomEvent('activityCreated'));
-    };
-
-    const handleTaskUpdated = () => {
-        fetchTasks();
-        window.dispatchEvent(new CustomEvent('activityCreated'));
-    };
-
-    const handleTaskDeleted = () => {
-        fetchTasks();
-        window.dispatchEvent(new CustomEvent('activityCreated'));
-    };
-
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center p-12">
-                <div className="text-gray-500">Loading tasks...</div>
-            </div>
-        );
+const formatStatusLabel = (status: string) => {
+    switch (status) {
+        case 'to_do': return 'To Do';
+        case 'in-progress': return 'In Progress';
+        case 'in_review': return 'In Review';
+        case 'completed': return 'Completed';
+        default: return status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
     }
+};
 
-    if (error) {
+export default function TaskTable({
+    tasks = [],
+    onTaskDeleted
+}: TaskTableProps) {
+    const [sortConfig, setSortConfig] = useState<{ column: keyof Task | null, direction: SortDirection }>({
+        column: null,
+        direction: null
+    });
+
+    const handleSort = (column: keyof Task) => {
+        setSortConfig(prev => ({
+            column,
+            direction: prev.column === column && prev.direction === 'asc' ? 'desc' : 'asc'
+        }));
+    };
+
+    const sortedTasks = useMemo(() => {
+        if (!sortConfig.column || !sortConfig.direction) return tasks;
+
+        return [...tasks].sort((a, b) => {
+            const aVal = a[sortConfig.column!] || '';
+            const bVal = b[sortConfig.column!] || '';
+
+            if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+            if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }, [tasks, sortConfig]);
+
+    if (tasks.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center p-12">
-                <div className="text-red-500 mb-4">{error}</div>
-                <button
-                    onClick={fetchTasks}
-                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
-                >
-                    Retry
-                </button>
+            <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center">
+                <p className="text-sm text-gray-500">No tasks found for this stage.</p>
             </div>
         );
     }
 
     return (
-        <div className="space-y-6">
-            <WorkflowTabs
-                applicationId={applicationId}
-                stages={stages}
-                users={users}
-                onTaskCreated={handleTaskCreated}
-                onTaskUpdated={handleTaskUpdated}
-                onTaskDeleted={handleTaskDeleted}
-            />
+        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm mt-2">
+            <Table>
+                <TableHeader>
+                    <TableRow className="bg-crm-grey-light-input border-b border-crm-stroke-light text-nowrap">
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'title' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('title')} 
+                        >
+                            Task Name
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'category' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('category')} 
+                        >
+                            Category
+                        </TableHead>
+                        <TableHead 
+                        >   
+                            Assignee
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'priority' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('priority')} 
+                        >
+                            Priority
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'status' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('status')} 
+                        >
+                            Status
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'duedate' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('duedate')} 
+                        >
+                            Due Date
+                        </TableHead>
+                        <TableHead className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">
+                            Actions
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {sortedTasks.map((task) => {
+                        const priorityKey = task.priority?.toLowerCase() || 'medium';
+                        const pStyle = priorityStyles[priorityKey] || priorityStyles.medium;
+                        const statusKey = task.status?.toLowerCase().replace('-', '_') || 'to_do';
+
+                        return (
+                            <TableRow key={task.id}>
+                                <TableCell> {task.title} </TableCell>
+                                <TableCell> {task.category || 'Follow Up'} </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-left gap-2">
+                                        <Avatar className="h-8 w-8 items-center justify-center bg-crm-blue-normal/20 ">
+                                            <AvatarFallback className="text-crm-blue-normal">{task.assignee?.name.charAt(0) || 'U'}</AvatarFallback>
+                                        </Avatar>
+                                        <span className="text-sm text-gray-900">
+                                            {task.assignee?.name || 'Unassigned'}
+                                        </span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-center gap-1">
+                                        <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${pStyle.badge}`}>
+                                            <div className={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
+                                            <span className="text-[12px] font-medium leading-none">
+                                                {task.priority || 'Medium'}
+                                            </span>
+                                        </div>
+                                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-center gap-1">
+                                        <div className={`rounded-full border px-3 py-1 text-[12px] font-medium ${statusStyles[statusKey] || statusStyles.to_do}`}>
+                                            {formatStatusLabel(task.status || 'to_do')}
+                                        </div>
+                                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <span className="text-sm text-gray-700">
+                                        {task.duedate || 'No date'}
+                                    </span>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-center gap-1">
+                                        <AppTooltip message="Edit Task">
+                                            <button className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                                                <Edit2 className="h-4 w-4" />
+                                            </button>
+                                        </AppTooltip>
+                                        <AppTooltip message="Delete Task">
+                                            <button 
+                                                onClick={() => onTaskDeleted()}
+                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </AppTooltip>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        );
+                    })}
+                </TableBody>
+            </Table>
         </div>
     );
 }
