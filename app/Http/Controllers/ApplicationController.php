@@ -3,27 +3,103 @@
 namespace App\Http\Controllers;
 
 use App\Models\Application;
+use App\Models\OfficeBranch;
 use App\Models\Workflow;
 use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 
 class ApplicationController extends Controller
 {
     /**
-     * Display a listing of the applications.
+     * Resolve a date preset string into a [from, to] Carbon pair.
+     * Returns null if the preset is unrecognised.
      */
-    public function index()
+    private function resolveDateRange(string $preset): ?array
     {
-        // You can add filtering, sorting, and pagination here
-        // $applications = Application::with(['client', 'assignee', 'workflow'])
-        //     ->latest()
-        //     ->paginate(10);
+        $now = Carbon::now();
+        return match ($preset) {
+            'today'      => [$now->copy()->startOfDay(),  $now->copy()->endOfDay()],
+            'yesterday'  => [$now->copy()->subDay()->startOfDay(), $now->copy()->subDay()->endOfDay()],
+            'this_week'  => [$now->copy()->startOfWeek(), $now->copy()->endOfWeek()],
+            'last_week'  => [$now->copy()->subWeek()->startOfWeek(), $now->copy()->subWeek()->endOfWeek()],
+            'this_month' => [$now->copy()->startOfMonth(), $now->copy()->endOfMonth()],
+            'last_month' => [$now->copy()->subMonth()->startOfMonth(), $now->copy()->subMonth()->endOfMonth()],
+            default      => null,
+        };
+    }
+
+    public function index(Request $request)
+    {
+        $branchId  = $request->query('branch');
+        $datePreset = $request->query('date');
+        $dateFrom  = $request->query('date_from');
+        $dateTo    = $request->query('date_to');
+
+        // ── Base query with eager loads ───────────────────────────────────────
+        $query = Application::with([
+            'workflow',
+            'product',
+            'partner',
+            'client.assignee',
+        ])->latest();
+
+        // ── Branch filter ─────────────────────────────────────────────────────
+        if ($branchId && $branchId !== 'all') {
+            $query->whereHas('client.assignee', function ($q) use ($branchId) {
+                $q->where('office_branch_id', $branchId);
+            });
+        }
+
+        // ── Date filter (started_date) ────────────────────────────────────────
+        if ($datePreset === 'custom' && $dateFrom && $dateTo) {
+            $query->whereBetween('started_date', [$dateFrom, $dateTo]);
+        } elseif ($datePreset && $datePreset !== 'custom') {
+            $range = HeaderGlobalController::resolveDateRange($datePreset);
+            if ($range) {
+                $query->whereBetween('started_date', [$range[0]->toDateString(), $range[1]->toDateString()]);
+            }
+        }
+
+        // ── Shape results ─────────────────────────────────────────────────────
+        $applications = $query->get()->map(fn($app) => [
+            'id'              => (string) $app->application_id,
+            'clientName'      => $app->client?->name ?? '—',
+            'applicationName' => $app->application_name ?? '—',
+            'workflow'        => $app->workflow?->workflow_name ?? '—',
+            'product'         => $app->product?->name ?? '—',
+            'partner'         => $app->partner?->partner_name ?? '—',
+            'salesForecast'   => number_format($app->sales_forecast ?? 0, 2) . ' AUD',
+            'status'          => match($app->status) {
+                'in_progress'  => 'In Progress',
+                'at_halt'      => 'At halt',
+                'discontinued' => 'Discontinued',
+                'completed'    => 'Completed',
+                default        => $app->status,
+            },
+            'startedDate'     => $app->started_date
+                ? $app->started_date->format('d-m-Y')
+                : '—',
+            'lastUpdatedDate' => $app->updated_at
+                ? $app->updated_at->format('d-m-Y')
+                : '—',
+        ]);
 
         return Inertia::render('applications/index', [
-            // 'applications' => $applications,
+            'applications' => $applications,
+            'branches'     => HeaderGlobalController::getBranches(),
+
+            // Data for AddApplicationModal
+            'workflows' => Workflow::select('workflow_id as id', 'workflow_name as name')->orderBy('name')->get(),
+            'partners'  => Partner::select('partner_id as id', 'partner_name as name')->orderBy('name')->get(),
+            'products'  => Product::select('product_id as id', 'name')->orderBy('name')->get(),
+            'clients'   => Client::select('client_id as id', 'name')->orderBy('name')->get(),
+
+            // Echo active filter state
+            'filters'      => HeaderGlobalController::getFilters($request),
         ]);
     }
 
@@ -58,6 +134,7 @@ class ApplicationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'application_name' => 'required|string|max:255',
             'workflow_id' => 'required|exists:workflows,workflow_id',
             'partner_id' => 'required|exists:partners,partner_id',
             'product_id' => 'required|exists:products,product_id',
@@ -104,6 +181,7 @@ class ApplicationController extends Controller
     public function update(Request $request, Application $application)
     {
         $validated = $request->validate([
+            'application_name' => 'required|string|max:255',
             'workflow_id' => 'required|exists:workflows,workflow_id',
             'partner_id' => 'required|exists:partners,partner_id',
             'product_id' => 'required|exists:products,product_id',
