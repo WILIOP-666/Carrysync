@@ -63,12 +63,12 @@ interface TableClientProps {
 }
 
 
-export default function TableClient({ 
-    clients, 
-    searchQuery = '', 
-    onView, 
-    onEdit, 
-    onDelete 
+export default function TableClient({
+    clients,
+    searchQuery = '',
+    onView,
+    onEdit,
+    onDelete
 }: TableClientProps) {
     const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -180,9 +180,8 @@ export default function TableClient({
                                     <div className="flex items-center gap-2 overflow-hidden">
                                         {client.applications && client.applications.length > 0 && (
                                             <ChevronDown
-                                                className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${
-                                                    expandedClientId === client.id ? 'rotate-180' : ''
-                                                }`}
+                                                className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${expandedClientId === client.id ? 'rotate-180' : ''
+                                                    }`}
                                             />
                                         )}
                                         <Avatar className="h-6 w-6 shrink-0">
@@ -232,11 +231,10 @@ export default function TableClient({
                                 <TableCell>
                                     <Badge
                                         variant={client.clientPortal === 'Deactivated' ? 'secondary' : 'default'}
-                                        className={`text-[10px] ${
-                                            client.clientPortal === 'Deactivated'
+                                        className={`text-[10px] ${client.clientPortal === 'Deactivated'
                                                 ? 'bg-gray-100 text-gray-700'
                                                 : 'bg-green-100 text-green-700'
-                                        }`}
+                                            }`}
                                     >
                                         {client.clientPortal}
                                     </Badge>
@@ -280,17 +278,16 @@ export default function TableClient({
                                         {client.status.colors.map((color, index) => (
                                             <div
                                                 key={index}
-                                                className={`h-2 w-2 shrink-0 rounded-full ${
-                                                    color === 'green'
+                                                className={`h-2 w-2 shrink-0 rounded-full ${color === 'green'
                                                         ? 'bg-green-500'
                                                         : color === 'orange'
-                                                        ? 'bg-orange-500'
-                                                        : color === 'red'
-                                                        ? 'bg-red-500'
-                                                        : color === 'yellow'
-                                                        ? 'bg-yellow-500'
-                                                        : 'bg-gray-500'
-                                                }`}
+                                                            ? 'bg-orange-500'
+                                                            : color === 'red'
+                                                                ? 'bg-red-500'
+                                                                : color === 'yellow'
+                                                                    ? 'bg-yellow-500'
+                                                                    : 'bg-gray-500'
+                                                    }`}
                                             />
                                         ))}
                                         <span className="ml-1 text-[#101828]">{client.status.count}</span>
@@ -403,12 +400,12 @@ export default function TableClient({
                                                                     app.status === 'In Progress'
                                                                         ? 'bg-purple-100'
                                                                         : app.status === 'At halt'
-                                                                        ? 'bg-crm-warning-100'
-                                                                        : app.status === 'Discontinued'
-                                                                        ? 'bg-crm-danger-100'
-                                                                        : app.status === 'Completed'
-                                                                        ? 'bg-crm-success-100'
-                                                                        : ''
+                                                                            ? 'bg-crm-warning-100'
+                                                                            : app.status === 'Discontinued'
+                                                                                ? 'bg-crm-danger-100'
+                                                                                : app.status === 'Completed'
+                                                                                    ? 'bg-crm-success-100'
+                                                                                    : ''
                                                                 )}>
                                                                 {app.status}
                                                             </TableCell>
