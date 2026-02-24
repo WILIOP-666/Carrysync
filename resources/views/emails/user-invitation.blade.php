@@ -11,111 +11,153 @@
             padding: 0;
             color: #333;
         }
+        .wrapper {
+            width: 100%;
+            background-color: #f3f4f6; /* Gray-100 */
+            padding: 40px 0;
+        }
         .container {
             max-width: 600px;
-            margin: 20px auto;
+            margin: 0 auto;
             background-color: #ffffff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-radius: 8px; /* Slightly rounded corners */
+            overflow: hidden; /* For header strip */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
         }
-        .header {
-            text-align: center;
-            border-bottom: 1px solid #eeeeee;
-            padding-bottom: 20px;
-            margin-bottom: 20px;
-        }
-        .logo {
-            font-size: 24px;
-            font-weight: bold;
-            color: #4F46E5; /* Indigo-600 to match app theme */
+        .header-strip {
+            background-color: #6C63FF; /* Purple matching reference */
+            height: 48px; /* Approximate height */
+            width: 100%;
         }
         .content {
-            line-height: 1.6;
+            padding: 40px 50px;
+            text-align: left; /* Default left alignment for text flow, centered elements will override */
         }
-        .details-box {
-            background-color: #f9fafb;
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            padding: 15px;
-            margin: 20px 0;
+        .logo-container {
+            text-align: right; /* Logo on right */
+            margin-bottom: 40px;
         }
-        .detail-item {
-            margin-bottom: 8px;
+        .logo {
+            height: 32px; /* Logo height */
         }
-        .detail-label {
+        h1 {
+            font-size: 20px;
             font-weight: bold;
-            color: #555;
-            width: 80px;
-            display: inline-block;
+            color: #111827; /* Gray-900 */
+            margin-bottom: 24px;
         }
-        .button-container {
+        p {
+            font-size: 14px;
+            color: #374151; /* Gray-700 */
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+        .cta-container {
             text-align: center;
-            margin: 30px 0;
+            margin: 32px 0;
         }
         .button {
-            background-color: #4F46E5;
+            background-color: #6C63FF; /* Purple matching reference */
             color: #ffffff !important;
-            padding: 12px 24px;
+            padding: 12px 0;
             text-decoration: none;
-            border-radius: 4px;
-            font-weight: bold;
+            border-radius: 6px;
+            font-weight: 500;
             display: inline-block;
+            width: 100%; /* Wide button */
+            text-align: center;
+            font-size: 15px;
         }
         .button:hover {
-            background-color: #4338ca;
+            background-color: #5a52d5;
+        }
+        .details-box {
+            font-size: 13px;
+            color: #4B5563;
+            background-color: #F9FAFB;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+        .divider {
+            border-top: 1px solid #E5E7EB; /* Gray-200 */
+            margin: 32px 0;
+        }
+        .note {
+            font-size: 13px;
+            color: #4B5563; /* Gray-600 */
         }
         .footer {
             margin-top: 30px;
-            text-align: center;
             font-size: 12px;
-            color: #999;
-            border-top: 1px solid #eeeeee;
-            padding-top: 20px;
+            color: #111827; /* Gray-900 */
         }
-        .expiry-note {
-            color: #e11d48; /* Rose-600 */
-            font-size: 13px;
-            margin-top: 10px;
+        .footer strong {
+            font-weight: bold;
+            display: block;
+            margin-top: 5px;
+        }
+        .copyright {
+            text-align: center;
+            font-size: 10px;
+            color: #9CA3AF; /* Gray-400 */
+            padding: 20px;
+            background-color: #f3f4f6;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <div class="logo">Interlace CRM</div>
-        </div>
-        <div class="content">
-            <p>Hello <strong>{{ $user->name }}</strong>,</p>
+    <div class="wrapper">
+        <div class="container">
+            <!-- Header Strip -->
+            <div class="header-strip"></div>
             
-            <p>You have been invited to join the Interlace CRM team. We are excited to have you on board!</p>
-            
-            <p>Here are your account details:</p>
-            
-            <div class="details-box">
-                <div class="detail-item">
-                    <span class="detail-label">Role:</span> {{ $roleName }}
+            <div class="content">
+                <!-- Logo -->
+                <div class="logo-container">
+                    <!-- <img src="{{ asset('Assets/img/interlace-logo.svg') }}" alt="Interlace Studies" class="logo"> -->
+                    <img src="https://interlace.com.au/wp-content/themes/aus-consultancy/assets/img/logo/copywrite_logo_interlace.png" alt="Interlace Studies" class="logo" style="height: 32px;">
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">Position:</span> {{ $user->title ?? 'N/A' }}
+
+                <!-- Greeting -->
+                <h1>Hello, {{ $user->name }}!</h1>
+
+                <!-- Body -->
+                <p><strong>Admin CRM</strong> has invited you to collaborate on the <strong>Admin/CRM project</strong>.</p>
+                
+                <!-- Details (Retained as requested) -->
+                <div class="details-box">
+                    <strong>Details:</strong><br>
+                    Role: {{ $roleName }}<br>
+                    Position: {{ $user->title ?? 'N/A' }}<br>
+                    Branch: {{ $branchName }}<br>
+                    Email: {{ $user->email }}
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">Branch:</span> {{ $branchName }}
+
+                <!-- CTA Button -->
+                <div class="cta-container">
+                    <a href="{{ $url }}" class="button">Accept</a>
                 </div>
-                <div class="detail-item">
-                    <span class="detail-label">Email:</span> {{ $user->email }}
+
+                <!-- Divider -->
+                <div class="divider"></div>
+
+                <!-- Note -->
+                <p class="note">
+                    Note: If you were not expecting this invitation, you can ignore this email.
+                </p>
+
+                <!-- Footer Sign-off -->
+                <div class="footer">
+                    Best Regards,
+                    <strong>CRM Management</strong>
                 </div>
             </div>
 
-            <div class="button-container">
-                <a href="{{ $url }}" class="button">Accept Invitation & Set Password</a>
-                <p class="expiry-note">This link is valid for 12 hours.</p>
+            <!-- Copyright -->
+            <div class="copyright">
+                &copy; {{ date('Y') }} CRM Dashboard Interlace Studies. All rights reserved.
             </div>
-
-            <p>If you did not expect this invitation, you can safely ignore this email.</p>
-        </div>
-        <div class="footer">
-            &copy; {{ date('Y') }} Interlace CRM. All rights reserved.
         </div>
     </div>
 </body>

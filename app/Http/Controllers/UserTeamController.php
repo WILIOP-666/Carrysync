@@ -18,6 +18,12 @@ class UserTeamController extends Controller
      */
     public function index()
     {
+        // Lazy expiration check: Update Pending users older than 12 hours to Expired
+        // This ensures the list is always up-to-date even if the scheduler isn't running
+        User::where('status', 'Pending')
+            ->where('created_at', '<', now()->subHours(12))
+            ->update(['status' => 'Expired']);
+
         $users = User::with(['roles', 'officeBranch'])
             ->orderBy('id', 'desc')
             ->get()
@@ -313,7 +319,64 @@ class UserTeamController extends Controller
      */
     public function destroy(string $id)
     {
-        // Placeholder for future implementation
+    // Placeholder for future implementation
+    }
+
+    /**
+     * Export users to CSV
+     */
+    public function export()
+    {
+        $fileName = 'users_export_' . date('Y-m-d_H-i-s') . '.csv';
+
+        $users = User::with(['roles', 'officeBranch'])
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $headers = [
+            "Content-type"        => "text/csv",
+            "Content-Disposition" => "attachment; filename=$fileName",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $columns = array('Name', 'Email', 'Title', 'Role', 'Branch', 'Status', 'Joined Date');
+
+        $callback = function () use ($users, $columns) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, $columns);
+
+            foreach ($users as $user) {
+                // Determine primary role
+                $roleName = $user->roles->isNotEmpty() ? $user->roles->first()->role_name : 'No Role';
+                
+                // Determine branch
+                $branchName = $user->officeBranch ? $user->officeBranch->office_name : 'N/A';
+
+                $row['Name']        = $user->name;
+                $row['Email']       = $user->email;
+                $row['Title']       = $user->title;
+                $row['Role']        = $roleName;
+                $row['Branch']      = $branchName;
+                $row['Status']      = $user->status;
+                $row['Joined Date'] = $user->created_at->format('Y-m-d');
+
+                fputcsv($file, array(
+                    $row['Name'], 
+                    $row['Email'], 
+                    $row['Title'], 
+                    $row['Role'], 
+                    $row['Branch'], 
+                    $row['Status'], 
+                    $row['Joined Date']
+                ));
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
     // Helpers (Private)
