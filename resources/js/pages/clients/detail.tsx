@@ -1,26 +1,26 @@
 import AppLayout from '@/layouts/app-layout';
-import applications from '@/routes/applications';
 import clients from '@/routes/clients';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
+import axios from 'axios';
 import ActivityFeed from '../../components/client/activityFeeds';
 import AddApplicationModal from '../../components/client/applicationComponent/addApplication';
-import ApplicationsTable from '../../components/client/applicationComponent/application';
-import ApplicationDetail from '../../components/client/applicationComponent/applicationDetailComponent/detail';
+import ApplicationsTable from './applicationTab/application';
+import ApplicationDetail from './applicationTab/applicationDetail/detail';
 import DeleteConfirmationDialog from '../../components/client/applicationComponent/deleteConfirmationDialog';
 import EditApplicationModal from '../../components/client/applicationComponent/editApplication';
-import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
 import { FileText, Plus } from 'lucide-react';
+import ApplicationDetailHeader from '@/components/client/applicationComponent/applicationDetailHeader';
 import CreateTaskForm from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/createTaskForm';
-import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotes';
+import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotesModal';
 import CreateAppointmentForm from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/createAppointment';
 import AppointmentTable from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/appointmentTable';
 import Notes from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/notesTable';
 import Educate from '@/components/client/applicationComponent/applicationDetailComponent/educationComponent/educationTable';
-
+import StageNavigation from '../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/stageNavigation';
 import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
 
@@ -120,28 +120,81 @@ export default function Detail({
         }
     }, [tabFromUrl]);
 
-    // Fungsi pengganti setActiveTab yang juga mengupdate URL
-    const handleTabChange = (tab: string) => {
-        setActiveTab(tab);
-        router.get(url.split('?')[0], { tab: tab }, { 
-            preserveState: true, 
-            preserveScroll: true,
-            replace: true 
-        });
-    };
+
     const [isTaskPanelOpen, setIsTaskPanelOpen] = useState(false);
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
     const [applicationToDelete, setApplicationToDelete] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [viewingApplicationDetail, setViewingApplicationDetail] = useState(false);
+    const [viewingApplicationDetail, setViewingApplicationDetail] = useState(() => {
+        const params = new URLSearchParams(window.location.search);
+        return !!params.get('app');
+    });
 
-    const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+    // Active sub-tab inside the application detail
+    const [activeAppTab, setActiveAppTab] = useState<string>(() => {
+        const params = new URLSearchParams(window.location.search);
+        return params.get('appTab') ?? 'activities';
+    });
+
+    // Stage navigation state
+    const [currentStage, setCurrentStage] = useState<any>(null);
+    const [canMoveNext, setCanMoveNext] = useState(false);
+    const [canMovePrevious, setCanMovePrevious] = useState(false);
+    const [stageLoading, setStageLoading] = useState(false);
+    const [progress, setProgress] = useState(0);
+
+    // Restore selectedApplication from URL on initial load
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const appId = params.get('app');
+        if (appId && initialApplications.length > 0) {
+            const found = initialApplications.find(a => a.id === appId);
+            if (found) setSelectedApplication(found);
+        }
+    }, [initialApplications]);
+
+    // Listen to browser back/forward (popstate) to sync React state with URL
+    useEffect(() => {
+        const handlePopState = () => {
+            const params = new URLSearchParams(window.location.search);
+            const appId   = params.get('app');
+            const appTab  = params.get('appTab') ?? 'activities';
+            if (appId) {
+                const found = initialApplications.find(a => a.id === appId);
+                setSelectedApplication(found ?? null);
+                setViewingApplicationDetail(true);
+                setActiveTab('Applications');
+                setActiveAppTab(appTab);
+            } else {
+                setViewingApplicationDetail(false);
+                setSelectedApplication(null);
+                setActiveAppTab('activities');
+            }
+        };
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [initialApplications]);
+
+    // Fungsi pengganti setActiveTab yang juga mengupdate URL
+    const handleTabChange = (tab: string) => {
+        setActiveTab(tab);
+        // Jika pindah ke tab selain Applications, clear application detail state
+        if (tab !== 'Applications') {
+            setViewingApplicationDetail(false);
+            setSelectedApplication(null);
+            setActiveAppTab('activities');
+        }
+        router.get(url.split('?')[0], { tab }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
 
     const handleEditApplication = (app: Application) => {
         setSelectedApplication(app);
@@ -157,12 +210,68 @@ export default function Detail({
         setSelectedApplication(app);
         setViewingApplicationDetail(true);
         setActiveTab('Applications');
+        setActiveAppTab('activities');
+        const basePath = window.location.pathname;
+        window.history.pushState(null, '', `${basePath}?tab=Applications&app=${app.id}&appTab=activities`);
     };
 
     const handleBackToApplicationsList = () => {
         setViewingApplicationDetail(false);
         setSelectedApplication(null);
+        setActiveAppTab('activities');
+        const basePath = window.location.pathname;
+        window.history.pushState(null, '', `${basePath}?tab=Applications`);
     };
+
+    /** Called by ApplicationDetail when user switches its internal tabs */
+    const handleAppTabChange = (tabId: string) => {
+        setActiveAppTab(tabId);
+        const basePath = window.location.pathname;
+        const appId = selectedApplication?.id;
+        window.history.pushState(
+            null,
+            '',
+            `${basePath}?tab=Applications&app=${appId}&appTab=${tabId}`,
+        );
+    };
+
+    const handleStageUpdate = (stageData: any) => {
+        setCurrentStage(stageData.current_stage);
+        setCanMoveNext(stageData.can_move_next);
+        setCanMovePrevious(stageData.can_move_previous);
+        if (stageData.stages?.length > 0) {
+            const done = stageData.stages.filter((s: any) => s.status === 'completed').length;
+            setProgress(Math.round((done / stageData.stages.length) * 100));
+        }
+    };
+
+    const handleNextStage = async () => {
+        if (!selectedApplication || stageLoading) return;
+        if (!confirm('Move to the next stage?')) return;
+        try {
+            setStageLoading(true);
+            await axios.post(`/client-applications/${selectedApplication.id}/stages/next`);
+        } catch (err: any) {
+            alert(err.response?.data?.error ?? 'Failed to move to next stage');
+        } finally {
+            setStageLoading(false);
+        }
+    };
+
+    const handlePreviousStage = async () => {
+        if (!selectedApplication || stageLoading) return;
+        if (!confirm('Go back to the previous stage?')) return;
+        try {
+            setStageLoading(true);
+            await axios.post(`/client-applications/${selectedApplication.id}/stages/previous`);
+        } catch (err: any) {
+            alert(err.response?.data?.error ?? 'Failed to go to previous stage');
+        } finally {
+            setStageLoading(false);
+        }
+    };
+
+
 
     const handleConfirmDelete = () => {
         if (!applicationToDelete) return;
@@ -176,13 +285,6 @@ export default function Detail({
         });
     };
 
-    const handleAddService = () => {
-        setIsAddServiceModalOpen(true);
-        // Nanti disini logika untuk membuka Modal Add Service
-        console.log("Open Add Service Modal");
-    };
-
-    // Function to render content based on active tab
     const renderTabContent = () => {
         switch (activeTab) {
             case 'Activities':
@@ -190,64 +292,34 @@ export default function Detail({
             case 'Applications':
                 if (viewingApplicationDetail && selectedApplication) {
                     return (
-                        <div className="px-6 pb-6">
-                            <div className="mb-6 rounded-lg border border-gray-200 bg-white shadow-sm">
-                                <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-                                    <div>
-                                        <h2 className="mb-1 text-sm font-semibold text-gray-900">Application details</h2>
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <span className="font-medium text-blue-600">{selectedApplication.product}</span>
-                                            <span className="text-gray-400">•</span>
-                                            <span className="font-medium text-blue-600">{selectedApplication.partner}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        <button onClick={handleBackToApplicationsList} className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Back</button>
-                                        <button className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Previous</button>
-                                        <button className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700">Next Stage</button>
-                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">Discontinue</button>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-8 px-6 py-3 text-xs">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Workflow:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.workflow}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Application ID:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.id}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">
-                                            Status:
-                                        </span>
-                                        <span
-                                            className={`font-medium ${selectedApplication.status ===
-                                                'Completed'
-                                                ? 'text-green-600'
-                                                : selectedApplication.status ===
-                                                    'In Progress'
-                                                    ? 'text-blue-600'
-                                                    : selectedApplication.status ===
-                                                        'At halt'
-                                                        ? 'text-yellow-600'
-                                                        : 'text-red-600'
-                                                }`}
-                                        >
-                                            {selectedApplication.status}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Last Updated:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.lastUpdated || 'N/A'}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Started at:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.startedDate}</span>
-                                    </div>
-                                </div>
+                        <div className="px-6 pb-6 bg-crm-main-fill-bg/50">
+                            {/* Application detail header card */}
+                            <ApplicationDetailHeader
+                                application={selectedApplication}
+                                currentStage={currentStage}
+                                progress={progress}
+                                canMoveNext={canMoveNext}
+                                canMovePrevious={canMovePrevious}
+                                stageLoading={stageLoading}
+                                onBack={handleBackToApplicationsList}
+                                onNextStage={handleNextStage}
+                                onPreviousStage={handlePreviousStage}
+                            />
+
+                            {/* Hidden stage navigation — state management only */}
+                            <div className="hidden">
+                                <StageNavigation
+                                    applicationId={selectedApplication.id}
+                                    onStageChange={handleStageUpdate}
+                                    headless={true}
+                                />
                             </div>
-                            <ApplicationDetail application={selectedApplication} />
+
+                            <ApplicationDetail
+                                application={selectedApplication}
+                                activeAppTab={activeAppTab}
+                                onAppTabChange={handleAppTabChange}
+                            />
                         </div>
                     );
                 }
@@ -261,17 +333,34 @@ export default function Detail({
                     />
                 );
             case 'Interested Services':
-                return (
-                    // Tidak perlu props onAdd lagi karena sudah dihandle di dalam komponen
-                    <InterestedServices services={[]} />
-                );
+                return <InterestedServices services={[]} />;
             case 'Documents':
-                // Ganti div placeholder lama dengan komponen baru
                 return <DocumentsTab />;
             case 'Appointments':
-                return <AppointmentTable />;
+                const hasData = true;
+                return hasData ? (
+                    <AppointmentTable />
+                ) : (
+                    <div className="flex justify-center items-center h-96 bg-white">
+                        <div className="text-center">
+                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
+                            <p className="text-xl text-gray-600">No appointment available.</p>
+                        </div>
+                    </div>
+                );
             case 'Notes & Terms':
-                return <Notes />;
+                // Mengikuti logika yang sama dengan Appointments
+                const hasNotesData = true;
+                return hasNotesData ? (
+                    <Notes />
+                ) : (
+                    <div className="flex justify-center items-center h-96 bg-white">
+                        <div className="text-center">
+                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
+                            <p className="text-xl text-gray-600">No notes & terms available.</p>
+                        </div>
+                    </div>
+                );
             case 'Tasks':
                 return (
                     <div className="flex justify-center items-center h-96">
@@ -306,23 +395,19 @@ export default function Detail({
     return (
         <AppLayout breadcrumbs={[]}>
             <Head title={`${client.name} - Client Details`} />
-            <div className="bg-app-bg min-h-screen">
-                <Header activeTab={activeTab} onTabChange={handleTabChange} />
-                <div className="flex items-center justify-between bg-white border-b border-gray-200">
-                    <div className="flex-1 min-w-0">
-                        <FilterBar onSearch={setSearchQuery} />
-                    </div>
+            <div className="bg-app-bg">
+                <Header activeTab={activeTab} onTabChange={handleTabChange} client={client} />
 
+                <div className="flex items-center justify-between bg-white border-b border-gray-200">
                     {(activeTab === 'Notes & Terms' || activeTab === 'Tasks' || activeTab === 'Appointments') && (
-                        <div className="pr-[125px] flex-shrink-0">
+                        <div className="pr-[125px] shrink-0">
                             <button
                                 onClick={() => {
                                     if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
                                     if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
                                     if (activeTab === 'Appointments') setIsAppointmentModalOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 transition-all"
-                            >
+                                className="flex items-center gap-2 rounded-md bg-crm-primary-normal px-4 py-2 text-sm font-medium text-white hover:bg-crm-primary-dark-hover transition-all">
                                 <Plus size={18} />
                                 <span>Add New</span>
                             </button>
@@ -330,30 +415,44 @@ export default function Detail({
                     )}
                 </div>
 
-                <div className="max-w-7xl">{renderTabContent()}</div>
+                {renderTabContent()}
             </div>
 
             {/* Modals for Tasks, Notes, Appointments, and Applications */}
             {isTaskPanelOpen && (
-                <div className="fixed inset-0 z-[100] flex justify-end">
+                <div className="fixed inset-0 z-100 flex justify-end">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsTaskPanelOpen(false)} />
                     <div className="relative w-[50%] bg-[#EDEDF3] shadow-2xl p-6 h-screen overflow-y-auto animate-in slide-in-from-right duration-300">
-                        <CreateTaskForm open={isTaskPanelOpen} onClose={() => setIsTaskPanelOpen(false)} />
+                        <CreateTaskForm
+                            open={isTaskPanelOpen}
+                            onClose={() => setIsTaskPanelOpen(false)}
+                            applicationId={selectedApplication?.id ?? ''}
+                            stageId={currentStage?.id ?? 0}
+                            stageTitle={currentStage?.name ?? 'General'}
+                            users={[]}
+                            onSuccess={() => setIsTaskPanelOpen(false)}
+                        />
                     </div>
                 </div>
             )}
 
             {isNoteModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsNoteModalOpen(false)} />
                     <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
-                        <CreateNoteForm onClose={() => setIsNoteModalOpen(false)} />
+                        <CreateNoteForm
+                            onClose={() => setIsNoteModalOpen(false)}
+                            applicationId={selectedApplication?.id ?? ''}
+                            isOpen={isNoteModalOpen}
+                            onSuccess={() => setIsNoteModalOpen(false)}
+                            categories={['General', 'Meeting Notes', 'Document Review', 'Finance', 'Application', 'Requirements', 'Communication']}
+                        />
                     </div>
                 </div>
             )}
 
             {isAppointmentModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsAppointmentModalOpen(false)} />
                     <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
                         <CreateAppointmentForm onClose={() => setIsAppointmentModalOpen(false)} />

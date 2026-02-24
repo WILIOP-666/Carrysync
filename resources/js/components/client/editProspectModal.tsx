@@ -15,7 +15,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { useForm } from '@inertiajs/react';
+import { useForm, router } from '@inertiajs/react';
 import { FormEventHandler, useMemo, useEffect } from 'react';
 import {
     Mail,
@@ -134,7 +134,7 @@ export default function EditClientModal({
         phoneCode: '+977',
         addedFrom: 'system',
         notes: '',
-        clientId: '',
+        clientId: '' as string | number,
         clientPortal: 'deactivated' as 'active' | 'deactivated',
         tags: '',
         assignee_id: '',
@@ -157,15 +157,12 @@ export default function EditClientModal({
     // Populate form when client data changes
     useEffect(() => {
         if (client) {
-            // Use phoneNo field from client object
             const phoneData = extractPhoneData(client.phoneNo || client.phone || '');
 
-            // Convert tags array to comma-separated string
             const tagsString = Array.isArray(client.tags)
                 ? client.tags.join(', ')
                 : client.tags || '';
 
-            // Normalize clientPortal value
             const normalizedPortal = client.clientPortal?.toLowerCase() === 'active'
                 ? 'active'
                 : 'deactivated';
@@ -262,24 +259,36 @@ export default function EditClientModal({
 
         if (!client) return;
 
-        // Combine phone code with phone number before submitting
         const fullPhone = `${data.phoneCode} ${data.phone}`;
 
-        // Update the phone in the form data
-        setData('phone', fullPhone);
+        const submitData = {
+            name: data.name,
+            email: data.email,
+            phone: fullPhone,
+            addedFrom: data.addedFrom,
+            notes: data.notes,
+            clientId: String(data.clientId),  // Explicitly convert to string
+            clientPortal: data.clientPortal,
+            tags: data.tags,
+            assignee_id: data.assignee_id || null,
+            office_branch_id: data.office_branch_id || null,
+            status: data.status,
+            priority: data.priority,
+        };
 
-        // Submit after state update
-        setTimeout(() => {
-            put(`/clients/${client.id}`, {
-                onSuccess: () => {
-                    reset();
-                    onOpenChange(false);
-                },
-                onError: (errors) => {
-                    console.error('Form errors:', errors);
-                },
-            });
-        }, 0);
+        console.log('Submitting data:', submitData);
+        console.log('clientId type:', typeof submitData.clientId);
+
+        router.put(`/clients/${client.id}`, submitData, {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset();
+                onOpenChange(false);
+            },
+            onError: (errors) => {
+                console.error('Form errors:', errors);
+            },
+        });
     };
 
     if (!client) return null;

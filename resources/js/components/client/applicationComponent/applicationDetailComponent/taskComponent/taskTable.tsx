@@ -1,237 +1,233 @@
+import { Trash2, Edit2, MessageSquare, ChevronDown } from 'lucide-react';
+import {
+    Table,
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+    type SortDirection,
+} from '@/components/ui/table';
+import { AppTooltip } from '@/components/ui/app-tooltip';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ChevronDown, MessageSquare } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
-const tasks = [
-    {
-        id: 1,
-        title: 'Task Title...',
-        category: 'Follow Up',
-        assignee: {
-            name: 'Raja Swarmak',
-            avatar: 'https://i.pravatar.cc/150?img=12',
-        },
-        priority: { label: 'Medium', color: 'primary' },
-        status: { label: 'In Review', color: 'gray' },
-        dueDate: '24-09-023',
-    },
-    {
-        id: 2,
-        title: 'Task Title...',
-        category: 'Reminder',
-        assignee: {
-            name: 'Mina Kumari',
-            avatar: 'https://i.pravatar.cc/150?img=9',
-        },
-        priority: { label: 'Normal', color: 'gray' },
-        status: { label: 'In Progress', color: 'primary' },
-        dueDate: '24-09-023',
-    },
-    {
-        id: 3,
-        title: 'Task Title...',
-        category: 'Email',
-        assignee: {
-            name: 'Raja Swarmak',
-            avatar: 'https://i.pravatar.cc/150?img=12',
-        },
-        priority: { label: 'High', color: 'warning' },
-        status: { label: 'To Do', color: 'warning' },
-        dueDate: '',
-    },
-    {
-        id: 4,
-        title: 'Task Title...',
-        category: 'Meeting',
-        assignee: {
-            name: 'Mina Kumari',
-            avatar: 'https://i.pravatar.cc/150?img=9',
-        },
-        priority: { label: 'Urgent', color: 'danger' },
-        status: { label: 'Completed', color: 'success' },
-        dueDate: '24-09-023',
-    },
-];
+interface Task {
+    id: number;
+    title: string;
+    description?: string;
+    assignee_id?: string;
+    assignee?: {
+        id: string;
+        name: string;
+        avatar?: string;
+    };
+    priority: string;
+    duedate?: string;
+    status: string;
+    category?: string;
+}
 
-export function TaskTable() {
-    const [openCreateModal, setOpenCreateModal] = useState(false);
+interface TaskTableProps {
+    applicationId: string;
+    tasks: Task[];
+    users: any[];
+    onTaskUpdated: () => void;
+    onTaskDeleted: () => void;
+}
 
-    return (
-        <div className="border-stroke-hard flex flex-col overflow-hidden rounded-lg border bg-white">
-            <div className="scrollbar-hide overflow-x-auto">
-                <table className="w-full min-w-[900px]">
-                    <thead>
-                        <tr className="border-stroke-light border-b bg-white">
-                            <th className="min-w-[150px] px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Task Name
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[100px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Category
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[150px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Assignee
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[130px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <div className="flex items-center gap-1">
-                                    <span className="text-grey-h3 text-xs font-normal">
-                                        Priority
-                                    </span>
-                                    <div className="-gap-1 flex flex-col">
-                                        <ChevronDown className="text-primary-dark-hover h-3 w-3 rotate-180" />
-                                        <ChevronDown className="text-grey-muted h-3 w-3" />
-                                    </div>
-                                </div>
-                            </th>
-                            <th className="border-stroke-light min-w-[120px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <span className="text-grey-h3 text-xs font-normal">
-                                    Status
-                                </span>
-                            </th>
-                            <th className="border-stroke-light min-w-[100px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <span className="text-grey-h3 text-xs font-normal">
-                                    Due Date
-                                </span>
-                            </th>
-                            <th className="border-stroke-light min-w-[80px] border-l px-3 py-2 text-left md:px-[18px]">
-                                <span className="text-grey-h3 text-xs font-normal">
-                                    Actions
-                                </span>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {tasks.map((task) => (
-                            <tr
-                                key={task.id}
-                                className="border-stroke-light hover:bg-hover-table border-b"
-                            >
-                                <td className="px-3 py-2 md:px-[18px]">
-                                    <div className="flex items-center gap-3 md:gap-5">
-                                        <span className="text-grey-h1 text-xs font-medium">
-                                            {task.title}
-                                        </span>
-                                        <MessageSquare className="text-grey-muted h-5 w-5 flex-shrink-0" />
-                                    </div>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <span className="text-grey-h1 text-xs font-normal">
-                                        {task.category}
-                                    </span>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <div className="flex items-center gap-2">
-                                        <Avatar className="h-8 w-8 flex-shrink-0">
-                                            <AvatarImage
-                                                src={task.assignee.avatar}
-                                            />
-                                            <AvatarFallback>
-                                                {task.assignee.name.slice(0, 2)}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="text-grey-h1 truncate text-xs font-medium">
-                                            {task.assignee.name}
-                                        </span>
-                                    </div>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <PriorityBadge
-                                            priority={task.priority}
-                                        />
-                                        <ChevronDown className="text-grey-muted h-5 w-5 flex-shrink-0" />
-                                    </div>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <StatusBadge status={task.status} />
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <span className="text-grey-h1 text-xs font-normal">
-                                        {task.dueDate}
-                                    </span>
-                                </td>
-                                <td className="border-stroke-light border-l px-3 py-2 md:px-[18px]">
-                                    <div className="h-6 w-6"></div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+const priorityStyles: Record<string, { badge: string; dot: string }> = {
+    low: {
+        badge: 'bg-blue-50 text-blue-800 border-blue-200',
+        dot: 'bg-blue-500',
+    },
+    medium: {
+        badge: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+        dot: 'bg-indigo-500',
+    },
+    normal: {
+        badge: 'bg-slate-50 text-slate-800 border-slate-200',
+        dot: 'bg-slate-500',
+    },
+    high: {
+        badge: 'bg-orange-50 text-orange-800 border-orange-200',
+        dot: 'bg-orange-500',
+    },
+    urgent: {
+        badge: 'bg-red-50 text-red-800 border-red-200',
+        dot: 'bg-red-500',
+    },
+};
+
+const statusStyles: Record<string, string> = {
+    to_do: 'bg-orange-50 text-orange-600 border-orange-100',
+    'in-progress': 'bg-indigo-50 text-indigo-600 border-indigo-100',
+    in_review: 'bg-blue-50 text-blue-600 border-blue-100',
+    completed: 'bg-emerald-50 text-emerald-600 border-emerald-100',
+};
+
+const formatStatusLabel = (status: string) => {
+    switch (status) {
+        case 'to_do': return 'To Do';
+        case 'in-progress': return 'In Progress';
+        case 'in_review': return 'In Review';
+        case 'completed': return 'Completed';
+        default: return status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
+    }
+};
+
+export default function TaskTable({
+    tasks = [],
+    onTaskDeleted
+}: TaskTableProps) {
+    const [sortConfig, setSortConfig] = useState<{ column: keyof Task | null, direction: SortDirection }>({
+        column: null,
+        direction: null
+    });
+
+    const handleSort = (column: keyof Task) => {
+        setSortConfig(prev => ({
+            column,
+            direction: prev.column === column && prev.direction === 'asc' ? 'desc' : 'asc'
+        }));
+    };
+
+    const sortedTasks = useMemo(() => {
+        if (!sortConfig.column || !sortConfig.direction) return tasks;
+
+        return [...tasks].sort((a, b) => {
+            const aVal = a[sortConfig.column!] || '';
+            const bVal = b[sortConfig.column!] || '';
+
+            if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+            if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+            return 0;
+        });
+    }, [tasks, sortConfig]);
+
+    if (tasks.length === 0) {
+        return (
+            <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center">
+                <p className="text-sm text-gray-500">No tasks found for this stage.</p>
             </div>
-        </div>
-    );
-}
-
-function PriorityBadge({
-    priority,
-}: {
-    priority: { label: string; color: string };
-}) {
-    const colors = {
-        primary: 'border-primary-normal text-primary-dark-hover',
-        gray: 'border-grey-h4 text-grey-h1',
-        warning: 'border-yellow-primary-400 text-yellow-600',
-        danger: 'border-danger-primary-400 text-danger-600',
-    };
-
-    const dotColors = {
-        primary: 'bg-primary-normal',
-        gray: 'bg-grey-h3',
-        warning: 'bg-yellow-primary-400',
-        danger: 'bg-danger-primary-400',
-    };
+        );
+    }
 
     return (
-        <div
-            className={`inline-flex items-center gap-1 rounded-full border-[1.5px] px-1.5 py-0.5 md:px-2 ${colors[priority.color as keyof typeof colors]}`}
-        >
-            <div
-                className={`h-2 w-2 flex-shrink-0 rounded-full ${dotColors[priority.color as keyof typeof dotColors]}`}
-            />
-            <span className="text-xs font-medium whitespace-nowrap">
-                {priority.label}
-            </span>
-        </div>
-    );
-}
+        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm mt-2">
+            <Table>
+                <TableHeader>
+                    <TableRow className="bg-crm-grey-light-input border-b border-crm-stroke-light text-nowrap">
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'title' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('title')} 
+                        >
+                            Task Name
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'category' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('category')} 
+                        >
+                            Category
+                        </TableHead>
+                        <TableHead 
+                        >   
+                            Assignee
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'priority' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('priority')} 
+                        >
+                            Priority
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'status' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('status')} 
+                        >
+                            Status
+                        </TableHead>
+                        <TableHead 
+                            sortable 
+                            sortDirection={sortConfig.column === 'duedate' ? sortConfig.direction : null} 
+                            onSort={() => handleSort('duedate')} 
+                        >
+                            Due Date
+                        </TableHead>
+                        <TableHead className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">
+                            Actions
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {sortedTasks.map((task) => {
+                        const priorityKey = task.priority?.toLowerCase() || 'medium';
+                        const pStyle = priorityStyles[priorityKey] || priorityStyles.medium;
+                        const statusKey = task.status?.toLowerCase().replace('-', '_') || 'to_do';
 
-function StatusBadge({ status }: { status: { label: string; color: string } }) {
-    const colors = {
-        gray: 'bg-hover-table border-stroke-hard text-grey-h2',
-        primary: 'bg-hover-table border-stroke-hard text-primary-normal',
-        warning: 'bg-yellow-25 border-yellow-100 text-yellow-600',
-        success:
-            'bg-green-success-25 border-green-success-100 text-green-success-600',
-    };
-
-    return (
-        <div
-            className={`inline-flex items-center rounded-full border px-1.5 py-0.5 whitespace-nowrap md:px-2 ${colors[status.color as keyof typeof colors]}`}
-        >
-            <span className="text-xs font-medium">{status.label}</span>
+                        return (
+                            <TableRow key={task.id}>
+                                <TableCell> {task.title} </TableCell>
+                                <TableCell> {task.category || 'Follow Up'} </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-left gap-2">
+                                        <Avatar className="h-8 w-8 items-center justify-center bg-crm-blue-normal/20 ">
+                                            <AvatarFallback className="text-crm-blue-normal">{task.assignee?.name.charAt(0) || 'U'}</AvatarFallback>
+                                        </Avatar>
+                                        <span className="text-sm text-gray-900">
+                                            {task.assignee?.name || 'Unassigned'}
+                                        </span>
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-center gap-1">
+                                        <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${pStyle.badge}`}>
+                                            <div className={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
+                                            <span className="text-[12px] font-medium leading-none">
+                                                {task.priority || 'Medium'}
+                                            </span>
+                                        </div>
+                                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-center gap-1">
+                                        <div className={`rounded-full border px-3 py-1 text-[12px] font-medium ${statusStyles[statusKey] || statusStyles.to_do}`}>
+                                            {formatStatusLabel(task.status || 'to_do')}
+                                        </div>
+                                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
+                                    </div>
+                                </TableCell>
+                                <TableCell>
+                                    <span className="text-sm text-gray-700">
+                                        {task.duedate || 'No date'}
+                                    </span>
+                                </TableCell>
+                                <TableCell>
+                                    <div className="flex items-center justify-center gap-1">
+                                        <AppTooltip message="Edit Task">
+                                            <button className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                                                <Edit2 className="h-4 w-4" />
+                                            </button>
+                                        </AppTooltip>
+                                        <AppTooltip message="Delete Task">
+                                            <button 
+                                                onClick={() => onTaskDeleted()}
+                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </AppTooltip>
+                                    </div>
+                                </TableCell>
+                            </TableRow>
+                        );
+                    })}
+                </TableBody>
+            </Table>
         </div>
     );
 }

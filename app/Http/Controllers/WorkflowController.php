@@ -152,7 +152,7 @@ class WorkflowController extends Controller
     {
         $workflow->load(['offices', 'stages.documents']);
 
-        return Inertia::render('Workflow/Edit', [
+        return Inertia::render('Workflow/edit', [
             'workflow' => [
                 'workflow_id' => $workflow->workflow_id,
                 'workflow_name' => $workflow->workflow_name,

@@ -7,6 +7,11 @@ use Laravel\Fortify\Features;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\Client\ClientController;
 use App\Http\Controllers\Client\ClientApplicationController;
+use App\Http\Controllers\Client\ClientActivityController;
+use App\Http\Controllers\Client\ClientDocumentController;
+use App\Http\Controllers\Client\ClientNotesController;
+use App\Http\Controllers\Client\ClientTaskController;
+use App\Http\Controllers\AcceptInvitationController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
@@ -16,14 +21,22 @@ use App\Http\Controllers\ComposedEmailController;
 use App\Http\Controllers\RolesController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
+use App\Http\Controllers\UserTeamController;
 
 Route::get('/', function () {
     return auth()->check()
         ? redirect()->route('dashboard')
         : Inertia::render('auth/login');
 })->name('home');
+
+// Invitation Routes (Guest accessible)
+Route::controller(AcceptInvitationController::class)->group(function () {
+    Route::get('/invitation/{user}', 'show')->name('invitation.accept');
+    Route::post('/invitation/{user}', 'store')->name('invitation.store');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
@@ -32,10 +45,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Users Management
     Route::prefix('users')->name('users.')->group(function () {
-        Route::get('/', [UserController::class, 'index'])->name('index');
-        Route::post('/', [UserController::class, 'store'])->name('store');
-        Route::put('/{user}', [UserController::class, 'update'])->name('update');
-        Route::delete('/{user}', [UserController::class, 'destroy'])->name('destroy');
+        Route::get('/export', [UserTeamController::class, 'export'])->name('export');
+        Route::get('/', [UserTeamController::class, 'index'])->name('index');
+        Route::post('/', [UserTeamController::class, 'store'])->name('store');
+        Route::put('/{user}', [UserTeamController::class, 'update'])->name('update');
+        Route::post('/{user}/resend', [UserTeamController::class, 'resendInvitation'])->name('resend');
+        Route::delete('/{user}', [UserTeamController::class, 'destroy'])->name('destroy');
     });
 
     // Roles Management
@@ -45,6 +60,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{role}', [RolesController::class, 'show'])->name('show');
         Route::put('/{role}', [RolesController::class, 'update'])->name('update');
         Route::delete('/{role}', [RolesController::class, 'destroy'])->name('destroy');
+        Route::post('/bulk-delete', [RolesController::class, 'bulkDestroy'])->name('bulkDestroy');
     });
 
     // Permissions Management
@@ -57,7 +73,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::get('/templates', function () {
-        return Inertia::render('Templates/Index');
+        return Inertia::render('templates/Index');
     })->name('templates.index');
 
     Route::prefix('partners')->controller(PartnersController::class)->name('partners.')->group(function () {
@@ -89,6 +105,90 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{client}', 'destroy')->name('destroy');
     });
 
+    Route::prefix('client-applications')->group(function () {
+        Route::get('/', [ClientApplicationController::class, 'index'])->name('client-applications.index');
+        Route::get('/create', [ClientApplicationController::class, 'create'])->name('client-applications.create');
+        Route::post('/', [ClientApplicationController::class, 'store'])->name('client-applications.store');
+        Route::get('/{application}/detail', [ClientApplicationController::class, 'show'])->name('client-applications.show');
+        Route::put('/{application}', [ClientApplicationController::class, 'update'])->name('client-applications.update');
+        Route::delete('/{application}', [ClientApplicationController::class, 'destroy'])->name('client-applications.destroy');
+
+        // Get all activities
+        Route::get('/{application}/activities', [ClientActivityController::class, 'index'])
+            ->name('applications.activities.index');
+        
+        // Stage management
+        Route::get('/{application}/stages', [ClientActivityController::class, 'getStages'])
+            ->name('applications.stages.index');
+        Route::post('/{application}/stages/next', [ClientActivityController::class, 'moveToNextStage'])
+            ->name('applications.stages.next');
+        Route::post('/{application}/stages/previous', [ClientActivityController::class, 'moveToPreviousStage'])
+            ->name('applications.stages.previous');
+        
+        // Note activity management
+        Route::post('/{application}/activitynotes', [ClientActivityController::class, 'createNote'])
+            ->name('applications.activitynotes.create');
+        Route::put('/{application}/activitynotes/{activity}', [ClientActivityController::class, 'updateNote'])
+            ->name('applications.activitynotes.update');
+        Route::delete('/{application}/activitynotes/{activity}', [ClientActivityController::class, 'deleteNote'])
+            ->name('applications.activitynotes.delete');
+
+        // Note management
+        Route::get('/{application}/notes', [ClientNotesController::class, 'index'])
+            ->name('applications.notes.index');
+        Route::post('/{application}/notes', [ClientNotesController::class, 'store'])
+            ->name('applications.notes.store');
+        Route::put('/{application}/notes/{note}', [ClientNotesController::class, 'update'])
+            ->name('applications.notes.update');
+        Route::delete('/{application}/notes/{note}', [ClientNotesController::class, 'destroy'])
+            ->name('applications.notes.delete');
+        Route::post('/{application}/notes/{note}/toggle-pin', [ClientNotesController::class, 'togglePin'])
+            ->name('applications.notes.toggle-pin');
+        
+        // Document management
+        Route::get('/{application}/documents', [ClientDocumentController::class, 'index'])
+        ->name('applications.documents.index');
+    
+        Route::post('/{application}/activitydocuments', [ClientActivityController::class, 'uploadDocuments'])
+            ->name('applications.activitydocuments.upload');
+        
+        Route::post('/{application}/documents/upload', [ClientDocumentController::class, 'upload'])
+            ->name('applications.documents.upload');
+        
+        Route::delete('/{application}/documents/{document}', [ClientDocumentController::class, 'destroy'])
+            ->name('applications.documents.destroy');
+        
+        // Email
+        Route::post('/{application}/emails', [ClientActivityController::class, 'sendEmail'])
+            ->name('applications.emails.send');
+
+        // Task management (for application workflow tabs)
+        Route::get('/{application}/tasks', [ClientTaskController::class, 'index'])
+            ->name('applications.tasks.index');
+        Route::post('/{application}/tasks', [ClientTaskController::class, 'store'])
+            ->name('applications.tasks.store');
+        Route::put('/{application}/tasks/{task}', [ClientTaskController::class, 'update'])
+            ->name('applications.tasks.update');
+        Route::delete('/{application}/tasks/{task}', [ClientTaskController::class, 'destroy'])
+            ->name('applications.tasks.destroy');
+        
+        // Get users for task assignment dropdown
+        Route::get('/{application}/tasks-users', [ClientTaskController::class, 'getUsers'])
+            ->name('applications.tasks.users');
+        
+        // Task attachment management
+        Route::post('/{application}/tasks/{task}/attachments', [ClientTaskController::class, 'uploadAttachment'])
+            ->name('applications.tasks.attachments.upload');
+        Route::delete('/{application}/tasks/{task}/attachments/{attachment}', [ClientTaskController::class, 'deleteAttachment'])
+            ->name('applications.tasks.attachments.delete');
+    });
+
+    // Attachment downloads (outside application scope)
+    Route::get('/attachments/{attachment}/download', [ClientActivityController::class, 'downloadAttachment'])
+        ->name('attachments.download');
+    Route::get('/activities/{activity}/attachments/download', [ClientActivityController::class, 'downloadAllAttachments'])
+        ->name('activities.attachments.download-all');
+
     Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
         Route::post('/store/{client}', 'storeEducation')->name('store');
         Route::put('/update/{id}', 'updateEducation')->name('update');
@@ -99,13 +199,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
     });
 
-    Route::prefix('client-applications')->controller(ClientApplicationController::class)->name('client-applications.')->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
-        Route::get('/{application}/detail', 'show')->name('show');
-        Route::put('/{application}', 'update')->name('update');
-        Route::delete('/{application}', 'destroy')->name('destroy');
+    Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
+        Route::post('/store/{client}', 'storeEducation')->name('store');
+        Route::put('/update/{id}', 'updateEducation')->name('update');
+        Route::delete('/destroy/{id}', 'destroyEducation')->name('destroy');
+        Route::post('/english-score/update', 'updateEnglishScore')->name('english-score.update');
+        Route::delete('/english-score/destroy/{id}', 'destroyEnglishScore')->name('english-score.destroy');
+        Route::post('/other-score/update', 'updateOtherScore')->name('other-score.update');
+        Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
     });
 
     Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {

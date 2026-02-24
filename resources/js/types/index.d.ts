@@ -46,6 +46,7 @@ export interface NavItem {
     title: string;
     href: NonNullable<InertiaLinkProps['href']>;
     icon?: (() => JSX.Element) | LucideIcon | null;
+    activeIcon?: (() => JSX.Element) | LucideIcon | null;
     isActive?: boolean;
 }
 
@@ -53,4 +54,10 @@ export interface NavGroup {
     title: string;
     icon?: (() => JSX.Element) | LucideIcon | null;
     items: NavItem[];
+}
+
+export { }; // Ensure it's treated as a module
+
+declare global {
+    var route: (name?: string, params?: any, absolute?: boolean) => string;
 }

@@ -1,11 +1,16 @@
 import AppLayout from "@/layouts/app-layout";
 import { Head, router } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
-import { useState } from "react";
-import AddRoleModal from "@/components/permissions/AddRoleModal";
-import EditRoleModal from "@/components/permissions/EditRoleModal";
-import ManagePermissionsModal from "@/components/permissions/ManagePermissionsModal";
+import { Trash2 } from "lucide-react";
+import { useState, useMemo, useRef, useEffect } from "react";
+import AddRoleModal from "@/components/team/permissions/AddRoleModal";
+import EditRoleModal from "@/components/team/permissions/EditRoleModal";
+import ManagePermissionsModal from "@/components/team/permissions/ManagePermissionsModal";
+import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import { type BreadcrumbItem } from '@/types';
+import TeamPageHeader from "@/components/team/TeamPageHeader";
+import RoleTable from "@/components/team/permissions/RoleTable";
 
 interface Permission {
     id: number;
@@ -34,6 +39,19 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
     const [openManagePermissions, setOpenManagePermissions] = useState(false);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
+    const [notification, setNotification] = useState<NotificationState | null>(null);
+    const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
+
+    // Sorting & Pagination State
+    const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 7;
+    const jumpToLastPageRef = useRef(false);
+
+    const showNotification = (type: 'success' | 'error', message: string) => {
+        setNotification({ type, message });
+        setTimeout(() => setNotification(null), 3000);
+    };
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
@@ -46,23 +64,98 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
         },
     ];
 
+    // SORTING & PAGINATION LOGIC
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const handleSort = (key: keyof Role) => {
+        setSortConfig((current) => {
+            if (current?.key === key) {
+                if (current.direction === 'asc') return { key, direction: 'desc' };
+                if (current.direction === 'desc') return null;
+            }
+            return { key, direction: 'asc' };
+        });
+    };
+
+    const processedData = useMemo(() => {
+        let data = [...roles];
+
+        // 1. FILTERING (Search Query)
+        if (searchQuery) {
+            const lowerQuery = searchQuery.toLowerCase();
+            data = data.filter(role =>
+                role.name.toLowerCase().includes(lowerQuery)
+            );
+        }
+
+        // 2. SORTING
+        if (sortConfig) {
+            data.sort((a, b) => {
+                const aVal = (a[sortConfig.key] || '').toString().toLowerCase();
+                const bVal = (b[sortConfig.key] || '').toString().toLowerCase();
+                if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+                if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+        return data;
+    }, [roles, sortConfig, searchQuery]);
+
+    const totalPages = Math.ceil(processedData.length / ITEMS_PER_PAGE);
+    const paginatedData = processedData.slice(
+        (currentPage - 1) * ITEMS_PER_PAGE,
+        currentPage * ITEMS_PER_PAGE
+    );
+
+    const generatePagination = () => {
+        const delta = 1;
+        const range = [];
+        const rangeWithDots = [];
+        let l;
+        range.push(1);
+        if (totalPages <= 1) return [1];
+        for (let i = currentPage - delta; i <= currentPage + delta; i++) {
+            if (i < totalPages && i > 1) range.push(i);
+        }
+        range.push(totalPages);
+        for (let i of range) {
+            if (l) {
+                if (i - l === 2) rangeWithDots.push(l + 1);
+                else if (i - l !== 1) rangeWithDots.push('...');
+            }
+            rangeWithDots.push(i);
+            l = i;
+        }
+        return rangeWithDots;
+    };
+
+    // Auto-Jump to Last Page Effect
+    useEffect(() => {
+        if (jumpToLastPageRef.current) {
+            const newTotalPages = Math.ceil(roles.length / ITEMS_PER_PAGE);
+            if (newTotalPages > 0) {
+                setCurrentPage(newTotalPages);
+            }
+            jumpToLastPageRef.current = false;
+        }
+    }, [roles.length]);
+
+    // Validate current page if data shrinks
+    useEffect(() => {
+        if (totalPages > 0 && currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        } else if (totalPages === 0 && currentPage !== 1) {
+            setCurrentPage(1);
+        }
+    }, [totalPages, currentPage]);
+
     const handleEdit = (role: Role) => {
         setSelectedRole(role);
         setOpenEditRole(true);
     };
 
-    const handleDelete = (roleId: number) => {
-        if (confirm('Are you sure you want to delete this role?')) {
-            router.delete(`/roles/${roleId}`, {
-                preserveScroll: true,
-                onSuccess: () => {
-                    alert('Role deleted successfully!');
-                },
-                onError: (errors) => {
-                    alert(errors.error || 'Failed to delete role');
-                },
-            });
-        }
+    const handleDelete = (role: Role) => {
+        setDeleteContext({ type: 'single', id: role.id, name: role.name });
     };
 
     const handleBulkDelete = () => {
@@ -70,14 +163,38 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
             alert('Please select roles to delete');
             return;
         }
+        setDeleteContext({ type: 'bulk', ids: selectedRoles });
+    };
 
-        if (confirm(`Are you sure you want to delete ${selectedRoles.length} role(s)?`)) {
-            selectedRoles.forEach(roleId => {
-                router.delete(`/roles/${roleId}`, {
-                    preserveScroll: true,
-                });
+    const handleConfirmDelete = () => {
+        if (!deleteContext) return;
+
+        if (deleteContext.type === 'single') {
+            router.delete(`/roles/${deleteContext.id}`, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    showNotification('success', 'Role deleted successfully!');
+                    setDeleteContext(null);
+                },
+                onError: (errors) => {
+                    showNotification('error', errors.error || 'Failed to delete role');
+                    setDeleteContext(null);
+                },
             });
-            setSelectedRoles([]);
+        } else {
+            // BULK DELETE - Backend Endpoint
+            router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    showNotification('success', 'Roles deleted successfully!');
+                    setSelectedRoles([]);
+                    setDeleteContext(null);
+                },
+                onError: (errors) => {
+                    showNotification('error', errors.error || 'Failed to delete roles');
+                    setDeleteContext(null);
+                }
+            });
         }
     };
 
@@ -97,49 +214,52 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
         }
     };
 
+    // Helper for Dialog Description
+    const getDeleteDescription = () => {
+        if (!deleteContext) return '';
+        if (deleteContext.type === 'single') {
+            return `Are you sure you want to delete the role "${deleteContext.name}"?`;
+        }
+        return `Are you sure you want to delete ${deleteContext.ids.length} roles?`;
+    };
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Permissions" />
 
+            <BannerNotification notification={notification} onClose={() => setNotification(null)} />
+
+            <ConfirmationDialog
+                open={!!deleteContext}
+                onOpenChange={(open) => !open && setDeleteContext(null)}
+                title={deleteContext?.type === 'bulk' ? "Delete Roles" : "Delete Role"}
+                description={getDeleteDescription()}
+                onConfirm={handleConfirmDelete}
+            />
+
             <div className="flex flex-col gap-6">
                 {/* BREADCRUMB + FILTERS */}
-                <div className="bg-white p-4 rounded border shadow-sm flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                        <IconAssets name="team" className="w-5 h-5 text-[#6C63FF]" />
-                        <span className="text-gray-500">Teams</span>
-                        <IconAssets name="chevron-left" className="w-4 h-4 text-gray-400" />
-                        <span className="font-semibold text-gray-800">Permissions</span>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        <select className="border rounded-md py-2 px-3 text-sm">
-                            <option>Branch: Kathmandu</option>
-                        </select>
-
-                        <div className="relative">
-                            <IconAssets
-                                name="calendar"
-                                className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-                            />
-                            <IconAssets
-                                name="chevron-down"
-                                className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-                            />
-                            <select
-                                className="border rounded-md py-2 pl-10 pr-10 text-sm appearance-none"
-                                defaultValue=""
-                            >
-                                <option value="" disabled hidden>Date</option>
-                                <option value="today">Today</option>
-                                <option value="yesterday">Yesterday</option>
-                                <option value="last7">Last 7 Days</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
+                <TeamPageHeader title="Permissions" />
 
                 {/* TABLE CONTAINER */}
                 <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
+                    {/* NEW: FILTER ROW (Search & Export) */}
+                    <div className="px-4 py-4 border-b border-gray-200">
+                        <div className="relative w-full md:w-64">
+                            <IconAssets
+                                name="search"
+                                className="absolute left-3 top-2.5 opacity-70"
+                            />
+                            <input
+                                type="text"
+                                placeholder="Search by Particular"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500"
+                            />
+                        </div>
+                    </div>
+
                     {/* Add New Role Button + Manage Permissions */}
                     <div className="border-b px-4 py-4 bg-gray-50 flex justify-between items-center">
                         <div className="flex items-center gap-2">
@@ -156,7 +276,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                                 onClick={() => setOpenManagePermissions(true)}
                                 className="bg-green-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-green-700"
                             >
-                                <IconAssets name="team" className="w-5 h-5" />
+                                <IconAssets name="team" className="w-5 h-5 brightness-0 invert" />
                                 Manage Permissions
                             </button>
                         </div>
@@ -173,118 +293,56 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                     </div>
 
                     <div className="px-4 pb-4 mt-4">
-                        <div className="rounded-xl overflow-hidden border border-gray-200">
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm border-collapse">
-                                    <thead className="bg-gray-50">
-                                        <tr className="divide-x divide-gray-200 border-b border-gray-200">
-                                            <th className="px-4 py-3 w-12 text-center">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={selectedRoles.length === roles.length && roles.length > 0}
-                                                    onChange={toggleSelectAll}
-                                                    className="cursor-pointer"
-                                                />
-                                            </th>
-                                            {[
-                                                "Role Name",
-                                                "Permission's Description",
-                                                "No. of Permissions",
-                                                "Actions",
-                                            ].map((col) => (
-                                                <th
-                                                    key={col}
-                                                    className="px-4 py-3 font-medium text-gray-600"
-                                                >
-                                                    <div className="flex items-center justify-between gap-2">
-                                                        <span>{col}</span>
-                                                        <IconAssets
-                                                            name="dots-vertical"
-                                                            className="w-4 h-4 text-gray-400 hover:text-gray-700 cursor-pointer"
-                                                        />
-                                                    </div>
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-
-                                    <tbody>
-                                        {roles.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
-                                                    No roles found. Click "Add New Role" to create one.
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            roles.map((role) => (
-                                                <tr
-                                                    key={role.id}
-                                                    className="divide-x divide-gray-200 border-b border-gray-200 hover:bg-gray-50"
-                                                >
-                                                    <td className="px-4 py-3 text-center">
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={selectedRoles.includes(role.id)}
-                                                            onChange={() => toggleRoleSelection(role.id)}
-                                                            className="cursor-pointer"
-                                                        />
-                                                    </td>
-                                                    <td className="px-4 py-3 font-medium">{role.name}</td>
-                                                    <td className="px-4 py-3 text-gray-600">
-                                                        {role.desc || 'No description'}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-center">{role.count}</td>
-                                                    <td className="px-4 py-3">
-                                                        <div className="flex items-center gap-3">
-                                                            <button
-                                                                onClick={() => handleEdit(role)}
-                                                                className="text-gray-600 hover:text-blue-600"
-                                                                title="Edit Role"
-                                                            >
-                                                                <IconAssets
-                                                                    name="menu 16px"
-                                                                    className="w-5 h-5"
-                                                                />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleDelete(role.id)}
-                                                                className="text-gray-600 hover:text-red-600"
-                                                                title="Delete Role"
-                                                            >
-                                                                <IconAssets
-                                                                    name="Trash"
-                                                                    className="w-5 h-5"
-                                                                />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
+                        <RoleTable
+                            roles={roles}
+                            paginatedData={paginatedData}
+                            selectedRoles={selectedRoles}
+                            toggleSelectAll={toggleSelectAll}
+                            toggleRoleSelection={toggleRoleSelection}
+                            handleSort={handleSort}
+                            sortConfig={sortConfig}
+                            searchQuery={searchQuery}
+                            setSearchQuery={setSearchQuery}
+                            handleEdit={handleEdit}
+                            handleDelete={handleDelete}
+                            ITEMS_PER_PAGE={ITEMS_PER_PAGE}
+                        />
                     </div>
 
                     {/* PAGINATION */}
-                    {roles.length > 0 && (
+                    {processedData.length > 0 && (
                         <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600">
-                            <button className="px-3 py-1 border rounded hover:bg-gray-100">
+                            <button
+                                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                                disabled={currentPage === 1}
+                                className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
                                 Previous
                             </button>
 
                             <div className="flex items-center gap-1">
-                                <button className="px-3 py-1 border rounded bg-gray-300">1</button>
-                                <button className="px-3 py-1 border rounded hover:bg-gray-100">2</button>
-                                <button className="px-3 py-1 border rounded hover:bg-gray-100">3</button>
-                                <span className="px-3 py-1">…</span>
-                                <button className="px-3 py-1 border rounded hover:bg-gray-100">8</button>
-                                <button className="px-3 py-1 border rounded hover:bg-gray-100">9</button>
-                                <button className="px-3 py-1 border rounded hover:bg-gray-100">10</button>
+                                {generatePagination().map((page, index) => {
+                                    if (page === '...') return <span key={`dots-${index}`} className="px-2">...</span>;
+                                    return (
+                                        <button
+                                            key={page}
+                                            onClick={() => setCurrentPage(page as number)}
+                                            className={`px-3 py-1 border rounded ${currentPage === page
+                                                ? 'bg-gray-200 font-bold border-gray-300'
+                                                : 'hover:bg-gray-100'
+                                                }`}
+                                        >
+                                            {page}
+                                        </button>
+                                    );
+                                })}
                             </div>
 
-                            <button className="px-3 py-1 border rounded hover:bg-gray-100">
+                            <button
+                                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                                disabled={currentPage === totalPages}
+                                className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
                                 Next
                             </button>
                         </div>
@@ -297,6 +355,11 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                 onClose={() => setOpenAddRole(false)}
                 allPermissions={allPermissions}
                 existingRoles={roles}
+                onSuccess={(msg) => {
+                    showNotification('success', msg);
+                    jumpToLastPageRef.current = true;
+                }}
+                onModuleAdded={(msg) => showNotification('success', msg)}
             />
 
             {selectedRole && (
@@ -309,6 +372,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                     allPermissions={allPermissions}
                     existingRoles={roles}
                     editRole={selectedRole}
+                    onSuccess={(msg) => showNotification('success', msg)}
                 />
             )}
 
@@ -317,6 +381,8 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                 open={openManagePermissions}
                 onClose={() => setOpenManagePermissions(false)}
                 permissions={allPermissions}
+                onSuccess={(msg) => showNotification('success', msg)}
+                onError={(msg) => showNotification('error', msg)}
             />
         </AppLayout>
     );

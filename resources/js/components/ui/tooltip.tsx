@@ -51,7 +51,7 @@ function TooltipContent({
         {...props}
       >
         {children}
-        {showArrow && <TooltipPrimitive.Arrow className="bg-primary fill-primary z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]" />}
+        {showArrow && <TooltipPrimitive.Arrow className="bg-crm-grey-h2 fill-crm-grey-h2 z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px]" />}
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )

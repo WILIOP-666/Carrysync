@@ -32,7 +32,7 @@ export default function Login({
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
+                className="flex flex-col gap-6 w-md"
             >
                 {({ processing, errors }) => (
                     <>
@@ -53,6 +53,7 @@ export default function Login({
                                     placeholder:text-gray-500
                                     focus-visible:ring-2
                                     focus-visible:ring-white/20
+                                    w-full
                                 "
                             />
                             <InputError message={errors.email} />
@@ -80,14 +81,7 @@ export default function Login({
                                 required
                                 autoComplete="current-password"
                                 placeholder="Password"
-                                className="
-                                    bg-neutral-900
-                                    border-neutral-800
-                                    text-white
-                                    placeholder:text-gray-500
-                                    focus-visible:ring-2
-                                    focus-visible:ring-white/20
-                                "
+                                className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-white/20"
                             />
                             <InputError message={errors.password} />
                         </div>

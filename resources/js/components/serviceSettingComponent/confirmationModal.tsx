@@ -22,7 +22,7 @@ const ConfirmationModal = ({
     const buttonText = isDeactivating ? "Inactive" : "Active";
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center pt-24 p-4">
+        <div className="fixed inset-0 z-100 flex items-start justify-center pt-24 p-4">
             {/* Backdrop */}
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onCancel}></div>
 
