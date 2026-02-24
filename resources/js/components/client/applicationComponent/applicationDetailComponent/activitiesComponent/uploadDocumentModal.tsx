@@ -1,5 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
+import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
+import { Button } from '@/components/ui/button';
+import { IconAssets } from '@/components/icon-assets';
 
 interface UploadDocumentsModalProps {
     applicationId: string;
@@ -14,9 +17,41 @@ export default function UploadDocumentsModal({
     onClose,
     onSuccess
 }: UploadDocumentsModalProps) {
-    const [files, setFiles] = useState<File[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [files, setFiles]               = useState<File[]>([]);
+    const [loading, setLoading]           = useState(false);
+    const [notification, setNotification] = useState<NotificationState | null>(null);
+    const drawerRef                       = useRef<HTMLDivElement>(null);
+    const dismissTimer                    = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    /* Reset form on open */
+    useEffect(() => {
+        if (isOpen) {
+            setFiles([]);
+            setNotification(null);
+        }
+    }, [isOpen]);
+
+    /* Close on Escape */
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && isOpen) onClose();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [isOpen, onClose]);
+
+    /* Auto-dismiss notification after 4 s */
+    const showNotification = (type: 'success' | 'error', message: string) => {
+        setNotification({ type, message });
+
+        if (dismissTimer.current) clearTimeout(dismissTimer.current);
+        dismissTimer.current = setTimeout(() => setNotification(null), 4000);
+    };
+
+    /* Cleanup timer on unmount */
+    useEffect(() => () => {
+        if (dismissTimer.current) clearTimeout(dismissTimer.current);
+    }, []);
 
     const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFiles = Array.from(e.target.files || []);
@@ -25,22 +60,20 @@ export default function UploadDocumentsModal({
         const invalidFiles = selectedFiles.filter(file => file.size > 10 * 1024 * 1024);
 
         if (invalidFiles.length > 0) {
-            setError(`Some files exceed 10MB: ${invalidFiles.map(f => f.name).join(', ')}`);
+            showNotification('error', `Some files exceed 10MB: ${invalidFiles.map(f => f.name).join(', ')}`);
             return;
         }
 
-        setFiles(selectedFiles);
-        setError(null);
+        setFiles(prev => [...prev, ...selectedFiles]);
     };
 
     const handleUpload = async () => {
         if (files.length === 0) {
-            setError('Please select at least one file');
+            showNotification('error', 'Please select at least one file');
             return;
         }
 
         setLoading(true);
-        setError(null);
 
         try {
             const formData = new FormData();
@@ -54,15 +87,15 @@ export default function UploadDocumentsModal({
                 },
             });
 
-            // Reset
-            setFiles([]);
-
-            // Success callback
+            showNotification('success', 'Documents uploaded successfully.');
             onSuccess?.();
-            onClose();
+            
+            /* Give the user a moment to see the banner before closing */
+            setTimeout(onClose, 1200);
         } catch (err: any) {
             console.error('Error uploading documents:', err);
-            setError(err.response?.data?.message || 'Failed to upload documents');
+            const message = err.response?.data?.message || 'Failed to upload documents';
+            showNotification('error', message);
         } finally {
             setLoading(false);
         }
@@ -80,139 +113,128 @@ export default function UploadDocumentsModal({
         return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
     };
 
-    if (!isOpen) return null;
-
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-            <div className="w-full max-w-2xl rounded-lg bg-white p-6 shadow-xl">
-                <div className="mb-4 flex items-center justify-between">
-                    <h2 className="text-xl font-semibold text-gray-900">Upload Documents</h2>
-                    <button
-                        onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600"
-                    >
-                        <svg
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                        >
-                            <path d="M18 6L6 18M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
+        <>
+            {/* Banner Notification — floats above everything */}
+            <BannerNotification
+                notification={notification}
+                onClose={() => setNotification(null)}
+            />
 
-                <div className="mb-4">
-                    <label className="flex h-32 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100">
-                        <svg
-                            className="mb-2 h-10 w-10 text-gray-400"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                            />
-                        </svg>
-                        <p className="mb-1 text-sm text-gray-600">
-                            <span className="font-semibold">Click to upload</span> or drag and drop
-                        </p>
-                        <p className="text-xs text-gray-500">Max 10MB per file</p>
-                        <input
-                            type="file"
-                            multiple
-                            onChange={handleFileSelect}
-                            className="hidden"
-                            accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"
-                        />
-                    </label>
-                </div>
+            {/* ---------- Backdrop ---------- */}
+            <div
+                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${
+                    isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+                }`}
+                onClick={onClose}
+            />
 
-                {files.length > 0 && (
-                    <div className="mb-4 max-h-60 space-y-2 overflow-y-auto">
-                        <h3 className="text-sm font-medium text-gray-700">
-                            Selected Files ({files.length})
-                        </h3>
-                        {files.map((file, index) => (
-                            <div
-                                key={index}
-                                className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <svg
-                                        className="h-8 w-8 text-gray-400"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                                        />
-                                    </svg>
-                                    <div>
-                                        <p className="text-sm font-medium text-gray-900">
-                                            {file.name}
-                                        </p>
-                                        <p className="text-xs text-gray-500">
-                                            {formatFileSize(file.size)}
-                                        </p>
-                                    </div>
+            {/* ---------- Drawer ---------- */}
+            <div
+                ref={drawerRef}
+                className={`fixed top-2 bottom-2 right-2 z-50 h-[calc(100vh-16px)] w-full max-w-160 bg-crm-main-fill-bg p-4 shadow-2xl
+                            flex flex-col rounded-lg transform transition-transform duration-300 ease-in-out ${
+                    isOpen ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'
+                }`}>
+                <div className="bg-white rounded-lg h-full flex flex-col">
+                    {/* Header */}
+                    <div className="flex items-center justify-between px-5 py-4 border-b border-crm-stroke-light">
+                        <h2 className="text-sm font-semibold text-crm-grey-h1">Upload from your device</h2>
+                        <button type="button" onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-full text-crm-grey-h4 hover:bg-crm-main-fill-bg transition-colors cursor-pointer" aria-label="Close">
+                            <IconAssets name="close-outline" />
+                        </button>
+                    </div>
+
+                    {/* Body */}
+                    <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+                        <div className="space-y-1.5">
+                            <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
+                                Select Files <span className="text-crm-danger-400">*</span>
+                            </label>
+                            
+                            {/* Upload Zone */}
+                            <label className="flex h-40 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-crm-stroke-hard bg-crm-grey-light-input hover:bg-crm-main-fill-bg transition-colors">
+                                <div className="p-3 rounded-full bg-crm-main-fill-bg mb-2">
+                                    <IconAssets name="upload-outline" className="w-6 h-6 text-crm-grey-h4" />
                                 </div>
-                                <button
-                                    onClick={() => removeFile(index)}
-                                    className="text-red-500 hover:text-red-700"
-                                >
-                                    <svg
-                                        className="h-5 w-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M6 18L18 6M6 6l12 12"
-                                        />
-                                    </svg>
-                                </button>
+                                <p className="text-sm text-crm-primary-normal font-medium">
+                                    Click to upload <span className="text-crm-grey-h4 font-normal">or drag and drop</span>
+                                </p>
+                                <p className="text-xs text-crm-grey-h4 mt-1">PDF, DOC, TXT, JPG, PNG (Max 10MB per file)</p>
+                                <input
+                                    type="file"
+                                    multiple
+                                    onChange={handleFileSelect}
+                                    className="hidden"
+                                    accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png"
+                                />
+                            </label>
+                        </div>
+
+                        {/* File List */}
+                        {files.length > 0 && (
+                            <div className="space-y-3">
+                                <h3 className="text-xs font-semibold text-crm-grey-h4 uppercase tracking-wider">
+                                    Selected Files ({files.length})
+                                </h3>
+                                <div className="space-y-2">
+                                    {files.map((file, index) => (
+                                        <div
+                                            key={index}
+                                            className="flex items-center justify-between rounded-xl border border-crm-stroke-light bg-white p-3 shadow-sm transition-all hover:border-crm-primary-normal/30">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex items-center justify-center rounded-lg">
+                                                    <IconAssets 
+                                                        name={(() => {
+                                                            const ext = file.name.split('.').pop()?.toLowerCase();
+                                                            if (ext === 'pdf') return 'pdf_primary';
+                                                            if (ext === 'doc') return 'doc_primary';
+                                                            if (ext === 'docx') return 'docx_primary';
+                                                            if (ext === 'xls' || ext === 'xlsx') return 'xls_primary';
+                                                            return 'pdf_primary';
+                                                        })()} 
+                                                        className="w-10 h-10 text-crm-grey-h3" 
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm font-medium text-crm-grey-h1 truncate max-w-64">
+                                                        {file.name}
+                                                    </p>
+                                                    <p className="text-xs text-crm-grey-h4">
+                                                        {formatFileSize(file.size)}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button onClick={() => removeFile(index)} className="p-2 cursor-pointer text-crm-grey-h4 rounded-full transition-colors" title="Remove file">
+                                                <IconAssets name="close-outline" className="w-6 h-6" />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
-                        ))}
+                        )}
                     </div>
-                )}
 
-                {error && (
-                    <div className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
-                        {error}
+                    {/* Footer */}
+                    <div className="flex items-center justify-end gap-3 border-t border-crm-stroke-light px-5 py-4">
+                        <Button
+                            variant="ghost"
+                            onClick={onClose}
+                            disabled={loading}
+                            className="text-crm-primary-normal hover:bg-crm-main-fill-bg hover:text-crm-primary-normal"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="default"
+                            onClick={handleUpload}
+                            disabled={loading || files.length === 0}
+                        >
+                            {loading ? 'Uploading…' : `Upload ${files.length} ${files.length === 1 ? 'File' : 'Files'}`}
+                        </Button>
                     </div>
-                )}
-
-                <div className="flex justify-end gap-3">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                        disabled={loading}
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={handleUpload}
-                        className="rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50"
-                        disabled={loading || files.length === 0}
-                    >
-                        {loading ? 'Uploading...' : `Upload ${files.length} File${files.length !== 1 ? 's' : ''}`}
-                    </button>
                 </div>
             </div>
-        </div>
+        </>
     );
 }
