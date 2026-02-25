@@ -1,12 +1,10 @@
 import {
     Plus,
-    Search,
     Check,
     ChevronDown
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -15,8 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 interface ManageTagsHeaderProps {
-    searchQuery: string;
-    onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     globalExpand: string;
     setGlobalExpand: (val: string) => void;
     filterStatus: 'Active' | 'Inactive' | 'All';
@@ -25,8 +21,6 @@ interface ManageTagsHeaderProps {
 }
 
 export default function ManageTagsHeader({
-    searchQuery,
-    onSearchChange,
     globalExpand,
     setGlobalExpand,
     filterStatus,
@@ -50,16 +44,6 @@ export default function ManageTagsHeader({
                     <p className="text-sm text-gray-500 mt-1">Add Custom Tags to Track Status</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <div className="relative w-64 hidden md:block">
-                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
-                        <Input
-                            type="search"
-                            placeholder="Search"
-                            className="pl-9 h-9 bg-white border-gray-200 focus:border-primary transition-all shadow-sm"
-                            value={searchQuery}
-                            onChange={onSearchChange}
-                        />
-                    </div>
                     {/* Dropdown Expand/Collapse Section */}
                     <div className="bg-white rounded-md shadow-sm">
                         <DropdownMenu modal={false}>
@@ -107,8 +91,8 @@ export default function ManageTagsHeader({
                             key={status}
                             onClick={() => setFilterStatus(status as any)}
                             className={`pb-1 border-b-2 transition-colors ${filterStatus === status
-                                ? status === 'Active' ? 'border-green-500 text-green-600 font-bold'
-                                    : status === 'Inactive' ? 'border-red-500 text-red-600 font-bold'
+                                ? status === 'Active' ? 'border-crm-success-500 text-crm-success-600 font-bold'
+                                    : status === 'Inactive' ? 'border-crm-danger-500 text-crm-danger-600 font-bold'
                                         : 'border-gray-500 text-gray-900 font-bold'
                                 : 'border-transparent text-gray-400 hover:text-gray-700'
                                 }`}

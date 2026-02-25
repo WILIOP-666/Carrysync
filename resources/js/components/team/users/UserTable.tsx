@@ -12,6 +12,9 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
+import Pagination from '@/components/ui/pagination';
 
 interface User {
     id: number;
@@ -91,45 +94,27 @@ export default function UserTable({
 
     return (
         <div className="overflow-hidden max-w-full">
-            <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                        <tr>
+            <div className="w-full">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
                             {columns.map((col) => (
-                                <th
+                                <TableHead
                                     key={col.key}
-                                    className={`text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap ${col.sortable !== false ? 'cursor-pointer hover:bg-gray-100 select-none' : ''}`}
-                                    onClick={() => col.sortable !== false && onSort(col.key)}
+                                    sortable={col.sortable !== false}
+                                    sortDirection={sortConfig?.key === col.key ? sortConfig.direction as SortDirection : null}
+                                    onSort={() => col.sortable !== false && onSort(col.key)}
                                 >
-                                    <div className="flex items-center gap-2 select-none">
-                                        {col.label}
-                                        {col.sortable !== false && (
-                                            <div className="flex flex-col">
-                                                {sortConfig?.key === col.key ? (
-                                                    <img
-                                                        src={sortConfig.direction === 'asc' ? '/Assets/sort-arrow-up.svg' : '/Assets/sort-arrow-down.svg'}
-                                                        alt="Sort"
-                                                        className="w-5 h-5 block"
-                                                    />
-                                                ) : (
-                                                    <img
-                                                        src="/Assets/sort-arrow-neutral.svg"
-                                                        alt="Sort"
-                                                        className="w-5 h-5 opacity-70 group-hover:opacity-100 block"
-                                                    />
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                </th>
+                                    {col.label}
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
+                        </TableRow>
+                    </TableHeader>
 
-                    <tbody>
+                    <TableBody>
                         {users.length === 0 ? (
-                            <tr>
-                                <td colSpan={7} className="px-4 py-12 text-center text-gray-500 align-middle">
+                            <TableRow>
+                                <TableCell colSpan={7} className="px-4 py-12 text-center text-gray-500">
                                     <div className="flex flex-col items-center justify-center gap-2">
                                         <div className="bg-gray-50 p-3 rounded-full">
                                             <IconAssets name="search" className="w-6 h-6 text-gray-400 opacity-50" />
@@ -139,37 +124,39 @@ export default function UserTable({
                                             Try adjusting your search or invite a new user.
                                         </p>
                                     </div>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ) : (
                             <>
                                 {users.map((user, index) => (
-                                    <tr
+                                    <TableRow
                                         key={index}
-                                        className={`hover:bg-gray-50 border-b border-gray-200 transition-colors duration-1000 ${user.id === newUserId ? 'bg-green-50' : ''}`}
+                                        className={user.id === newUserId ? 'bg-green-50' : ''}
                                     >
-                                        <td className="px-4 py-3 flex items-center gap-2">
-                                            {user.avatar ? (
-                                                <img
-                                                    src={user.avatar}
-                                                    className="w-8 h-8 rounded-full object-cover"
-                                                    alt={user.name}
-                                                />
-                                            ) : (
-                                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white ${getAvatarColor(user.name)}`}>
-                                                    {getInitials(user.name)}
-                                                </div>
-                                            )}
-                                            {user.name}
-                                        </td>
+                                        <TableCell>
+                                            <div className="flex items-center gap-2">
+                                                {user.avatar ? (
+                                                    <img
+                                                        src={user.avatar}
+                                                        className="w-8 h-8 rounded-full object-cover shrink-0"
+                                                        alt={user.name}
+                                                    />
+                                                ) : (
+                                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white ${getAvatarColor(user.name)}`}>
+                                                        {getInitials(user.name)}
+                                                    </div>
+                                                )}
+                                                {user.name}
+                                            </div>
+                                        </TableCell>
 
-                                        <td className="px-4 py-3 text-blue-600">
+                                        <TableCell className="text-blue-600">
                                             {user.email}
-                                        </td>
+                                        </TableCell>
 
-                                        <td className="px-4 py-3">{user.title}</td>
+                                        <TableCell>{user.title}</TableCell>
 
-                                        <td className="px-4 py-3">
+                                        <TableCell>
                                             <div className="flex flex-wrap gap-1">
                                                 {/* Primary Role with Dropdown */}
                                                 <DropdownMenu>
@@ -206,9 +193,9 @@ export default function UserTable({
                                                     </span>
                                                 ))}
                                             </div>
-                                        </td>
+                                        </TableCell>
 
-                                        <td className="px-4 py-3">
+                                        <TableCell>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger className="outline-none">
                                                     <span
@@ -232,9 +219,9 @@ export default function UserTable({
                                                     ))}
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
-                                        </td>
+                                        </TableCell>
 
-                                        <td className="px-4 py-3">
+                                        <TableCell>
                                             {user.status.label === 'Pending' || user.status.label === 'Expired' ? (
                                                 <span
                                                     className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 w-fit cursor-not-allowed`}
@@ -277,9 +264,9 @@ export default function UserTable({
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             )}
-                                        </td>
+                                        </TableCell>
 
-                                        <td className="px-4 py-3 text-center">
+                                        <TableCell className="text-center">
                                             {user.status.label === 'Pending' ? (
                                                 <TooltipProvider>
                                                     <Tooltip>
@@ -316,77 +303,42 @@ export default function UserTable({
                                                     </Tooltip>
                                                 </TooltipProvider>
                                             ) : (
-                                                <button className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-blue-50 transition-colors">
-                                                    <IconAssets
-                                                        name="Edit"
-                                                        className="w-5 h-5 opacity-70 group-hover:opacity-100 group-hover:brightness-0 group-hover:saturate-100 group-hover:invert-27 group-hover:sepia-51 group-hover:saturate-2878 group-hover:hue-rotate-206 group-hover:brightness-104 group-hover:contrast-97 cursor-pointer"
-                                                    />
-                                                </button>
+                                                <TooltipProvider>
+                                                    <Tooltip delayDuration={300}>
+                                                        <TooltipTrigger asChild>
+                                                            <button
+                                                                onClick={() => onEdit?.(user)}
+                                                                className="p-1 text-gray-400 hover:text-primary transition-colors"
+                                                            >
+                                                                <IconAssets name="Edit" className="w-4 h-4" />
+                                                            </button>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>Edit User</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </TooltipProvider>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                                {/* Empty Row Padding */}
-
                             </>
                         )}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {/* Pagination Footer */}
-            {totalPages > 1 && (
-                <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600 bg-white">
-                    {/* Previous Button */}
-                    <button
-                        onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        Previous
-                    </button>
-
-                    {/* Page Numbers */}
-                    <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                            // Show first, last, current, and neighbors
-                            if (
-                                page === 1 ||
-                                page === totalPages ||
-                                (page >= currentPage - 1 && page <= currentPage + 1)
-                            ) {
-                                return (
-                                    <button
-                                        key={page}
-                                        onClick={() => onPageChange(page)}
-                                        className={`px-3 py-1 border rounded transition-colors ${currentPage === page
-                                            ? 'bg-gray-200 font-bold border-gray-300'
-                                            : 'hover:bg-gray-100'
-                                            }`}
-                                    >
-                                        {page}
-                                    </button>
-                                );
-                            } else if (
-                                (page === currentPage - 2 && currentPage > 3) ||
-                                (page === currentPage + 2 && currentPage < totalPages - 2)
-                            ) {
-                                return <span key={`dots-${page}`} className="px-2">...</span>;
-                            }
-                            return null;
-                        })}
-                    </div>
-
-                    {/* Next Button */}
-                    <button
-                        onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        Next
-                    </button>
-                </div>
-            )}
-        </div>
+            {
+                totalPages > 1 && (
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages}
+                        onPageChange={onPageChange}
+                        className="border-t-0"
+                    />
+                )
+            }
+        </div >
     );
 }

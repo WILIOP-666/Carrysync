@@ -61,13 +61,21 @@ export default function TagItemRow({
                     {/* NEW CONTAINER: Combine Help & Trash to appear together */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         {/* DELETE ITEM ICON */}
-                        <button
-                            onClick={() => onDelete(item.id, item.name)}
-                            className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                            title="Delete Item"
-                        >
-                            <Trash2 className="size-4" />
-                        </button>
+                        <TooltipProvider>
+                            <Tooltip delayDuration={300}>
+                                <TooltipTrigger asChild>
+                                    <button
+                                        onClick={() => onDelete(item.id, item.name)}
+                                        className="h-8 w-8 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Delete Item</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
 
                         {/* Help Icon with Tooltip */}
                         <TooltipProvider>
@@ -75,7 +83,7 @@ export default function TagItemRow({
                                 <TooltipTrigger>
                                     <HelpCircle className="size-4 text-gray-400 cursor-default hover:text-gray-600 transition-colors" />
                                 </TooltipTrigger>
-                                <TooltipContent showArrow={false} className="bg-gray-800 text-white text-xs border-none shadow-md">
+                                <TooltipContent>
                                     <p>{item.is_active ? 'Item is Active' : 'Item is Inactive'}</p>
                                 </TooltipContent>
                             </Tooltip>

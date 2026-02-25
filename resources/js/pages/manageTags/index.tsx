@@ -11,17 +11,13 @@ import { Button } from '@/components/ui/button'; // Still needed if used elsewhe
 
 import CreateTagGroupForm from '@/components/tagsComponent/createTagGroupForm';
 import TagGroupCard from '@/components/tagsComponent/tagGroupCard';
+import HeaderContent from '@/components/ui/header-content';
 
 import { TagGroup } from '@/components/tagsComponent/types';
 
 // --- TYPES ---
 import { type BreadcrumbItem } from '@/types';
 import ManageTagsHeader from '@/components/tagsComponent/manageTagsHeader';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Settings', href: '/settings' },
-    { title: 'Manage Tags', href: '/tags' },
-];
 
 interface Props {
     tagGroups: TagGroup[];
@@ -44,8 +40,7 @@ export default function ManageTags({ tagGroups = [] }: Props) {
     }, [isAddingType]);
 
     // Handle Search Input
-    const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const query = e.target.value;
+    const handleSearch = (query: string) => {
         setSearchQuery(query);
 
         // Auto-switch to 'All' if searching to avoid hidden result confusion
@@ -120,13 +115,12 @@ export default function ManageTags({ tagGroups = [] }: Props) {
     });
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <AppLayout breadcrumbs={[]}>
             <Head title="Manage Tags" />
+            <HeaderContent title="Manage Tags" iconName="Manage Tags-bold" searchQuery={searchQuery} onSearchChange={handleSearch} />
             <div className="flex flex-col w-full min-h-full bg-white">
 
                 <ManageTagsHeader
-                    searchQuery={searchQuery}
-                    onSearchChange={handleSearch}
                     globalExpand={globalExpand}
                     setGlobalExpand={setGlobalExpand}
                     filterStatus={filterStatus}

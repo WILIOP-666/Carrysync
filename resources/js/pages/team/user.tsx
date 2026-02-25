@@ -6,7 +6,8 @@ import { type BreadcrumbItem } from '@/types';
 import InviteUserModal, { type UserFormData } from "@/components/team/users/InviteUserModal";
 import UserTable from "@/components/team/users/UserTable";
 import MakeUserInactiveModal from "@/components/team/users/MakeUserInactiveModal";
-import TeamPageHeader from "@/components/team/TeamPageHeader";
+import HeaderContent from '@/components/ui/header-content';
+import type { DateFilterValue, DateRange } from '@/components/ui/header-content';
 import UserFilterDropdown from "@/components/team/users/UserFilterDropdown";
 import {
   DropdownMenu,
@@ -48,16 +49,31 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [selectedStatus, setSelectedStatus] = useState<string[]>([]);
 
-  const breadcrumbs: BreadcrumbItem[] = [
-    {
-      title: 'Teams',
-      href: '/team',
-    },
-    {
-      title: 'User',
-      href: '/team/user',
-    },
-  ];
+  // ── Header Content Filter State ──────────────────────────────────────────────
+  const [selectedBranch, setSelectedBranch] = useState<string>('all');
+  const [selectedDate, setSelectedDate] = useState<DateFilterValue | null>(null);
+  const [dateRange, setDateRange] = useState<DateRange | null>(null);
+
+  const handleBranchChange = (branchId: string) => {
+    setSelectedBranch(branchId);
+    setPendingPage(1);
+    setRegisteredPage(1);
+  };
+
+  const handleDateChange = (val: DateFilterValue) => {
+    setSelectedDate(val);
+    if (val !== 'custom') {
+      setDateRange(null);
+    }
+    setPendingPage(1);
+    setRegisteredPage(1);
+  };
+
+  const handleDateRangeChange = (range: DateRange) => {
+    setDateRange(range);
+    setPendingPage(1);
+    setRegisteredPage(1);
+  };
 
   const badgeStyles: Record<string, string> = {
     green: "bg-green-100 text-green-700",
@@ -126,7 +142,66 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
       selectedStatus.length === 0 ||
       selectedStatus.includes(user.status?.label);
 
-    return matchesSearch && matchesRole && matchesBranch && matchesStatus;
+    let matchesDate = true;
+    if (selectedDate && selectedDate !== 'custom') {
+      if (!user.created_at) { matchesDate = true; }
+      else {
+        const userDate = new Date(user.created_at);
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(today.getDate() - 1);
+
+        switch (selectedDate) {
+          case 'today':
+            matchesDate = userDate.toDateString() === today.toDateString();
+            break;
+          case 'yesterday':
+            matchesDate = userDate.toDateString() === yesterday.toDateString();
+            break;
+          case 'last_7_days':
+            const last7Days = new Date(today);
+            last7Days.setDate(today.getDate() - 7);
+            matchesDate = userDate >= last7Days && userDate <= today;
+            break;
+          case 'last_30_days':
+            const last30Days = new Date(today);
+            last30Days.setDate(today.getDate() - 30);
+            matchesDate = userDate >= last30Days && userDate <= today;
+            break;
+          case 'this_month':
+            matchesDate = userDate.getMonth() === today.getMonth() && userDate.getFullYear() === today.getFullYear();
+            break;
+          case 'last_month':
+            const lastMonth = new Date(today);
+            lastMonth.setMonth(today.getMonth() - 1);
+            matchesDate = userDate.getMonth() === lastMonth.getMonth() && userDate.getFullYear() === lastMonth.getFullYear();
+            break;
+          case 'this_year':
+            matchesDate = userDate.getFullYear() === today.getFullYear();
+            break;
+          case 'last_year':
+            matchesDate = userDate.getFullYear() === today.getFullYear() - 1;
+            break;
+        }
+      }
+    } else if (selectedDate === 'custom' && dateRange?.from) {
+      if (!user.created_at) { matchesDate = true; }
+      else {
+        const userDate = new Date(user.created_at);
+        const fromDate = new Date(dateRange.from);
+        fromDate.setHours(0, 0, 0, 0);
+
+        if (dateRange.to) {
+          const toDate = new Date(dateRange.to);
+          toDate.setHours(23, 59, 59, 999);
+          matchesDate = userDate >= fromDate && userDate <= toDate;
+        } else {
+          matchesDate = userDate >= fromDate;
+        }
+      }
+    }
+
+    return matchesSearch && matchesRole && matchesBranch && matchesStatus && matchesDate;
   });
 
   // 2. Split into Pending and Registered
@@ -298,13 +373,21 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   };
 
   return (
-    <AppLayout breadcrumbs={breadcrumbs}>
+    <AppLayout breadcrumbs={[]}>
       <Head title="Users" />
+      <HeaderContent
+        title="Users"
+        iconName="team-bold"
+        branches={sortedBranches}
+        selectedBranch={selectedBranch}
+        onBranchChange={handleBranchChange}
+        selectedDate={selectedDate}
+        onDateChange={handleDateChange}
+        dateRange={dateRange}
+        onDateRangeChange={handleDateRangeChange}
+      />
 
-      <div className="flex flex-col gap-6">
-        {/* CONTAINER Breadcrumb */}
-        <TeamPageHeader title="Users" />
-
+      <div className="flex flex-col gap-6 px-6 pt-6">
         {/* CONTAINER (Search, Select, Table) */}
         <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
           {/* FILTER ROW */}

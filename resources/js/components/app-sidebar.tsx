@@ -121,6 +121,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         {
             title: 'Reports',
             icon: () => <IconAssets name="Team" />,
+            activeIcon: () => <IconAssets name="team-bold" />,
             items: [
                 { title: 'Users', href: "#" },
                 { title: 'Permissions', href: "#" },
@@ -133,7 +134,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Company',
             href: companys.index().url,
             icon: () => <IconAssets name="Company" />,
-            activeIcon: () => <IconAssets name="Company" />,
+            activeIcon: () => <IconAssets name="Company-bold" />,
         },
         {
             title: 'Users',
@@ -145,25 +146,25 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Manage Tags',
             href: tags.index().url,
             icon: () => <IconAssets name="Manage Tags" />,
-            activeIcon: () => <IconAssets name="Manage Tags" />,
+            activeIcon: () => <IconAssets name="Manage Tags-bold" />,
         },
         {
             title: 'Services',
             href: serviceSettings.index().url,
             icon: () => <IconAssets name="service" />,
-            activeIcon: () => <IconAssets name="service" />,
+            activeIcon: () => <IconAssets name="service-bold" />,
         },
         {
             title: 'Workflows',
             href: workflows.index().url,
             icon: () => <IconAssets name="Workflow" />,
-            activeIcon: () => <IconAssets name="Workflow" />,
+            activeIcon: () => <IconAssets name="Workflow-bold" />,
         },
         {
             title: 'Templates',
             href: '/templates',
             icon: () => <IconAssets name="Templates" />,
-            activeIcon: () => <IconAssets name="Templates" />,
+            activeIcon: () => <IconAssets name="Templates-bold" />,
         },
         {
             title: 'Accounts',
@@ -181,7 +182,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Subscription',
             href: '#',
             icon: () => <IconAssets name="Quotation" />,
-            activeIcon: () => <IconAssets name="Quotation" />,
+            activeIcon: () => <IconAssets name="Quotation-bold" />,
         },
         {
             title: 'Import Files',

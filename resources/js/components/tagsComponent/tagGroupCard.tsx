@@ -3,7 +3,8 @@ import { router } from '@inertiajs/react';
 import {
     ChevronDown,
     Plus,
-    Trash2
+    Trash2,
+    Edit3
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,12 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import InlineEdit from '@/components/ui/inline-edit';
 import { TagGroup, TagItem } from './types';
@@ -207,14 +214,22 @@ export default function TagGroupCard({
                             </Button>
                         )}
 
-                        <Button
-                            variant="ghost" size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteGroup(); }}
-                            title="Delete Group"
-                        >
-                            <Trash2 className="size-4" />
-                        </Button>
+                        <TooltipProvider>
+                            <Tooltip delayDuration={300}>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost" size="icon"
+                                        className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50"
+                                        onClick={(e) => { e.stopPropagation(); handleDeleteGroup(); }}
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Delete Group</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                 </div>
 

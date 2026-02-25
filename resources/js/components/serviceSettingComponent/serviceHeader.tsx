@@ -1,14 +1,12 @@
-import { Search } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { TabType } from './types';
 
 interface ServiceHeaderProps {
     activeTab: TabType;
-    searchQuery: string;
-    setSearchQuery: (query: string) => void;
+    selectedCount?: number;
+    onBulkDelete?: () => void;
 }
 
-const ServiceHeader = ({ activeTab, searchQuery, setSearchQuery }: ServiceHeaderProps) => {
+const ServiceHeader = ({ activeTab, selectedCount, onBulkDelete }: ServiceHeaderProps) => {
     // Determine Title and Description based on Tab
     let title = 'Products & Partners Details';
     let description = 'Manage your Products and Partners Details here.';
@@ -28,16 +26,18 @@ const ServiceHeader = ({ activeTab, searchQuery, setSearchQuery }: ServiceHeader
                 </h2>
                 <p className="text-sm text-gray-500 mt-1">{description}</p>
             </div>
-            <div className="relative w-full md:w-[320px]">
-                <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
-                <Input
-                    type="search"
-                    placeholder="Search..."
-                    className="pl-10 h-10 bg-white border-gray-200 focus:border-[#5c5c9a] rounded-lg shadow-sm"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                />
-            </div>
+
+            {selectedCount !== undefined && selectedCount > 0 && onBulkDelete && activeTab !== 'Discontinue' && (
+                <button
+                    onClick={onBulkDelete}
+                    className="bg-red-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-red-700"
+                >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2M10 11v6M14 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Delete Selected ({selectedCount})
+                </button>
+            )}
         </div>
     );
 };

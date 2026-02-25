@@ -39,6 +39,7 @@ class UserController extends Controller
                         'label' => $user->status ?? 'Active',
                         'color' => $this->getStatusColor($user->status ?? 'Active'),
                     ],
+                    'created_at' => $user->created_at,
                 ];
             });
 

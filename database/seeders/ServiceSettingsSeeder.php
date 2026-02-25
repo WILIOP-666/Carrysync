@@ -12,8 +12,8 @@ class ServiceSettingsSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. DATA PRODUCT & PARTNER TYPE (Sesuai Gambar 1)
-        // Education (Inactive), sisanya Active
+        // 1. DATA PRODUCT & PARTNER TYPE
+        // Education (Inactive), rest is Active
         $serviceData = [
             ['category' => 'Education', 'type' => 'Course', 'is_active' => false],
             ['category' => 'Visa & Immigration', 'type' => 'Short Course', 'is_active' => true],
@@ -37,7 +37,7 @@ class ServiceSettingsSeeder extends Seeder
             ]);
         }
 
-        // 2. DATA DISCONTINUE REASONS (Sesuai Gambar 2)
+        // 2. DATA DISCONTINUE REASONS
         $discontinueData = [
             'Change of Application',
             'Error by Team Member',
