@@ -24,7 +24,6 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
-use App\Http\Controllers\UserTeamController;
 
 Route::get('/', function () {
     return auth()->check()
