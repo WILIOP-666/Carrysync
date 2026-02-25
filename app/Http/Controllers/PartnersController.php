@@ -177,7 +177,6 @@ class PartnersController extends Controller
         $partner = Partner::with(['workflows', 'partnerBranches'])
             ->findOrFail($id);
 
-        // Fetch workflows and format for SelectPills
         $workflows = Workflow::where('is_active', true)
             ->get()
             ->map(function ($workflow) {
@@ -187,7 +186,6 @@ class PartnersController extends Controller
                 ];
             });
 
-        // Fetch master categories
         $masterCategories = MasterCategory::all()->map(function ($category) {
             return [
                 'value' => (string) $category->master_category_id,
@@ -195,7 +193,6 @@ class PartnersController extends Controller
             ];
         });
 
-        // Fetch partner types
         $partnerTypes = PartnerType::all()->map(function ($type) {
             return [
                 'value' => (string) $type->partner_type_id,
@@ -236,13 +233,12 @@ class PartnersController extends Controller
             'email' => 'required|email|max:255',
             'fax' => 'required|string|max:255',
             'website' => 'required|string|max:255',
-
-            // Partner branch
             'branches' => 'required|array|min:1',
             'branches.*.partner_branch_id' => 'nullable|exists:partner_branches,partner_branch_id',
             'branches.*.branch_name' => 'required|string|max:255',
             'branches.*.email' => 'required|email|max:255',
             'branches.*.country' => 'required|string|max:255',
+            'branches.*.state' => 'nullable|string|max:255',  // ← added state
             'branches.*.city' => 'required|string|max:255',
         ]);
 
@@ -251,9 +247,7 @@ class PartnersController extends Controller
 
             // 1. Handle file uploads
             $filePath = $partner->url;
-            
             if ($request->hasFile('files')) {
-                // Delete old file if exists
                 if ($partner->url && Storage::disk('public')->exists($partner->url)) {
                     Storage::disk('public')->delete($partner->url);
                 }
@@ -280,38 +274,40 @@ class PartnersController extends Controller
                 'website' => $validated['website'],
             ]);
 
-            // 3. Sync workflows (many-to-many)
+            // 3. Sync workflows
             $partner->workflows()->sync($validated['workflows']);
 
-            // 4. Handle branches - Update existing and create new ones
+            // 4. Handle branches
             $existingBranchIds = [];
-            
+
             foreach ($validated['branches'] as $branchData) {
-                if (isset($branchData['partner_branch_id'])) {
+                if (!empty($branchData['partner_branch_id'])) {
                     // Update existing branch
                     $branch = $partner->partnerBranches()->find($branchData['partner_branch_id']);
                     if ($branch) {
                         $branch->update([
-                            'branch_name' => $branchData['branch_name'],
-                            'email' => $branchData['email'],
-                            'country' => $branchData['country'],
-                            'city' => $branchData['city'],
+                            'branch_name' => $branchData['branch_name'], // ← was 'name', now 'branch_name'
+                            'email'       => $branchData['email'],
+                            'country'     => $branchData['country'],
+                            'state'       => $branchData['state'] ?? null, // ← added state
+                            'city'        => $branchData['city'],
                         ]);
                         $existingBranchIds[] = $branchData['partner_branch_id'];
                     }
                 } else {
                     // Create new branch
                     $newBranch = $partner->partnerBranches()->create([
-                        'branch_name' => $branchData['name'],
-                        'email' => $branchData['email'],
-                        'country' => $branchData['country'],
-                        'city' => $branchData['city'],
+                        'branch_name' => $branchData['branch_name'], // ← was 'name', now 'branch_name'
+                        'email'       => $branchData['email'],
+                        'country'     => $branchData['country'],
+                        'state'       => $branchData['state'] ?? null, // ← added state
+                        'city'        => $branchData['city'],
                     ]);
                     $existingBranchIds[] = $newBranch->partner_branch_id;
                 }
             }
 
-            // 5. Delete branches that were removed
+            // 5. Delete removed branches
             $partner->partnerBranches()
                 ->whereNotIn('partner_branch_id', $existingBranchIds)
                 ->delete();

@@ -1,7 +1,8 @@
 import DeletePartnerButton from '@/components/DeletePartnerButton';
+import PartnerFilter from '@/components/partner/PartnerFilter';
+import type { ActiveFilter } from '@/components/partner/PartnerFilter';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -19,12 +20,10 @@ import {
     ChevronDown,
     Edit,
     Eye,
-    Filter,
     Mail,
     MessageSquare,
     MoreHorizontal,
     Plus,
-    Search,
 } from 'lucide-react';
 import { useMemo, useState, useEffect } from 'react';
 import Pagination from '@/components/ui/pagination';
@@ -67,6 +66,7 @@ export default function Index({
     partnersData: Partner[];
 }) {
     const [globalFilter, setGlobalFilter] = useState('');
+    const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
     const [sortColumn, setSortColumn] = useState<string | null>(null);
     const [sortDir, setSortDir] = useState<SortDirection>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -74,7 +74,7 @@ export default function Index({
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [itemsPerPage, globalFilter]);
+    }, [itemsPerPage, globalFilter, activeFilters]);
 
     const handleSort = (col: string) => {
         if (sortColumn !== col) {
@@ -96,11 +96,36 @@ export default function Index({
         const q = globalFilter.trim().toLowerCase();
         if (q) {
             result = result.filter(p =>
-                p.partner_name.toLowerCase().includes(q) ||
-                p.email.toLowerCase().includes(q) ||
-                p.city.toLowerCase().includes(q) ||
-                p.partner_type.toLowerCase().includes(q)
+                (p.partner_name ?? '').toLowerCase().includes(q) ||
+                (p.email ?? '').toLowerCase().includes(q) ||
+                (p.city ?? '').toLowerCase().includes(q) ||
+                (p.partner_type ?? '').toLowerCase().includes(q)
             );
+        }
+
+        // Apply active filters (AND across fields, OR within field values)
+        for (const filter of activeFilters) {
+            if (filter.values.length === 0) continue;
+            result = result.filter(p => {
+                switch (filter.field) {
+                    case 'partner_type':
+                        return filter.values.includes(p.partner_type ?? '');
+                    case 'workflow':
+                        return p.workflows?.some(w =>
+                            filter.values.includes(w.workflow_name)
+                        ) ?? false;
+                    case 'city':
+                        return filter.values.some(v =>
+                            (p.city ?? '').toLowerCase().includes(v.toLowerCase())
+                        );
+                    case 'country':
+                        return filter.values.some(v =>
+                            (p.country ?? '').toLowerCase().includes(v.toLowerCase())
+                        );
+                    default:
+                        return true;
+                }
+            });
         }
 
         if (sortColumn && sortDir) {
@@ -113,7 +138,7 @@ export default function Index({
         }
 
         return result;
-    }, [partnersData, globalFilter, sortColumn, sortDir]);
+    }, [partnersData, globalFilter, activeFilters, sortColumn, sortDir]);
 
     const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
     const pagedPartners = filteredAndSorted.slice(
@@ -150,27 +175,12 @@ export default function Index({
             </div>
 
             {/* Filters Section */}
-            <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-2 px-4 py-3">
-                    <div className="relative max-w-xs flex-1">
-                        <Search className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-                        <Input
-                            placeholder="Search Particular"
-                            value={globalFilter}
-                            onChange={(e) => setGlobalFilter(e.target.value)}
-                            className="h-8 border-gray-300 pl-8 text-xs"
-                        />
-                    </div>
-                    <Button variant="outline" size="sm" className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700">
-                        <Filter className="h-3 w-3" />
-                        Saved Filters
-                    </Button>
-                    <Button variant="outline" size="sm" className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700">
-                        <Filter className="h-3 w-3" />
-                        Add New Filters
-                        <ChevronDown className="h-3 w-3" />
-                    </Button>
-                </div>
+            <div className="px-4 border-b border-gray-200 bg-white">
+                <PartnerFilter
+                    searchQuery={globalFilter}
+                    setSearchQuery={setGlobalFilter}
+                    onFiltersChange={setActiveFilters}
+                />
             </div>
 
             {/* Main Content */}
@@ -233,10 +243,10 @@ export default function Index({
                                         </TableCell>
                                         <TableCell>
                                             <a
-                                                href={`mailto:${partner.email}`}
+                                                href={`mailto:${partner.email ?? ''}`}
                                                 className="text-blue-600 hover:underline"
                                             >
-                                                {partner.email}
+                                                {partner.email ?? '—'}
                                             </a>
                                         </TableCell>
                                         <TableCell>{partner.sync}</TableCell>
