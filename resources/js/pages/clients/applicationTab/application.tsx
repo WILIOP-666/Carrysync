@@ -1,26 +1,16 @@
 import React, { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, 
 } from '@/components/ui/table';
 import type { SortDirection } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from '@/components/ui/dropdown-menu';
 import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import Pagination from '@/components/ui/pagination';
 import CustomFilter from '@/components/client/applicationComponent/customFilter';
 import type { ActiveFilter } from '@/components/client/applicationComponent/customFilter';
+import { formatUTCDate } from '@/lib/utils/date';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -29,12 +19,14 @@ interface Application {
     workflow: string;
     product: string;
     partner: string;
-    partnerSubtext: string;
-    salesForecast: string;
+    partnerSubtext?: string;
+    salesForecast?: string;
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
-
+    createdAt: string;
+    updatedAt: string;
+    partnerClientId?: string;
     workflow_id?: number;
     partner_id?: number;
     product_id?: number;
@@ -282,14 +274,14 @@ export default function ApplicationsTable({
                                     {/* Started Date */}
                                     <TableCell>
                                         <div className="text-xs">
-                                            {formatDate(app.startedDate)}
+                                            {formatUTCDate(app.createdAt)}
                                         </div>
                                     </TableCell>
 
                                     {/* Last Updated */}
                                     <TableCell>
                                         <div className="text-xs">
-                                            {formatDate(app.lastUpdated ?? app.startedDate)}
+                                            {formatUTCDate(app.updatedAt ?? app.createdAt)}
                                         </div>
                                     </TableCell>
 

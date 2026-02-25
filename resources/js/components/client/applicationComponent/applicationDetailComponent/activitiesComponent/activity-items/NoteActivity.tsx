@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Activity } from '@/pages/clients/applicationTab/applicationDetail/types';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { IconAssets } from '@/components/icon-assets';
+import { formatUTCDate } from '@/lib/utils/date';
 
 interface NoteActivityProps {
     activity: Activity;
@@ -52,7 +53,7 @@ export function NoteActivity({ activity, onRefresh }: NoteActivityProps) {
                         <span className="text-xs text-gray-500"> Created a Note</span>
                     </div>
                 </div>
-                <span className="text-xs text-gray-500 mt-1">{activity.created_at}</span>
+                <span className="text-xs text-gray-500 mt-1">{formatUTCDate(activity.created_at)}</span>
             </div>
             <hr className="w-full"/>
             <div className="py-4">
@@ -92,7 +93,10 @@ export function NoteActivity({ activity, onRefresh }: NoteActivityProps) {
                                 rows={3}
                             />
                         ) : (
-                            <p className="text-sm text-gray-600">{activity.description}</p>
+                            <div
+                                className="text-sm text-gray-600 note-content"
+                                dangerouslySetInnerHTML={{ __html: activity.description ?? '' }}
+                            />
                         )}
                     </div>
                 </div>

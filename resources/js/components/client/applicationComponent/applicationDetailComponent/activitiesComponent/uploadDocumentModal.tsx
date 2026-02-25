@@ -146,7 +146,7 @@ export default function UploadDocumentsModal({
                     </div>
 
                     {/* Body */}
-                    <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-5 space-y-5">
                         <div className="space-y-1.5">
                             <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
                                 Select Files <span className="text-crm-danger-400">*</span>

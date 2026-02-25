@@ -68,6 +68,7 @@ class ApplicationController extends Controller
         $applications = $query->get()->map(fn($app) => [
             'id'              => (string) $app->application_id,
             'clientName'      => $app->client?->name ?? '—',
+            'clientId'        => $app->client?->client_id ?? '—',
             'applicationName' => $app->application_name ?? '—',
             'workflow'        => $app->workflow?->workflow_name ?? '—',
             'product'         => $app->product?->name ?? '—',
@@ -80,12 +81,8 @@ class ApplicationController extends Controller
                 'completed'    => 'Completed',
                 default        => $app->status,
             },
-            'startedDate'     => $app->started_date
-                ? $app->started_date->format('d-m-Y')
-                : '—',
-            'lastUpdatedDate' => $app->updated_at
-                ? $app->updated_at->format('d-m-Y')
-                : '—',
+            'startedDate'     => $app->started_date,
+            'lastUpdatedDate' => $app->updated_at,
         ]);
 
         return Inertia::render('applications/index', [

@@ -109,6 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [ClientApplicationController::class, 'store'])->name('client-applications.store');
         Route::get('/{application}/detail', [ClientApplicationController::class, 'show'])->name('client-applications.show');
         Route::put('/{application}', [ClientApplicationController::class, 'update'])->name('client-applications.update');
+        Route::patch('/{application}/status', [ClientApplicationController::class, 'updateStatus'])->name('client-applications.updateStatus');
         Route::delete('/{application}', [ClientApplicationController::class, 'destroy'])->name('client-applications.destroy');
 
         // Get all activities

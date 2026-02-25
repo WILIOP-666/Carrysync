@@ -36,11 +36,14 @@ interface Application {
     workflow: string;
     product: string;
     partner: string;
-    partnerSubtext: string;
-    salesForecast: string;
+    partnerSubtext?: string;
+    salesForecast?: string;
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
+    createdAt: string;
+    updatedAt: string;
+    partnerClientId?: string;
     workflow_id?: number;
     partner_id?: number;
     product_id?: number;
@@ -147,6 +150,8 @@ export default function Detail({
     const [canMovePrevious, setCanMovePrevious] = useState(false);
     const [stageLoading, setStageLoading] = useState(false);
     const [progress, setProgress] = useState(0);
+    // Increment to force StageNavigation + all content tabs to re-fetch after a stage change
+    const [refreshKey, setRefreshKey] = useState<number>(0);
 
     // Restore selectedApplication from URL on initial load
     useEffect(() => {
@@ -247,12 +252,13 @@ export default function Detail({
 
     const handleNextStage = async () => {
         if (!selectedApplication || stageLoading) return;
-        if (!confirm('Move to the next stage?')) return;
         try {
             setStageLoading(true);
             await axios.post(`/client-applications/${selectedApplication.id}/stages/next`);
+            setRefreshKey(k => k + 1);  // re-fetch stage nav + all tab content
         } catch (err: any) {
-            alert(err.response?.data?.error ?? 'Failed to move to next stage');
+            console.error(err.response?.data?.error ?? 'Failed to move to next stage');
+            throw err; // re-throw so the header can show error notification
         } finally {
             setStageLoading(false);
         }
@@ -260,12 +266,13 @@ export default function Detail({
 
     const handlePreviousStage = async () => {
         if (!selectedApplication || stageLoading) return;
-        if (!confirm('Go back to the previous stage?')) return;
         try {
             setStageLoading(true);
             await axios.post(`/client-applications/${selectedApplication.id}/stages/previous`);
+            setRefreshKey(k => k + 1);  // re-fetch stage nav + all tab content
         } catch (err: any) {
-            alert(err.response?.data?.error ?? 'Failed to go to previous stage');
+            console.error(err.response?.data?.error ?? 'Failed to go to previous stage');
+            throw err; // re-throw so the header can show error notification
         } finally {
             setStageLoading(false);
         }
@@ -306,9 +313,10 @@ export default function Detail({
                                 onPreviousStage={handlePreviousStage}
                             />
 
-                            {/* Hidden stage navigation — state management only */}
+                            {/* Hidden stage navigation — key forces re-fetch after stage change */}
                             <div className="hidden">
                                 <StageNavigation
+                                    key={refreshKey}
                                     applicationId={selectedApplication.id}
                                     onStageChange={handleStageUpdate}
                                     headless={true}
@@ -319,6 +327,7 @@ export default function Detail({
                                 application={selectedApplication}
                                 activeAppTab={activeAppTab}
                                 onAppTabChange={handleAppTabChange}
+                                refreshTrigger={refreshKey}
                             />
                         </div>
                     );
@@ -418,23 +427,16 @@ export default function Detail({
                 {renderTabContent()}
             </div>
 
-            {/* Modals for Tasks, Notes, Appointments, and Applications */}
-            {isTaskPanelOpen && (
-                <div className="fixed inset-0 z-100 flex justify-end">
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsTaskPanelOpen(false)} />
-                    <div className="relative w-[50%] bg-[#EDEDF3] shadow-2xl p-6 h-screen overflow-y-auto animate-in slide-in-from-right duration-300">
-                        <CreateTaskForm
-                            open={isTaskPanelOpen}
-                            onClose={() => setIsTaskPanelOpen(false)}
-                            applicationId={selectedApplication?.id ?? ''}
-                            stageId={currentStage?.id ?? 0}
-                            stageTitle={currentStage?.name ?? 'General'}
-                            users={[]}
-                            onSuccess={() => setIsTaskPanelOpen(false)}
-                        />
-                    </div>
-                </div>
-            )}
+            {/* Create Task Drawer */}
+            <CreateTaskForm
+                open={isTaskPanelOpen}
+                onClose={() => setIsTaskPanelOpen(false)}
+                applicationId={selectedApplication?.id ?? ''}
+                stageId={currentStage?.id ?? 0}
+                stageTitle={currentStage?.name ?? 'General'}
+                users={[]}
+                onSuccess={() => setIsTaskPanelOpen(false)}
+            />
 
             {isNoteModalOpen && (
                 <div className="fixed inset-0 z-100 flex items-center justify-center p-4">

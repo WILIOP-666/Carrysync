@@ -113,6 +113,12 @@ class ClientActivityController extends Controller
                 auth()->id()
             );
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Successfully moved to next stage',
                 'current_stage' => [
@@ -174,6 +180,12 @@ class ClientActivityController extends Controller
                 auth()->id()
             );
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Successfully moved to previous stage',
                 'current_stage' => [
@@ -232,6 +244,12 @@ class ClientActivityController extends Controller
                 ]),
             ]);
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Note created successfully',
                 'activity' => [
@@ -280,6 +298,12 @@ class ClientActivityController extends Controller
                 }
             }
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Note updated successfully',
             ]);
@@ -304,6 +328,12 @@ class ClientActivityController extends Controller
             }
 
             $activity->delete();
+
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
 
             return response()->json([
                 'message' => 'Note deleted successfully',
@@ -394,6 +424,12 @@ class ClientActivityController extends Controller
                 'application_id' => $applicationId,
                 'attachments_created' => count($files),
                 'attachment_ids' => array_column($files, 'attachment_id'),
+            ]);
+
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
             ]);
 
             return response()->json([
@@ -595,7 +631,5 @@ class ClientActivityController extends Controller
                 throw new \Exception('Required documents are missing for this stage.');
             }
         }
-
-        // Add more validation rules as needed
     }
 }

@@ -213,7 +213,7 @@ export default function AddProspectModal({
 
                 {/* Scrollable Form Content */}
                 <form onSubmit={handleSubmit}>
-                    <div className="max-h-[calc(90vh-160px)] overflow-y-auto px-6 py-5">
+                    <div className="max-h-[calc(90vh-160px)] overflow-y-auto custom-scrollbar px-6 py-5">
                         <div className="space-y-6">
                             {/* Personal Information Section */}
                             <div className="space-y-4">

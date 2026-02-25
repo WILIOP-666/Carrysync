@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import { IconAssets } from '@/components/icon-assets';
 import { AppTooltip } from '@/components/ui/app-tooltip';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import { Skeleton } from '@mui/material';
+import { Stack } from '@mui/material';
 
 import { 
     Activity, 
@@ -104,10 +106,37 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
 
     if (loading) {
         return (
-            <div className="flex-1 rounded-lg border border-gray-200 bg-white shadow-sm">
-                <div className="p-6 text-center text-gray-500">
-                    Loading...
-                </div>
+            <div className="flex gap-4 h-full">
+                <Stack spacing={2} className='w-full'>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                </Stack>
             </div>
         );
     }

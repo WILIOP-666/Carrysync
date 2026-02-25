@@ -1,19 +1,16 @@
 import { ChevronDown, Download, Edit2, Plus, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import {
-    Table,
-    TableHeader,
-    TableBody,
-    TableRow,
-    TableHead,
-    TableCell,
-    SortDirection
-} from '@/components/ui/table';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+import { useNotification } from '@/contexts/NotificationContext';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SortDirection} from '@/components/ui/table';
 import Pagination from '@/components/ui/pagination';
 import { IconAssets } from '@/components/icon-assets';
 import { Avatar, AvatarFallback } from '@radix-ui/react-avatar';
 import { AppTooltip } from '@/components/ui/app-tooltip';
+import { Skeleton } from '@mui/material';
+import { Stack } from '@mui/material';
+
 
 
 interface Checklist {
@@ -49,6 +46,8 @@ interface DocumentsProps {
 }
 
 export default function Documents({ applicationId }: DocumentsProps) {
+    const { confirm: confirmAction } = useConfirmation();
+    const { showNotification } = useNotification();
     const [stages, setStages] = useState<Stage[]>([]);
     const [documents, setDocuments] = useState<Document[]>([]);
     const [loading, setLoading] = useState(true);
@@ -108,29 +107,35 @@ export default function Documents({ applicationId }: DocumentsProps) {
             });
 
             fetchDocuments();
-            alert('Document uploaded successfully');
+            showNotification('success', 'Document uploaded successfully');
         } catch (error) {
             console.error('Error uploading document:', error);
-            alert('Failed to upload document');
+            showNotification('error', 'Failed to upload document');
         }
     };
 
     const handleDeleteDocument = async (documentId: string) => {
-        if (!confirm('Are you sure you want to delete this document?')) return;
-
-        try {
-            await axios.delete(`/client-applications/${applicationId}/documents/${documentId}`);
-            fetchDocuments();
-            alert('Document deleted successfully');
-        } catch (error) {
-            console.error('Error deleting document:', error);
-            alert('Failed to delete document');
-        }
+        confirmAction({
+            title: 'Delete Document',
+            description: 'Are you sure you want to delete this document? This action cannot be undone.',
+            confirmText: 'Delete',
+            variant: 'destructive',
+            onConfirm: async () => {
+                try {
+                    await axios.delete(`/client-applications/${applicationId}/documents/${documentId}`);
+                    fetchDocuments();
+                    showNotification('success', 'Document deleted successfully');
+                } catch (error) {
+                    console.error('Error deleting document:', error);
+                    showNotification('error', 'Failed to delete document');
+                }
+            }
+        });
     };
 
     const handleDownloadAll = async () => {
         if (selectedDocuments.length === 0) {
-            alert('Please select documents to download');
+            showNotification('error', 'Please select documents to download');
             return;
         }
 
@@ -150,7 +155,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
             link.remove();
         } catch (error) {
             console.error('Error downloading documents:', error);
-            alert('Failed to download documents');
+            showNotification('error', 'Failed to download documents');
         }
     };
 
@@ -228,8 +233,20 @@ export default function Documents({ applicationId }: DocumentsProps) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-12">
-                <div className="text-gray-500">Loading documents...</div>
+            <div className="flex gap-4 h-full p-6">
+                <Stack spacing={2}>
+                    <Skeleton width={200} height={40} />
+                    <Skeleton width={200} height={40} />
+                    <Skeleton variant='rounded' width={200} height={200} />
+                </Stack>
+                <Stack spacing={2} className='w-full'>
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                </Stack>
             </div>
         );
     }

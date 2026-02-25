@@ -112,6 +112,8 @@ class ClientDocumentController extends Controller
             'checklist_item' => 'nullable|string|max:255',
         ]);
 
+        dd($request->all());
+
         return DB::transaction(function () use ($request, $application) {
             $file = $request->file('file');
 
@@ -158,6 +160,11 @@ class ClientDocumentController extends Controller
                 'file_type' => $file->getClientOriginalExtension(),
                 'file_size' => $file->getSize(),
                 'mime_type' => $file->getMimeType(),
+            ]);
+
+            // Create Update for application updated_at
+            Application::where('application_id', $application->id)->update([
+                'updated_at' => now(),
             ]);
 
             return response()->json([

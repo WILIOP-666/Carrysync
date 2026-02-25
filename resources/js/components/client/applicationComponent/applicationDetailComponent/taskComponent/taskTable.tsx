@@ -1,4 +1,7 @@
-import { Trash2, Edit2, MessageSquare, ChevronDown } from 'lucide-react';
+import { Trash2, Edit2, ChevronDown } from 'lucide-react';
+import axios from 'axios';
+import { useNotification } from '@/contexts/NotificationContext';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
 import {
     Table,
     TableHeader,
@@ -11,6 +14,12 @@ import {
 import { AppTooltip } from '@/components/ui/app-tooltip';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useMemo, useState } from 'react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface Task {
     id: number;
@@ -31,9 +40,9 @@ interface Task {
 interface TaskTableProps {
     applicationId: string;
     tasks: Task[];
-    users: any[];
     onTaskUpdated: () => void;
     onTaskDeleted: () => void;
+    onTaskClick: (task: Task) => void;
 }
 
 const priorityStyles: Record<string, { badge: string; dot: string }> = {
@@ -61,7 +70,7 @@ const priorityStyles: Record<string, { badge: string; dot: string }> = {
 
 const statusStyles: Record<string, string> = {
     to_do: 'bg-orange-50 text-orange-600 border-orange-100',
-    'in-progress': 'bg-indigo-50 text-indigo-600 border-indigo-100',
+    in_progress: 'bg-indigo-50 text-indigo-600 border-indigo-100',
     in_review: 'bg-blue-50 text-blue-600 border-blue-100',
     completed: 'bg-emerald-50 text-emerald-600 border-emerald-100',
 };
@@ -69,6 +78,7 @@ const statusStyles: Record<string, string> = {
 const formatStatusLabel = (status: string) => {
     switch (status) {
         case 'to_do': return 'To Do';
+        case 'in_progress': return 'In Progress';
         case 'in-progress': return 'In Progress';
         case 'in_review': return 'In Review';
         case 'completed': return 'Completed';
@@ -77,9 +87,16 @@ const formatStatusLabel = (status: string) => {
 };
 
 export default function TaskTable({
+    applicationId,
     tasks = [],
-    onTaskDeleted
+    onTaskUpdated,
+    onTaskDeleted,
+    onTaskClick,
 }: TaskTableProps) {
+    const { showNotification } = useNotification();
+    const { confirm } = useConfirmation();
+    const [updatingId, setUpdatingId] = useState<number | null>(null);
+    const [deletingId, setDeletingId] = useState<number | null>(null);
     const [sortConfig, setSortConfig] = useState<{ column: keyof Task | null, direction: SortDirection }>({
         column: null,
         direction: null
@@ -105,6 +122,50 @@ export default function TaskTable({
         });
     }, [tasks, sortConfig]);
 
+    const handleInlineUpdate = async (taskId: number, field: string, value: string) => {
+        setUpdatingId(taskId);
+        try {
+            await axios.put(`/client-applications/${applicationId}/tasks/${taskId}`, {
+                [field]: value
+            });
+            showNotification('success', `Task ${field} updated successfully`);
+            onTaskUpdated();
+        } catch (error: any) {
+            console.error(`Error updating task ${field}:`, error);
+            showNotification('error', `Failed to update task ${field}`);
+        } finally {
+            setUpdatingId(null);
+        }
+    };
+
+    const handleDeleteTask = (task: Task) => {
+        confirm({
+            title: 'Delete Task',
+            description: (
+                <span>
+                    Are you sure you want to delete{' '}
+                    <strong className="text-gray-900">{task.title}</strong>?{' '}
+                    This action cannot be undone.
+                </span>
+            ),
+            confirmText: 'Delete Task',
+            variant: 'destructive',
+            onConfirm: async () => {
+                setDeletingId(task.id);
+                try {
+                    await axios.delete(`/client-applications/${applicationId}/tasks/${task.id}`);
+                    showNotification('success', 'Task deleted successfully');
+                    onTaskDeleted();
+                } catch (error: any) {
+                    console.error('Error deleting task:', error);
+                    showNotification('error', error.response?.data?.error ?? 'Failed to delete task');
+                } finally {
+                    setDeletingId(null);
+                }
+            },
+        });
+    };
+
     if (tasks.length === 0) {
         return (
             <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center">
@@ -114,7 +175,7 @@ export default function TaskTable({
     }
 
     return (
-        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm mt-2">
+        <div className="overflow-y-auto w-full rounded-lg border border-gray-200 bg-white shadow-sm mt-2">
             <Table>
                 <TableHeader>
                     <TableRow className="bg-crm-grey-light-input border-b border-crm-stroke-light text-nowrap">
@@ -132,8 +193,7 @@ export default function TaskTable({
                         >
                             Category
                         </TableHead>
-                        <TableHead 
-                        >   
+                        <TableHead>   
                             Assignee
                         </TableHead>
                         <TableHead 
@@ -167,10 +227,19 @@ export default function TaskTable({
                         const priorityKey = task.priority?.toLowerCase() || 'medium';
                         const pStyle = priorityStyles[priorityKey] || priorityStyles.medium;
                         const statusKey = task.status?.toLowerCase().replace('-', '_') || 'to_do';
+                        const isUpdating = updatingId === task.id;
+                        const isDeleting = deletingId === task.id;
 
                         return (
-                            <TableRow key={task.id}>
-                                <TableCell> {task.title} </TableCell>
+                            <TableRow key={task.id} className={(isUpdating || isDeleting) ? "opacity-50 pointer-events-none" : ""}>
+                                <TableCell> 
+                                    <button 
+                                        onClick={() => onTaskClick(task)}
+                                        className="text-gray-900 hover:text-crm-primary-normal font-medium transition-colors cursor-pointer"
+                                    >
+                                        {task.title}
+                                    </button>
+                                </TableCell>
                                 <TableCell> {task.category || 'Follow Up'} </TableCell>
                                 <TableCell>
                                     <div className="flex items-center justify-left gap-2">
@@ -183,23 +252,53 @@ export default function TaskTable({
                                     </div>
                                 </TableCell>
                                 <TableCell>
-                                    <div className="flex items-center justify-center gap-1">
-                                        <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${pStyle.badge}`}>
-                                            <div className={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
-                                            <span className="text-[12px] font-medium leading-none">
-                                                {task.priority || 'Medium'}
-                                            </span>
-                                        </div>
-                                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
-                                    </div>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <button className="flex items-center justify-center gap-1 focus:outline-none cursor-pointer group">
+                                                <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors group-hover:border-crm-primary-normal/30 ${pStyle.badge}`}>
+                                                    <div className={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
+                                                    <span className="text-[12px] font-medium leading-none capitalize">
+                                                        {task.priority || 'Medium'}
+                                                    </span>
+                                                </div>
+                                                <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-crm-primary-normal transition-colors" />
+                                            </button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="center" className="min-w-40">
+                                            {Object.keys(priorityStyles).filter(k => k !== 'normal').map((p) => (
+                                                <DropdownMenuItem 
+                                                    key={p} 
+                                                    onClick={() => handleInlineUpdate(task.id, 'priority', p)}
+                                                    className="capitalize"
+                                                >
+                                                    <div className={`mr-2 h-2 w-2 rounded-full ${priorityStyles[p].dot}`} />
+                                                    {p}
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
                                 </TableCell>
                                 <TableCell>
-                                    <div className="flex items-center justify-center gap-1">
-                                        <div className={`rounded-full border px-3 py-1 text-[12px] font-medium ${statusStyles[statusKey] || statusStyles.to_do}`}>
-                                            {formatStatusLabel(task.status || 'to_do')}
-                                        </div>
-                                        <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
-                                    </div>
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <button className="flex items-center justify-center gap-1 focus:outline-none cursor-pointer group">
+                                                <div className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors group-hover:border-crm-primary-normal/30 ${statusStyles[statusKey] || statusStyles.to_do}`}>
+                                                    {formatStatusLabel(task.status || 'to_do')}
+                                                </div>
+                                                <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-crm-primary-normal transition-colors" />
+                                            </button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent align="center" className="min-w-[140px]">
+                                            {Object.keys(statusStyles).map((s) => (
+                                                <DropdownMenuItem 
+                                                    key={s} 
+                                                    onClick={() => handleInlineUpdate(task.id, 'status', s)}
+                                                >
+                                                    {formatStatusLabel(s)}
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
                                 </TableCell>
                                 <TableCell>
                                     <span className="text-sm text-gray-700">
@@ -209,14 +308,18 @@ export default function TaskTable({
                                 <TableCell>
                                     <div className="flex items-center justify-center gap-1">
                                         <AppTooltip message="Edit Task">
-                                            <button className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+                                            <button 
+                                                onClick={() => onTaskClick(task)}
+                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                                            >
                                                 <Edit2 className="h-4 w-4" />
                                             </button>
                                         </AppTooltip>
                                         <AppTooltip message="Delete Task">
                                             <button 
-                                                onClick={() => onTaskDeleted()}
-                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600"
+                                                onClick={() => handleDeleteTask(task)}
+                                                disabled={isDeleting}
+                                                className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </button>
