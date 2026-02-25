@@ -90,7 +90,7 @@ export default function UserTable({
     ];
 
     return (
-        <div className="rounded-xl border border-gray-200 overflow-hidden max-w-full">
+        <div className="overflow-hidden max-w-full">
             <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
                     <thead className="bg-gray-50 border-b border-gray-200">
@@ -285,14 +285,14 @@ export default function UserTable({
                                                     <Tooltip>
                                                         <TooltipTrigger asChild>
                                                             <button
-                                                                onClick={() => onResendInvitation?.(user.id)}
-                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-orange-50 transition-colors text-gray-500 hover:text-orange-600"
+                                                                disabled
+                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md text-gray-400 opacity-50 cursor-not-allowed"
                                                             >
                                                                 <Mail className="w-5 h-5" />
                                                             </button>
                                                         </TooltipTrigger>
                                                         <TooltipContent>
-                                                            <p>Resend Invitation</p>
+                                                            <p>Invitation Pending</p>
                                                         </TooltipContent>
                                                     </Tooltip>
                                                 </TooltipProvider>
@@ -327,13 +327,7 @@ export default function UserTable({
                                     </tr>
                                 ))}
                                 {/* Empty Row Padding */}
-                                {Array.from({ length: Math.max(0, 8 - users.length) }).map((_, index) => (
-                                    <tr key={`empty-${index}`} className="border-b border-gray-100 h-[53px]">
-                                        <td colSpan={7} className="px-4 py-3 text-center text-gray-400">
-                                            {/* Empty content to maintain height */}
-                                        </td>
-                                    </tr>
-                                ))}
+
                             </>
                         )}
                     </tbody>
@@ -342,7 +336,7 @@ export default function UserTable({
 
             {/* Pagination Footer */}
             {totalPages > 1 && (
-                <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600 bg-white rounded-b-lg">
+                <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600 bg-white">
                     {/* Previous Button */}
                     <button
                         onClick={() => onPageChange(Math.max(1, currentPage - 1))}
