@@ -31,6 +31,7 @@ class ClientController extends Controller
             'branch'
         ])->get();
 
+
         return Inertia::render('clients/index', [
             'clients' => $clients->map(function ($client) {
                 return [

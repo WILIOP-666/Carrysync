@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router } from '@inertiajs/react';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import React from 'react';
 import AddProspectModal from '@/components/client/addProspectModal';
 import EditProspectModal from '@/components/client/editProspectModal';
@@ -9,6 +9,7 @@ import HeaderContent from '@/components/ui/header-content';
 import type { DateFilterValue, DateRange } from '@/components/ui/header-content';
 import TableClient from '@/components/client/table-client';
 import type { Client } from '@/components/client/table-client';
+import { Button } from '@/components/ui/button';
 
 interface Assignee {
     id: number;
@@ -90,7 +91,7 @@ export default function ClientIndexPage({ clients, assignees, branches }: Props)
             <div className="flex flex-col h-full px-6">
                 {/* Filters and Search Area */}
                 <div className="flex items-center justify-between py-5">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center justify-between w-full gap-4">
                         {/* Search Bar */}
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -101,6 +102,14 @@ export default function ClientIndexPage({ clients, assignees, branches }: Props)
                                 onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
+                        <Button
+                            variant="default"
+                            className="h-9 text-xs border-[#D0D5DD] focus:ring-[#5555B6] focus:border-[#5555B6]"
+                            onClick={() => setIsProspectModalOpen(true)}
+                        >
+                            <Plus className="mr-2 h-4 w-4" />
+                            Add Prospect
+                        </Button>
                     </div>
 
                     <div className="flex items-center gap-2">

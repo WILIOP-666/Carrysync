@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class StagesDocument extends Model
 {
+    protected $primaryKey = 'stages_document_id';
+
     protected $fillable = [
         'document_type',
         'url',

@@ -22,83 +22,106 @@ class ClientDocumentController extends Controller
     {
         $application = Application::with('workflow')->findOrFail($applicationId);
 
-        // Debug: Check total attachments
-        $totalAttachments = Attachment::where('application_id', $applicationId)->count();
-        \Log::info('Fetching documents', [
-            'application_id' => $applicationId,
-            'total_attachments_in_db' => $totalAttachments,
-        ]);
+        // Ensure stages are initialized
+        if (!ApplicationStage::where('application_id', $applicationId)->exists()) {
+            (new \App\Services\WorkflowStageService())->initializeStages($application);
+        }
 
-        // Get all stages for this workflow
+        // Get all stages for this workflow with their required documents
         $stages = WorkflowStages::where('workflow_id', $application->workflow_id)
             ->where('is_active', true)
+            ->with(['documents.documentType'])
             ->orderBy('stage_order')
             ->get()
             ->map(function ($stage) use ($applicationId) {
-                // Get checklist items for this stage
-                $checklists = Attachment::where('application_id', $applicationId)
+                // 1. Get required documents from StagesDocument
+                $requiredDocs = $stage->documents->map(function($sd) use ($applicationId, $stage) {
+                    $docName = $sd->documentType ? $sd->documentType->document_name : $sd->document_type;
+                    
+                    // Check if an attachment already exists for this requirement
+                    // Matching by checklist_item name
+                    $attachment = Attachment::where('application_id', $applicationId)
+                        ->where('stages_id', $stage->workflow_stage_id)
+                        ->where('checklist_item', $docName)
+                        ->first();
+                        
+                    return [
+                        'id' => $attachment ? (string)$attachment->attachment_id : 'req_' . $sd->stages_document_id,
+                        'name' => $docName,
+                        'completed' => (bool)$attachment,
+                        'document_id' => $attachment ? (string)$attachment->attachment_id : null,
+                        'mandatory' => (bool)$sd->mandatory,
+                        'is_requirement' => true,
+                    ];
+                });
+
+                // 2. Get any other custom checklist items (uploaded but not in requirements)
+                $requiredDocNames = $stage->documents->map(function($sd) {
+                    return $sd->documentType ? $sd->documentType->document_name : $sd->document_type;
+                })->toArray();
+                
+                $customChecklists = Attachment::where('application_id', $applicationId)
                     ->where('stages_id', $stage->workflow_stage_id)
                     ->whereNotNull('checklist_item')
+                    ->whereNotIn('checklist_item', $requiredDocNames)
                     ->select('checklist_item', DB::raw('MAX(attachment_id) as attachment_id'))
                     ->groupBy('checklist_item')
                     ->get()
                     ->map(function ($item) {
                         $document = Attachment::find($item->attachment_id);
                         return [
-                            'id' => $document->attachment_id,
+                            'id' => (string)$document->attachment_id,
                             'name' => $item->checklist_item,
                             'completed' => true,
-                            'document_id' => $document->attachment_id,
+                            'document_id' => (string)$document->attachment_id,
+                            'mandatory' => false,
+                            'is_requirement' => false,
                         ];
                     });
 
+                $allChecklists = $requiredDocs->concat($customChecklists);
+
                 return [
-                    'id' => $stage->workflow_stage_id,
+                    'id' => (string)$stage->workflow_stage_id,
                     'title' => $stage->stages_name,
-                    'checklists' => $checklists,
-                    'isExpanded' => $checklists->count() > 0,
+                    'checklists' => $allChecklists,
+                    'isExpanded' => $allChecklists->count() > 0,
                 ];
             });
 
-        // Get ALL documents (not just with checklist_item)
-        $documents = Attachment::where('application_id', $applicationId)
+        // Get ALL documents for the table
+        $documentsList = Attachment::where('application_id', $applicationId)
             ->with(['uploadedBy', 'stage'])
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($doc) {
+                return [
+                    'id' => (string)$doc->attachment_id,
+                    'filename' => $doc->file_name,
+                    'size' => $doc->formatted_size,
+                    'stage' => $doc->stage ? $doc->stage->stages_name : 'No Stage',
+                    'addedBy' => [
+                        'name' => $doc->uploadedBy->name,
+                        'avatar' => strtoupper(substr($doc->uploadedBy->name, 0, 2)),
+                    ],
+                    'addedOn' => $doc->created_at->format('d-m-Y'),
+                    'type' => $doc->file_type,
+                    'download_url' => route('attachments.download', $doc->attachment_id),
+                ];
+            });
 
-        \Log::info('Documents fetched', [
-            'count' => $documents->count(),
-            'documents' => $documents->pluck('file_name'),
-        ]);
-
-        $documents = $documents->map(function ($doc) {
-            return [
-                'id' => $doc->attachment_id,
-                'filename' => $doc->file_name,
-                'size' => $doc->formatted_size,
-                'stage' => $doc->stage ? $doc->stage->stages_name : 'No Stage',
-                'addedBy' => [
-                    'name' => $doc->uploadedBy->name,
-                    'avatar' => strtoupper(substr($doc->uploadedBy->name, 0, 2)),
-                ],
-                'addedOn' => $doc->created_at->format('d-m-Y'),
-                'type' => $doc->file_type,
-                'download_url' => route('attachments.download', $doc->attachment_id),
-            ];
-        });
-
-        // Get document count
-        $totalDocuments = Attachment::where('application_id', $applicationId)->count();
-        $completedChecklists = Attachment::where('application_id', $applicationId)
-            ->whereNotNull('checklist_item')
-            ->distinct('checklist_item')
-            ->count();
+        // Stats
+        $totalDocuments = $documentsList->count();
+        
+        // Count total unique checklist items (required + custom)
+        $totalChecklistItems = $stages->sum(fn($stage) => count($stage['checklists']));
+        $completedChecklists = $stages->sum(fn($stage) => collect($stage['checklists'])->where('completed', true)->count());
 
         return response()->json([
-            'stages' => $stages,
-            'documents' => $documents,
+            'stages' => $stages->values()->all(),
+            'documents' => $documentsList->values()->all(),
             'stats' => [
-                'total_documents' => $totalDocuments,
+                'total_documents' => $totalChecklistItems > 0 ? $totalChecklistItems : $totalDocuments,
                 'completed_checklists' => $completedChecklists,
             ],
         ]);

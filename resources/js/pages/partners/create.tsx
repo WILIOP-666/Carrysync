@@ -12,10 +12,9 @@ import { type BreadcrumbItem } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
 import { City, Country, State } from 'country-state-city';
 import { Plus, Trash2 } from 'lucide-react';
-import { useMemo } from 'react';
-import PhoneInput from 'react-phone-input-2';
-import 'react-phone-input-2/lib/style.css';
+import { useMemo, useState } from 'react';
 import Select, { components } from 'react-select';
+import { PhoneNumberInput } from '@/components/common/PhoneNumberInput';
 
 const breadcrumbs: BreadcrumbItem[] = [
     { title: 'Partners', href: '/partners' },
@@ -109,6 +108,9 @@ export default function Create({
         ] as Branch[],
     });
 
+    // Separate state for the dial code (combined into data.phone on submit)
+    const [phoneCode, setPhoneCode] = useState('+61');
+
     // Memoize country options with flags (only loads once)
     const countryOptions = useMemo<CountryOption[]>(
         () =>
@@ -191,12 +193,19 @@ export default function Create({
     function submit(e: React.FormEvent) {
         e.preventDefault();
 
-        post(partners.store().url, {
-            preserveScroll: true,
-            onSuccess: () => {
-                reset();
-            },
-        });
+        // Combine dial code + digits before sending
+        const fullPhone = `${phoneCode} ${data.phone}`.trim();
+        setData('phone', fullPhone);
+
+        setTimeout(() => {
+            post(partners.store().url, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    reset();
+                    setPhoneCode('+61');
+                },
+            });
+        }, 0);
     }
 
     const addBranch = () => {
@@ -569,20 +578,15 @@ export default function Create({
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                 <div>
                                     <Label htmlFor="phone">Phone</Label>
-                                    <PhoneInput
-                                        country={'au'}
-                                        value={data.phone}
-                                        onChange={(val) =>
-                                            setData('phone', val)
-                                        }
-                                        inputStyle={{ width: '100%' }}
-                                        enableSearch={true}
-                                        searchPlaceholder="Search country..."
-                                        searchStyle={{
-                                            width: '100%',
-                                            padding: '8px',
-                                            marginBottom: '8px',
-                                        }}
+                                    <PhoneNumberInput
+                                        id="phone"
+                                        phoneCode={phoneCode}
+                                        phone={data.phone}
+                                        onPhoneCodeChange={setPhoneCode}
+                                        onPhoneChange={(val) => setData('phone', val)}
+                                        placeholder="Enter phone number"
+                                        error={errors.phone}
+                                        showHelpIcon={false}
                                     />
                                 </div>
 

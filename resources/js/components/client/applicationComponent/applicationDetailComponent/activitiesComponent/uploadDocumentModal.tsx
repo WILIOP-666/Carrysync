@@ -20,6 +20,8 @@ export default function UploadDocumentsModal({
     const [files, setFiles]               = useState<File[]>([]);
     const [loading, setLoading]           = useState(false);
     const [notification, setNotification] = useState<NotificationState | null>(null);
+    const [requirements, setRequirements] = useState<{name: string, stageTitle: string}[]>([]);
+    const [fileRequirements, setFileRequirements] = useState<Record<number, string>>({});
     const drawerRef                       = useRef<HTMLDivElement>(null);
     const dismissTimer                    = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -28,8 +30,31 @@ export default function UploadDocumentsModal({
         if (isOpen) {
             setFiles([]);
             setNotification(null);
+            setFileRequirements({});
+            fetchRequirements();
         }
     }, [isOpen]);
+
+    const fetchRequirements = async () => {
+        try {
+            const response = await axios.get(`/client-applications/${applicationId}/documents`);
+            // Get all pending requirements across all stages
+            const pendingReqs: {name: string, stageTitle: string}[] = [];
+            response.data.stages.forEach((stage: any) => {
+                stage.checklists.forEach((item: any) => {
+                    if (!item.completed && item.is_requirement) {
+                        pendingReqs.push({
+                            name: item.name,
+                            stageTitle: stage.title
+                        });
+                    }
+                });
+            });
+            setRequirements(pendingReqs);
+        } catch (error) {
+            console.error('Error fetching requirements:', error);
+        }
+    };
 
     /* Close on Escape */
     useEffect(() => {
@@ -77,8 +102,11 @@ export default function UploadDocumentsModal({
 
         try {
             const formData = new FormData();
-            files.forEach(file => {
+            files.forEach((file, index) => {
                 formData.append('documents[]', file);
+                if (fileRequirements[index]) {
+                    formData.append(`checklist_items[${index}]`, fileRequirements[index]);
+                }
             });
 
             await axios.post(`/client-applications/${applicationId}/activitydocuments`, formData, {
@@ -139,7 +167,7 @@ export default function UploadDocumentsModal({
                 <div className="bg-white rounded-lg h-full flex flex-col">
                     {/* Header */}
                     <div className="flex items-center justify-between px-5 py-4 border-b border-crm-stroke-light">
-                        <h2 className="text-sm font-semibold text-crm-grey-h1">Upload from your device</h2>
+                        <h2 className="text-sm font-semibold text-crm-grey-h1">Upload from your devices</h2>
                         <button type="button" onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-full text-crm-grey-h4 hover:bg-crm-main-fill-bg transition-colors cursor-pointer" aria-label="Close">
                             <IconAssets name="close-outline" />
                         </button>
@@ -179,36 +207,56 @@ export default function UploadDocumentsModal({
                                 </h3>
                                 <div className="space-y-2">
                                     {files.map((file, index) => (
-                                        <div
-                                            key={index}
-                                            className="flex items-center justify-between rounded-xl border border-crm-stroke-light bg-white p-3 shadow-sm transition-all hover:border-crm-primary-normal/30">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex items-center justify-center rounded-lg">
-                                                    <IconAssets 
-                                                        name={(() => {
-                                                            const ext = file.name.split('.').pop()?.toLowerCase();
-                                                            if (ext === 'pdf') return 'pdf_primary';
-                                                            if (ext === 'doc') return 'doc_primary';
-                                                            if (ext === 'docx') return 'docx_primary';
-                                                            if (ext === 'xls' || ext === 'xlsx') return 'xls_primary';
-                                                            return 'pdf_primary';
-                                                        })()} 
-                                                        className="w-10 h-10 text-crm-grey-h3" 
-                                                    />
+                                            <div
+                                                key={index}
+                                                className="flex flex-col gap-3 rounded-xl border border-crm-stroke-light bg-white p-3 shadow-sm transition-all hover:border-crm-primary-normal/30">
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="flex items-center justify-center rounded-lg">
+                                                            <IconAssets 
+                                                                name={(() => {
+                                                                    const ext = file.name.split('.').pop()?.toLowerCase();
+                                                                    if (ext === 'pdf') return 'pdf_primary';
+                                                                    if (ext === 'doc') return 'doc_primary';
+                                                                    if (ext === 'docx') return 'docx_primary';
+                                                                    if (ext === 'xls' || ext === 'xlsx') return 'xls_primary';
+                                                                    return 'pdf_primary';
+                                                                })()} 
+                                                                className="w-10 h-10 text-crm-grey-h3" 
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm font-medium text-crm-grey-h1 truncate max-w-64">
+                                                                {file.name}
+                                                            </p>
+                                                            <p className="text-xs text-crm-grey-h4">
+                                                                {formatFileSize(file.size)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                    <button onClick={() => removeFile(index)} className="p-2 cursor-pointer text-crm-grey-h4 rounded-full transition-colors hover:bg-crm-danger-400/10 hover:text-crm-danger-400" title="Remove file">
+                                                        <IconAssets name="close-outline" className="w-5 h-5" />
+                                                    </button>
                                                 </div>
-                                                <div>
-                                                    <p className="text-sm font-medium text-crm-grey-h1 truncate max-w-64">
-                                                        {file.name}
-                                                    </p>
-                                                    <p className="text-xs text-crm-grey-h4">
-                                                        {formatFileSize(file.size)}
-                                                    </p>
+
+                                                {/* Requirement Selector */}
+                                                <div className="pt-2 border-t border-crm-stroke-light">
+                                                    <label className="block text-xs font-bold text-crm-grey-h4 uppercase tracking-wider mb-1.5">
+                                                        Associate with Requirement
+                                                    </label>
+                                                    <select 
+                                                        value={fileRequirements[index] || ''} 
+                                                        onChange={(e) => setFileRequirements(prev => ({...prev, [index]: e.target.value}))}
+                                                        className="w-full text-[13px] rounded-lg border border-crm-stroke-light bg-crm-grey-light-input py-2 px-3 focus:ring-1 focus:ring-crm-primary-normal focus:border-crm-primary-normal outline-none transition-all cursor-pointer">
+                                                        <option value="">No Stage Requirement (Custom Upload)</option>
+                                                        {requirements.map((req, i) => (
+                                                            <option key={i} value={req.name}>
+                                                                [{req.stageTitle}] {req.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
                                                 </div>
                                             </div>
-                                            <button onClick={() => removeFile(index)} className="p-2 cursor-pointer text-crm-grey-h4 rounded-full transition-colors" title="Remove file">
-                                                <IconAssets name="close-outline" className="w-6 h-6" />
-                                            </button>
-                                        </div>
                                     ))}
                                 </div>
                             </div>

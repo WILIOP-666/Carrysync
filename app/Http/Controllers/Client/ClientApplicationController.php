@@ -70,7 +70,7 @@ class ClientApplicationController extends Controller
 
         $application = Application::create($validated);
 
-        return redirect()->route('clients.show', $validated['client_id'])
+        return redirect()->to(route('clients.show', $validated['client_id']) . '?tab=Applications')
             ->with('success', 'Application created successfully.');
     }
 
@@ -148,7 +148,7 @@ class ClientApplicationController extends Controller
 
         $application->update($validated);
 
-        return redirect()->route('clients.show', $application->client_id)
+        return redirect()->to(route('clients.show', $application->client_id) . '?tab=Applications')
             ->with('success', 'Application updated successfully.');
     }
 
