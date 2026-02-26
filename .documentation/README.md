@@ -1,24 +1,27 @@
-# Interlace CRM Documentation
+# 📘 Interlace CRM – Developer Documentation
 
-Welcome to the central documentation hub for the Interlace CRM project. This documentation is designed to be accessible to everyone—from developers to project managers.
+Welcome to the central documentation hub for the **Interlace CRM** project. This documentation is designed to be comprehensive and useful for all developers — whether you are onboarding for the first time or looking for a specific reference.
 
-## 📖 Available Guides
+---
 
-1.  **[Component Usage Guide](./ComponentGuide.md)**
-    *   Learn about high-level components like Notifications and Confirmation Modals.
-    *   Best for: Understanding how to interact with the app.
+## 📖 Documentation Index
 
-2.  **[UI Components Library](./UIComponents.md)**
-    *   A catalog of the atomic building blocks (buttons, inputs, etc.).
-    *   Best for: Designing or modifying UI screens.
-
-3.  **[Project Structure & Map](./ProjectStructure.md)**
-    *   An overview of the folder structure and where different types of code live.
-    *   Best for: Navigating the codebase.
+| File | Description | Best For |
+|------|-------------|----------|
+| [Architecture Overview](./Architecture.md) | Tech stack, system architecture, request lifecycle | New developers, system understanding |
+| [Project Structure](./ProjectStructure.md) | Folder map and what each directory does | Navigating the codebase |
+| [Data Models & Database](./DataModels.md) | All Eloquent models, their relationships, and DB schema | Backend & database work |
+| [API & Routes Reference](./APIRoutes.md) | Full list of all routes, grouped by module | Backend & frontend API calls |
+| [Frontend Guide](./FrontendGuide.md) | Pages, components, contexts, hooks, and patterns | Frontend/React development |
+| [Component Guide](./ComponentGuide.md) | Reusable high-level component usage (Notifications, Modals) | Any UI work |
+| [UI Components Library](./UIComponents.md) | Atomic building block components (Buttons, Inputs, etc.) | Designing or modifying screens |
+| [Workflow & Stage System](./WorkflowSystem.md) | How workflows, stages, and application progression work | Application/workflow features |
 
 ---
 
 ## 🛠️ Contribution Guidelines
+
 - **Consistency is key:** Always use existing UI components before building new ones.
-- **Document as you go:** If you create a new reusable component, add a brief note about it in the `ComponentGuide.md`.
-- **User First:** Designs should prioritize clarity and ease of use for the end-user.
+- **Document as you go:** If you create a new reusable component, add a brief note in `ComponentGuide.md`.
+- **User First:** Designs should prioritize clarity and ease of use.
+- **Keep docs updated:** Update this documentation when you add or significantly change a feature.

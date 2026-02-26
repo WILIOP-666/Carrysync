@@ -236,7 +236,7 @@ function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }
                     )}
                 </div>
                 {!isLast && (
-                    <div className={`w-0.5 flex-1 ${isExpanded ? 'min-h-[200px]' : 'h-6'} bg-gray-300`}></div>
+                    <div className={`w-0.5 flex-1 ${isExpanded ? 'h-full' : 'h-6'} bg-gray-300`}></div>
                 )}
             </div>
 
@@ -343,8 +343,8 @@ function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }
 
                 {/* Empty State */}
                 {isExpanded && stage.activities.length === 0 && (
-                    <div className="mt-4 rounded-lg border border-purple-200 bg-purple-50 p-8 text-center">
-                        <p className="text-sm text-gray-500">No activities in this stage yet</p>
+                    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center mt-3">
+                        <p className="text-sm text-gray-500">No activities found for this stage.</p>
                     </div>
                 )}
             </div>

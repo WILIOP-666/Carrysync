@@ -1,102 +1,195 @@
 # Interlace CRM - Component Usage Guide
 
-Welcome to the Interlace CRM component documentation. This guide is designed to help you understand the reusable parts of our application and how to use them to maintain a consistent and professional user interface.
-
-## 🌟 Core UI Principles
-- **Clarity:** Every action should be clear to the user.
-- **Consistency:** Use the same component for the same type of action (e.g., all deletions should use the same confirmation style).
-- **Feedback:** Always provide feedback when an action is successful or has failed.
+This guide covers the high-level, shared components you will interact with most frequently as a developer.
 
 ---
 
-## 📢 Notifications (Banners)
-We use a global notification system to show success or error messages at the top of the screen.
+## 🌟 Core UI Principles
 
-### How to use:
-When an action is successful (like saving a document), you call the "Show Notification" command.
+- **Clarity:** Every action should be clear to the user. Use descriptive button labels (not just "OK").
+- **Consistency:** Use the same component for the same type of action (e.g., all deletions use the same confirmation modal style).
+- **Feedback:** Always provide feedback when an action is successful or has failed — use `showNotification`.
+- **Safety:** Always confirm before destructive actions using `useConfirmation`.
 
-**Example usage in code:**
-```javascript
-const { showNotification } = useNotification();
+---
 
-// To show a success message:
-showNotification('success', 'Document saved successfully!');
+## 📢 Notifications (Banner)
 
-// To show an error message:
-showNotification('error', 'There was a problem saving the document.');
+We use a global notification system to show success or error banners at the top of the screen.
+
+**Context:** `resources/js/contexts/NotificationContext.tsx`
+**Component:** `resources/js/components/common/banner-notification.tsx`
+
+### Usage:
+```tsx
+import { useNotification } from '@/contexts/NotificationContext';
+
+export default function MyComponent() {
+    const { showNotification } = useNotification();
+
+    const handleSave = async () => {
+        try {
+            // ... save logic
+            showNotification('success', 'Saved successfully!');
+        } catch {
+            showNotification('error', 'Something went wrong.');
+        }
+    };
+}
 ```
 
-**What the user sees:**
-A sliding banner appears at the top of the screen with a green (success) or red (error) background. It stays for 5 seconds and then disappears automatically.
+### Types:
+- `'success'` — Green banner with checkmark
+- `'error'` — Red banner with X icon
+
+### Auto-dismiss:
+Notifications disappear automatically after **5 seconds**. The user can also dismiss manually.
+
+### Inertia Flash:
+If your backend returns `->with('success', '...')` or `->with('error', '...')`, the notifications will appear automatically without any extra frontend code.
 
 ---
 
 ## ❓ Confirmation Modals (Pop-ups)
-Before doing something permanent, like deleting a record, we always ask for confirmation.
 
-### How to use:
-We have a global "Confirm" command that will pop up a window asking the user if they are sure.
+Before any permanent or destructive action, always ask for confirmation.
 
-**Example usage in code:**
-```javascript
-const { confirm } = useConfirmation();
+**Context:** `resources/js/contexts/ConfirmationContext.tsx`
+**Component:** `resources/js/components/ui/confirmation-dialog.tsx`
 
-confirm({
-    title: 'Delete Document',
-    description: 'Are you sure you want to delete this? This action cannot be undone.',
-    confirmText: 'Delete',
-    variant: 'destructive', // Makes the button red
-    onConfirm: () => {
-        // Logic to delete the item
-    }
-});
+### Usage:
+```tsx
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+
+export default function MyComponent() {
+    const { confirm } = useConfirmation();
+
+    const handleDelete = (id: string) => {
+        confirm({
+            title: 'Delete Application',
+            description: 'Are you sure? This action cannot be undone.',
+            confirmText: 'Delete',       // Optional, default: "Confirm"
+            cancelText: 'Cancel',        // Optional, default: "Cancel"
+            variant: 'destructive',       // Makes confirm button red
+            onConfirm: () => {
+                router.delete(`/client-applications/${id}`);
+            }
+        });
+    };
+}
 ```
 
-**Types of variants:**
-- `primary`: Standard blue button (for normal confirmations).
-- `destructive`: Red button (for deletions or dangerous actions).
+### Variants:
+| Variant | Button Color | When to Use |
+|---------|-------------|-------------|
+| `'default'` | Blue | Standard confirmations, status changes |
+| `'destructive'` | Red | Deletions, irreversible actions |
 
 ---
 
 ## 📑 Tables & Pagination
-Tables are used to display lists of data (like clients or documents).
+
+Tables display lists of data. Standardized across the app with sorting and pagination.
 
 ### Features:
-1. **Sorting:** Click on the table headers (like "Name" or "Date") to sort the list.
-2. **Select All:** Use the checkbox at the top to select multiple items at once.
-3. **Pagination:** If there are many items, use the page numbers at the bottom to navigate. You can also change how many items are shown per page.
+1. **Sorting:** Click column headers to sort ascending/descending
+2. **Select All:** Checkbox at the top selects all visible items
+3. **Bulk Actions:** Appear when items are selected
+4. **Pagination:** Page numbers at the bottom; configurable per-page count
+
+### Key Table Components:
+- `resources/js/components/client/table-client.tsx` — Client list table
+- `resources/js/components/client/applicationComponent/applicationDetailComponent/taskComponent/taskTable.tsx` — Task table
 
 ---
 
-## 🛠️ Rich Text Editor
-Used whenever the user needs to write notes or descriptions with formatting.
+## 📝 Rich Text Editor
 
-### How to use:
-- **Bold/Italic:** Standard formatting buttons.
-- **Lists:** Bullet points or numbered lists.
-- **Links:** Highlight text and click the link icon to add a URL.
+Used for notes and longer descriptions with formatting.
+
+**Component:** `resources/js/components/RichTextEditor.tsx`
+
+### Features:
+- Bold, Italic, Underline
+- Bullet and numbered lists
+- Undo/Redo
+- Auto-saves content as HTML string
+
+### Usage:
+```tsx
+import RichTextEditor from '@/components/RichTextEditor';
+
+<RichTextEditor
+    content={noteContent}
+    onChange={(html) => setNoteContent(html)}
+/>
+```
 
 ---
 
 ## 📁 File Upload (Dropzone)
-A dedicated area where you can drag and drop files to upload them.
+
+**Component:** `resources/js/components/Dropzone.tsx`
 
 ### Features:
-- **Visual Feedback:** Changes color when a file is dragged over it.
-- **Validation:** Only allows specific file types (like PDF, JPG, DOCX).
-- **Size Limit:** Prevents uploading files that are too large.
+- Drag-and-drop or click-to-browse
+- Visual feedback when file is dragged over
+- Validates file types and size limits
+- Returns file object for form submission
 
 ---
 
 ## 🧩 Breadcrumbs
-Located at the top of the page, showing the user where they are in the app.
 
-**Example:** `Settings > Services > Products`
-Clicking on any part of the path will navigate the user back to that section.
+Located at the top of the page, showing the user their current location.
+
+**Component:** `resources/js/components/breadcrumbs.tsx`
+
+**Example:** `Clients > John Doe > Consultation Application > Activities`
 
 ---
 
-## 💡 Best Practices for Adding Components
-1. **Don't reinvent the wheel:** Check if a component already exists in `@/components/ui` or `@/components/common` before building a new one.
-2. **Use Descriptive Titles:** When using modals, make the title very clear (e.g., "Confirm Deletion" instead of just "Warning").
-3. **Handle Loading States:** If an action takes time, show a loading indicator or disable the button to prevent multiple clicks.
+## 🔔 AppTooltip
+
+A wrapper around a tooltip that appears on hover to explain icons and buttons.
+
+**Component:** `resources/js/components/ui/app-tooltip.tsx`
+
+### Usage:
+```tsx
+import { AppTooltip } from '@/components/ui/app-tooltip';
+
+<AppTooltip message="Upload Document">
+    <button onClick={handleUpload}>
+        <IconAssets name="upload-outline" />
+    </button>
+</AppTooltip>
+```
+
+---
+
+## 🖼️ IconAssets
+
+A centralized icon component wrapper that uses named icon strings.
+
+**Component:** `resources/js/components/icon-assets.tsx`
+
+### Usage:
+```tsx
+import { IconAssets } from '@/components/icon-assets';
+
+<IconAssets name="upload-outline" />
+<IconAssets name="note-outline" />
+<IconAssets name="email-outline" />
+<IconAssets name="calendar-outline" />
+```
+
+---
+
+## 💡 Best Practices
+
+1. **Don't reinvent the wheel:** Check `@/components/ui` and `@/components/common` before building new components.
+2. **Use descriptive confirmations:** Modal titles like "Delete Application" instead of "Warning".
+3. **Handle loading states:** Disable buttons while async operations run to prevent double-submission.
+4. **Always show feedback:** Every user action should result in a notification (success or error).
+5. **Use TypeScript:** Define proper types/interfaces for all props.

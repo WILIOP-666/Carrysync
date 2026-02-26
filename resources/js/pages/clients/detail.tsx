@@ -299,7 +299,7 @@ export default function Detail({
             case 'Applications':
                 if (viewingApplicationDetail && selectedApplication) {
                     return (
-                        <div className="px-6 pb-6 bg-crm-main-fill-bg/50">
+                        <div className="px-6 pb-6 bg-crm-main-fill-bg/50 min-h-screen">
                             {/* Application detail header card */}
                             <ApplicationDetailHeader
                                 application={selectedApplication}
