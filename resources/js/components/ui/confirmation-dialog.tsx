@@ -55,8 +55,8 @@ export default function ConfirmationDialog({
                         className={cn(
                             "text-white transition-colors",
                             variant === 'destructive'
-                                ? "bg-red-600 hover:bg-red-700 focus:ring-red-600"
-                                : "bg-blue-600 hover:bg-blue-700 focus:ring-blue-600"
+                                ? "bg-crm-danger-500 hover:bg-crm-danger-600 focus:ring-crm-danger-500"
+                                : "bg-crm-primary-normal hover:bg-crm-primary-dark focus:ring-crm-primary-normal"
                         )}
                     >
                         {confirmText}

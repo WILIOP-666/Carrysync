@@ -10,6 +10,7 @@ import { ChevronDown, Edit, Eye, Mail, MoreHorizontal, Trash2, UserCog } from 'l
 import { Link } from '@inertiajs/react';
 import type { SortDirection } from '@/components/ui/table';
 import Pagination from '../ui/pagination';
+import { formatUTCDate } from '@/lib/utils/date';
 
 export interface Application {
     id: string;
@@ -165,7 +166,6 @@ export default function TableClient({
                         <TableHead> Followers </TableHead>
                         <TableHead> Status </TableHead>
                         <TableHead sortable sortDirection={getSortDir('application')} onSort={() => handleSort('application')}> Application </TableHead>
-                        <TableHead sortable sortDirection={getSortDir('lastUpdated')} onSort={() => handleSort('lastUpdated')}> Last Updated </TableHead>
                         <TableHead className="w-12 text-center">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -297,7 +297,6 @@ export default function TableClient({
                                     </div>
                                 </TableCell>
                                 <TableCell>{client.application}</TableCell>
-                                <TableCell>{client.lastUpdated}</TableCell>
                                 <TableCell>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -393,7 +392,12 @@ export default function TableClient({
                                                     }).map((app) => (
                                                         <TableRow key={app.id}>
                                                             <TableCell><Checkbox /></TableCell>
-                                                            <TableCell>{app.name}</TableCell>
+                                                            <TableCell> 
+                                                                <a href={`/clients/${client.id}/detail?tab=Applications&app=${app.id}&appTab=activities`} className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal">
+                                                                    <span className="text-xs truncate" title={app.product}>{app.product}</span>
+                                                                    <span className="text-[8px] truncate text-crm-grey-h3" title={app.partner}>{app.partner}</span>
+                                                                </a>
+                                                            </TableCell>
                                                             <TableCell>{app.workflow}</TableCell>
                                                             <TableCell>{app.currentState}</TableCell>
                                                             <TableCell>{app.salesForecast}</TableCell>
@@ -412,8 +416,8 @@ export default function TableClient({
                                                                 )}>
                                                                 {app.status}
                                                             </TableCell>
-                                                            <TableCell>{app.startedDate}</TableCell>
-                                                            <TableCell>{app.lastUpdated}</TableCell>
+                                                            <TableCell>{formatUTCDate(app.startedDate)}</TableCell>
+                                                            <TableCell>{formatUTCDate(app.lastUpdated)}</TableCell>
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>

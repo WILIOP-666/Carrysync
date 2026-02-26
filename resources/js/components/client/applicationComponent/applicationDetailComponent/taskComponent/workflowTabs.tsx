@@ -1,6 +1,7 @@
 import { ListTodo, Check } from 'lucide-react';
 import { useState } from 'react';
 import CreateTaskForm from './createTaskForm';
+import UpdateTaskForm from './updateTaskForm';
 // ✅ Make sure this is importing the TABLE component, not the page wrapper
 import TaskTable from './taskTable';
 
@@ -26,6 +27,8 @@ export function WorkflowTabs({
         id: number;
         title: string;
     } | null>(null);
+    const [selectedTask, setSelectedTask] = useState<any>(null);
+    const [openUpdateModal, setOpenUpdateModal] = useState(false);
 
     const [expandedStages, setExpandedStages] = useState<Record<number, boolean>>(() => {
         const initial: Record<number, boolean> = {};
@@ -52,12 +55,19 @@ export function WorkflowTabs({
 
     const handleCloseModal = () => {
         setOpenCreateModal(false);
+        setOpenUpdateModal(false);
         setSelectedStage(null);
+        setSelectedTask(null);
     };
 
     const handleTaskCreated = () => {
         onTaskCreated();
         handleCloseModal();
+    };
+
+    const handleTaskClick = (task: any) => {
+        setSelectedTask(task);
+        setOpenUpdateModal(true);
     };
 
     if (!stages || stages.length === 0) {
@@ -143,13 +153,13 @@ export function WorkflowTabs({
                         </div>
 
                         {isExpanded && (
-                            <div className="mt-2 text-nowrap">
+                            <div className="mt-2 w-full overflow-x-auto">
                                 <TaskTable
                                     applicationId={applicationId}
                                     tasks={stage.tasks || []}
-                                    users={users}
                                     onTaskUpdated={onTaskUpdated}
                                     onTaskDeleted={onTaskDeleted}
+                                    onTaskClick={handleTaskClick}
                                 />
                             </div>
                         )}
@@ -158,43 +168,26 @@ export function WorkflowTabs({
             );
         })}
 
-            {/* Create Task Modal */}
-            {openCreateModal && selectedStage && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        zIndex: 9999,
-                        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                        overflowY: 'auto',
-                    }}
-                    onClick={handleCloseModal}
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                            minHeight: '100vh',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '16px',
-                        }}
-                    >
-                        <CreateTaskForm
-                            applicationId={applicationId}
-                            stageId={selectedStage.id}
-                            stageTitle={selectedStage.title}
-                            users={users}
-                            open={openCreateModal}
-                            onClose={handleCloseModal}
-                            onSuccess={handleTaskCreated}
-                        />
-                    </div>
-                </div>
-            )}
+            {/* Create Task Drawer */}
+            <CreateTaskForm
+                applicationId={applicationId}
+                stageId={selectedStage?.id ?? 0}
+                stageTitle={selectedStage?.title ?? ''}
+                users={users}
+                open={openCreateModal}
+                onClose={handleCloseModal}
+                onSuccess={handleTaskCreated}
+            />
+
+            {/* Update Task Drawer */}
+            <UpdateTaskForm
+                applicationId={applicationId}
+                task={selectedTask}
+                users={users}
+                open={openUpdateModal}
+                onClose={handleCloseModal}
+                onSuccess={onTaskUpdated}
+            />
         </div>
     );
 }

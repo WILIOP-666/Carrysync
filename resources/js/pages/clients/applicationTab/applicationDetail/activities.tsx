@@ -4,6 +4,8 @@ import { Check } from 'lucide-react';
 import { IconAssets } from '@/components/icon-assets';
 import { AppTooltip } from '@/components/ui/app-tooltip';
 import { ArrowUp, ArrowDown } from 'lucide-react';
+import { Skeleton } from '@mui/material';
+import { Stack } from '@mui/material';
 
 import { 
     Activity, 
@@ -104,10 +106,37 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
 
     if (loading) {
         return (
-            <div className="flex-1 rounded-lg border border-gray-200 bg-white shadow-sm">
-                <div className="p-6 text-center text-gray-500">
-                    Loading...
-                </div>
+            <div className="flex gap-4 h-full">
+                <Stack spacing={2} className='w-full'>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                </Stack>
             </div>
         );
     }
@@ -207,7 +236,7 @@ function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }
                     )}
                 </div>
                 {!isLast && (
-                    <div className={`w-0.5 flex-1 ${isExpanded ? 'min-h-[200px]' : 'h-6'} bg-gray-300`}></div>
+                    <div className={`w-0.5 flex-1 ${isExpanded ? 'h-full' : 'h-6'} bg-gray-300`}></div>
                 )}
             </div>
 
@@ -314,8 +343,8 @@ function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }
 
                 {/* Empty State */}
                 {isExpanded && stage.activities.length === 0 && (
-                    <div className="mt-4 rounded-lg border border-purple-200 bg-purple-50 p-8 text-center">
-                        <p className="text-sm text-gray-500">No activities in this stage yet</p>
+                    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center mt-3">
+                        <p className="text-sm text-gray-500">No activities found for this stage.</p>
                     </div>
                 )}
             </div>

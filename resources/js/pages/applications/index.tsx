@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils';
 import AppLayout from '@/layouts/app-layout';
 import { Head, usePage, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { SortDirection } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,10 +14,12 @@ import Pagination from '../../components/ui/pagination';
 import CustomFilter from '@/components/client/applicationComponent/customFilter';
 import AddApplicationModal from '@/components/client/applicationComponent/addApplication';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { formatUTCDate } from '@/lib/utils/date';
 
 interface Application {
     id: string;
     clientName: string;
+    clientId: string;
     applicationName: string;
     workflow: string;
     product: string;
@@ -315,7 +316,7 @@ export default function ApplicationsIndexPage() {
                                         <Checkbox />
                                     </TableCell>
                                     <TableCell className="max-w-40">
-                                        <a href='#' className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal">
+                                        <a href={`/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`} className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal">
                                             <span className="text-xs truncate" title={application.product}>{application.product}</span>
                                             <span className="text-[8px] truncate text-crm-grey-h3" title={application.partner}>{application.partner}</span>
                                         </a>
@@ -349,10 +350,10 @@ export default function ApplicationsIndexPage() {
                                         {application.status}
                                     </TableCell>
                                     <TableCell>
-                                        <div className="text-xs">{formatDate(application.startedDate)}</div>
+                                        <div className="text-xs">{formatUTCDate(application.startedDate)}</div>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="text-xs">{formatDate(application.lastUpdatedDate)}</div>
+                                        <div className="text-xs">{formatUTCDate(application.lastUpdatedDate)}</div>
                                     </TableCell>
                                     <TableCell>
                                         <DropdownMenu>

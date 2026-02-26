@@ -24,6 +24,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
+use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\UserTeamController;
 
 Route::get('/', function () {
@@ -111,6 +112,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [ClientApplicationController::class, 'store'])->name('client-applications.store');
         Route::get('/{application}/detail', [ClientApplicationController::class, 'show'])->name('client-applications.show');
         Route::put('/{application}', [ClientApplicationController::class, 'update'])->name('client-applications.update');
+        Route::patch('/{application}/status', [ClientApplicationController::class, 'updateStatus'])->name('client-applications.updateStatus');
         Route::delete('/{application}', [ClientApplicationController::class, 'destroy'])->name('client-applications.destroy');
 
         // Get all activities
@@ -250,6 +252,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{task}/edit', 'edit')->name('edit');
         Route::put('/{task}', 'update')->name('update');
         Route::delete('/{task}', 'destroy')->name('destroy');
+    });
+
+    Route::prefix('documentation')->controller(DocumentationController::class)->name('documentation.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/architecture', 'architecture')->name('architecture');
+        Route::get('/structure', 'structure')->name('structure');
+        Route::get('/data-models', 'dataModels')->name('data-models');
+        Route::get('/api-routes', 'apiRoutes')->name('api-routes');
+        Route::get('/frontend', 'frontend')->name('frontend');
+        Route::get('/components', 'components')->name('components');
+        Route::get('/ui-library', 'uiLibrary')->name('ui-library');
+        Route::get('/style-guide', 'styleGuide')->name('style-guide');
+        Route::get('/workflow-system', 'workflowSystem')->name('workflow-system');
+        Route::get('/branch-guideline', 'branchGuideline')->name('branch-guideline');
+        Route::get('/pr-guideline', 'prGuideline')->name('pr-guideline');
+        Route::get('/qa-guideline', 'qaGuideline')->name('qa-guideline');
     });
 
     Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {

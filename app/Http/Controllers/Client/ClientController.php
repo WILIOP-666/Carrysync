@@ -26,9 +26,11 @@ class ClientController extends Controller
             'applications.workflow',
             'applications.partner',
             'applications.product',
+            'applications.currentStage.stage',
             'assignee',
             'branch'
         ])->get();
+
 
         return Inertia::render('clients/index', [
             'clients' => $clients->map(function ($client) {
@@ -61,7 +63,7 @@ class ClientController extends Controller
                         'count' => $client->applications->count(),
                     ],
                     'application' => $client->applications->count(),
-                    'lastUpdated' => $client->updated_at ? $client->updated_at->format('d-m-Y') : '',
+                    'lastUpdated' => $client->updated_at,
                     'avatar' => $client->avatar ?? null,
                     'applications' => $this->mapApplications($client->applications),
                     'assignee_id' => $client->assignee_id,
@@ -100,14 +102,15 @@ class ClientController extends Controller
                 'id' => (string) $app->application_id,
                 'name' => $app->product->name ?? '',
                 'workflow' => $app->workflow->workflow_name ?? '',
-                'currentState' => $app->workflow->current_state ?? '',
+                'currentState' => $app->currentStage?->stage?->stage_name ?? '-',
                 'product' => $app->product->name ?? '',
                 'partner' => $app->partner->partner_name ?? '',
                 'partnerSubtext' => $app->partner->subtext ?? $app->partner->description ?? '',
                 'salesForecast' => $app->sales_forecast ? number_format($app->sales_forecast, 2) . 'AUD' : '0.00AUD',
                 'status' => $this->formatStatus($app->status),
-                'startedDate' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
-                'lastUpdated' => $app->updated_at ? $app->updated_at->format('d-m-Y') : '',
+                'startedDate' => $app->started_date,
+                'createdAt' => $app->created_at ?? '',
+                'lastUpdated' => $app->updated_at ?? '',
 
                 // Add these for editing (raw values from database)
                 'workflow_id' => $app->workflow_id,
