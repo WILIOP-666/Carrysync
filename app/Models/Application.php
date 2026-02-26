@@ -11,6 +11,7 @@ class Application extends Model
     protected $primaryKey = 'application_id';
 
     protected $fillable = [
+        'application_name',
         'workflow_id',
         'partner_id',
         'product_id',

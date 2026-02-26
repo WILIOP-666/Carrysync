@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\ApplicationStage;
+use App\Models\WorkflowStages;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Attachment;
@@ -19,37 +20,86 @@ class ClientTaskController extends Controller
      */
     public function index(Application $application)
     {
-        // Get all stages for this workflow with their tasks
-        $stages = ApplicationStage::where('application_id', $application->getKey())
-            ->with(['stage'])
-            ->orderBy('created_at', 'asc')
-            ->get()
-            ->map(function ($appStage) use ($application) {
-                $stage = $appStage->stage;
+        try {
+            \Log::info('=== TASKS INDEX DEBUG ===');
+            \Log::info('Application ID: ' . $application->getKey());
+            
+            // Load workflow
+            $workflow = $application->workflow;
+            \Log::info('Workflow loaded: ' . ($workflow ? 'YES' : 'NO'));
+            
+            if (!$workflow) {
+                return response()->json([
+                    'stages' => [],
+                    'message' => 'No workflow assigned to this application',
+                ]);
+            }
+
+            \Log::info('Workflow ID: ' . $workflow->workflow_id);
+
+            // Get all workflow stages using WorkflowStages model (add missing import!)
+            $workflowStages = \App\Models\WorkflowStages::where('workflow_id', $workflow->workflow_id)
+                ->where('is_active', true)
+                ->orderBy('stage_order')
+                ->get();
+
+            \Log::info('Found stages: ' . $workflowStages->count());
+
+            if ($workflowStages->isEmpty()) {
+                return response()->json([
+                    'stages' => [],
+                    'message' => 'No stages found for this workflow',
+                ]);
+            }
+
+            // Get application stages to check status
+            $applicationStages = ApplicationStage::where('application_id', $application->getKey())
+                ->get()
+                ->keyBy('stage_id');
+
+            \Log::info('Application stages: ' . $applicationStages->count());
+
+            // Map stages with their tasks
+            $stages = $workflowStages->map(function ($stage) use ($application, $applicationStages) {
+                $appStage = $applicationStages->get($stage->workflow_stage_id);
                 
+                // Get tasks for this stage
                 $tasks = Task::where('application_id', $application->getKey())
                     ->where('stage_id', $stage->workflow_stage_id)
-                    ->with(['assignee', 'followers', 'attachments'])
+                    ->with(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy'])
                     ->orderBy('created_at', 'desc')
                     ->get()
                     ->map(function ($task) {
                         return $this->formatTask($task);
                     });
 
+                \Log::info("Stage {$stage->stage_name}: {$tasks->count()} tasks");
+
                 return [
                     'id' => $stage->workflow_stage_id,
                     'title' => $stage->stage_name,
-                    'completed' => $appStage->status === 'completed',
-                    'isExpanded' => $appStage->status === 'in_progress',
-                    'disabled' => $appStage->status === 'pending',
+                    'completed' => $appStage && $appStage->status === 'completed',
+                    'isExpanded' => $appStage && $appStage->status === 'in_progress',
+                    'disabled' => !$appStage || $appStage->status === 'pending',
                     'hasAddTask' => true,
                     'tasks' => $tasks,
                 ];
             });
 
-        return response()->json([
-            'stages' => $stages,
-        ]);
+            return response()->json([
+                'stages' => $stages,
+            ]);
+            
+        } catch (\Exception $e) {
+            \Log::error('Tasks index error: ' . $e->getMessage());
+            \Log::error('Stack trace: ' . $e->getTraceAsString());
+            
+            return response()->json([
+                'stages' => [],
+                'error' => 'Failed to load tasks',
+                'message' => $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -64,7 +114,7 @@ class ClientTaskController extends Controller
             'priority' => 'required|in:low,medium,high,urgent',
             'status' => 'nullable|in:to_do,in_progress,in_review,completed',
             'duedate' => 'nullable|date',
-            'time' => 'nullable|date_format:h:i A',
+            'time' => 'nullable|date_format:H:i',
             'description' => 'nullable|string',
             'stage_id' => 'required|exists:workflow_stages,workflow_stage_id',
             'followers' => 'nullable|array',
@@ -125,7 +175,7 @@ class ClientTaskController extends Controller
             }
 
             // Load relationships for response
-            $task->load(['assignee', 'followers', 'attachments']);
+            $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
 
             return response()->json([
                 'message' => 'Task created successfully',
@@ -174,7 +224,7 @@ class ClientTaskController extends Controller
                 $task->followers()->sync($validated['followers']);
             }
 
-            $task->load(['assignee', 'followers', 'attachments']);
+            $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
 
             return response()->json([
                 'message' => 'Task updated successfully',
@@ -193,18 +243,34 @@ class ClientTaskController extends Controller
             return response()->json(['error' => 'Task not found'], 404);
         }
 
-        // Delete attachments from storage
-        foreach ($task->attachments as $attachment) {
-            if (Storage::disk('public')->exists($attachment->url)) {
-                Storage::disk('public')->delete($attachment->url);
-            }
+        try {
+            DB::transaction(function () use ($task) {
+                // 1. Delete attachment files from storage AND their DB records
+                foreach ($task->attachments as $attachment) {
+                    if (Storage::disk('public')->exists($attachment->url)) {
+                        Storage::disk('public')->delete($attachment->url);
+                    }
+                    $attachment->delete();
+                }
+
+                // 2. Detach followers from pivot table to avoid FK constraint
+                $task->followers()->detach();
+
+                // 3. Now safe to delete the task itself
+                $task->delete();
+            });
+
+            return response()->json([
+                'message' => 'Task deleted successfully',
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Task delete error: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Failed to delete task',
+                'message' => $e->getMessage(),
+            ], 500);
         }
-
-        $task->delete();
-
-        return response()->json([
-            'message' => 'Task deleted successfully',
-        ]);
     }
 
     /**
@@ -213,7 +279,6 @@ class ClientTaskController extends Controller
     public function getUsers(Application $application)
     {
         $users = User::select('id', 'name', 'email')
-            ->where('is_active', true)
             ->orderBy('name')
             ->get()
             ->map(function ($user) {
@@ -293,23 +358,25 @@ class ClientTaskController extends Controller
             'id' => $task->task_id,
             'title' => $task->title,
             'category' => $task->category,
+            'assignee_id' => $task->assignee_id,
             'assignee' => $task->assignee ? [
                 'name' => $task->assignee->name,
                 'avatar' => $task->assignee->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($task->assignee->name),
             ] : null,
-            'priority' => [
-                'label' => ucfirst($task->priority),
-                'color' => $this->getPriorityColor($task->priority),
-            ],
-            'status' => [
-                'label' => $this->getStatusLabel($task->status),
-                'color' => $this->getStatusColor($task->status),
-            ],
-            'dueDate' => $task->formatted_due_date,
-            'dueTime' => $task->formatted_due_time,
+            'priority' => $task->priority,
+            'status' => $task->status,
+            'duedate' => $task->duedate ? $task->duedate->format('Y-m-d') : null,
+            'formatted_duedate' => $task->formatted_due_date,
+            'time' => $task->formatted_due_time,
             'description' => $task->description,
             'sendVia' => $task->send_via,
             'before' => $task->before,
+            'client_name' => $task->application->client->name ?? 'N/A',
+            'client_avatar' => $task->application->client->avatar ?? null,
+            'product_name' => $task->application->product->name ?? 'N/A',
+            'stage_title' => $task->stage->stages_name ?? 'N/A',
+            'creator_name' => $task->createdBy->name ?? 'System',
+            'creator_avatar' => $task->createdBy->avatar ?? null,
             'followers' => $task->followers->map(function ($follower) {
                 return [
                     'id' => $follower->id,

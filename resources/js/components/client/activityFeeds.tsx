@@ -11,40 +11,6 @@ import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined
 import DescriptionIcon from '@mui/icons-material/Description';
 import ArticleIcon from '@mui/icons-material/Article';
 
-export default function ActivityPage() {
-  return (
-    <div className="bg-white w-full">
-      <div className="px-6 py-4 border-b border-gray-200">
-        <h2 className="text-sm font-medium text-gray-900">Overview</h2>
-      </div>
-
-      <Timeline
-        sx={{
-          padding: '16px 24px',
-          margin: 0,
-          '& .MuiTimelineItem-root': {
-            minHeight: 'auto',
-            '&:before': {
-              display: 'none',
-            },
-          },
-          '& .MuiTimelineContent-root': {
-            paddingTop: 0,
-          },
-        }}
-      >
-        {SAMPLE_ACTIVITIES.map((item, index) => (
-          <ActivityItem 
-            key={item.id} 
-            activity={item} 
-            isLast={index === SAMPLE_ACTIVITIES.length - 1}
-          />
-        ))}
-      </Timeline>
-    </div>
-  );
-}
-
 function ActivityItem({ activity, isLast }: { activity: any; isLast: boolean }) {
   const getActivityIcon = () => {
     switch (activity.type) {
@@ -270,3 +236,48 @@ const SAMPLE_ACTIVITIES = [
     },
   },
 ];
+
+export default function ActivityPage() {
+  return (
+    // Overlay blur "under development"
+    <div className="relative">
+      <div className="absolute inset-0 bg-white/50 backdrop-blur-xs flex items-center justify-center z-10">
+        <div className="flex flex-col gap-2 items-center justify-center">
+          <h1 className="text-base text-crm-grey-h1 font-medium">Ups, This Features this under development</h1>
+          <span className="text-xs text-crm-grey-h3 ">We're working on it, stay tuned!</span>
+        </div>
+      </div>
+    
+    <div className="bg-white w-full">
+      <div className="px-6 py-4 border-b border-gray-200">
+        <h2 className="text-sm font-medium text-gray-900">Overview</h2>
+      </div>
+
+      <Timeline
+        sx={{
+          padding: '16px 24px',
+          margin: 0,
+          '& .MuiTimelineItem-root': {
+            minHeight: 'auto',
+            '&:before': {
+              display: 'none',
+            },
+          },
+          '& .MuiTimelineContent-root': {
+            paddingTop: 0,
+          },
+        }}
+      >
+        {SAMPLE_ACTIVITIES.map((item, index) => (
+          <ActivityItem 
+            key={item.id} 
+            activity={item} 
+            isLast={index === SAMPLE_ACTIVITIES.length - 1}
+          />
+        ))}
+      </Timeline>
+    </div>
+    </div>
+  );
+}
+

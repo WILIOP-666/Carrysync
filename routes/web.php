@@ -24,6 +24,8 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
+use App\Http\Controllers\DocumentationController;
+use App\Http\Controllers\UserTeamController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -44,6 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Users Management
     Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/export', [UserTeamController::class, 'export'])->name('export');
         Route::get('/', [UserTeamController::class, 'index'])->name('index');
         Route::post('/', [UserTeamController::class, 'store'])->name('store');
         Route::put('/{user}', [UserTeamController::class, 'update'])->name('update');
@@ -109,6 +112,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/', [ClientApplicationController::class, 'store'])->name('client-applications.store');
         Route::get('/{application}/detail', [ClientApplicationController::class, 'show'])->name('client-applications.show');
         Route::put('/{application}', [ClientApplicationController::class, 'update'])->name('client-applications.update');
+        Route::patch('/{application}/status', [ClientApplicationController::class, 'updateStatus'])->name('client-applications.updateStatus');
         Route::delete('/{application}', [ClientApplicationController::class, 'destroy'])->name('client-applications.destroy');
 
         // Get all activities
@@ -144,8 +148,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('applications.notes.toggle-pin');
         
         // Document management
-        Route::post('/{application}/documents', [ClientActivityController::class, 'uploadDocuments'])
-            ->name('applications.activitiydocuments.upload');
+        Route::get('/{application}/documents', [ClientDocumentController::class, 'index'])
+        ->name('applications.documents.index');
+    
+        Route::post('/{application}/activitydocuments', [ClientActivityController::class, 'uploadDocuments'])
+            ->name('applications.activitydocuments.upload');
+        
+        Route::post('/{application}/documents/upload', [ClientDocumentController::class, 'upload'])
+            ->name('applications.documents.upload');
+        
+        Route::delete('/{application}/documents/{document}', [ClientDocumentController::class, 'destroy'])
+            ->name('applications.documents.destroy');
         
         // Email
         Route::post('/{application}/emails', [ClientActivityController::class, 'sendEmail'])
@@ -174,7 +187,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Attachment downloads (outside application scope)
     Route::get('/attachments/{attachment}/download', [ClientActivityController::class, 'downloadAttachment'])
-        ->name('activities.attachments.download');
+        ->name('attachments.download');
     Route::get('/activities/{activity}/attachments/download', [ClientActivityController::class, 'downloadAllAttachments'])
         ->name('activities.attachments.download-all');
 
@@ -239,6 +252,22 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{task}/edit', 'edit')->name('edit');
         Route::put('/{task}', 'update')->name('update');
         Route::delete('/{task}', 'destroy')->name('destroy');
+    });
+
+    Route::prefix('documentation')->controller(DocumentationController::class)->name('documentation.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/architecture', 'architecture')->name('architecture');
+        Route::get('/structure', 'structure')->name('structure');
+        Route::get('/data-models', 'dataModels')->name('data-models');
+        Route::get('/api-routes', 'apiRoutes')->name('api-routes');
+        Route::get('/frontend', 'frontend')->name('frontend');
+        Route::get('/components', 'components')->name('components');
+        Route::get('/ui-library', 'uiLibrary')->name('ui-library');
+        Route::get('/style-guide', 'styleGuide')->name('style-guide');
+        Route::get('/workflow-system', 'workflowSystem')->name('workflow-system');
+        Route::get('/branch-guideline', 'branchGuideline')->name('branch-guideline');
+        Route::get('/pr-guideline', 'prGuideline')->name('pr-guideline');
+        Route::get('/qa-guideline', 'qaGuideline')->name('qa-guideline');
     });
 
     Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {

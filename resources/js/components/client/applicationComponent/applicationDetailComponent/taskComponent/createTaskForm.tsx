@@ -1,5 +1,20 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import axios from 'axios';
+import { useNotification } from '@/contexts/NotificationContext';
+import { IconAssets } from '@/components/icon-assets';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import RichTextEditor from '@/components/RichTextEditor';
+import FollowerSelector from '@/components/common/FollowerSelector';
 
 interface CreateTaskFormProps {
     applicationId: string;
@@ -20,12 +35,13 @@ export default function CreateTaskForm({
     onClose,
     onSuccess
 }: CreateTaskFormProps) {
+    const { showNotification } = useNotification();
     const [loading, setLoading] = useState(false);
     const [title, setTitle] = useState('');
     const [category, setCategory] = useState('');
     const [assigneeId, setAssigneeId] = useState('');
     const [dueDate, setDueDate] = useState('');
-    const [time, setTime] = useState('08:00 AM');
+    const [time, setTime] = useState('08:00');
     const [priority, setPriority] = useState('medium');
     const [description, setDescription] = useState('');
     const [selectedFollowers, setSelectedFollowers] = useState<any[]>([]);
@@ -33,7 +49,24 @@ export default function CreateTaskForm({
     const [before, setBefore] = useState('2');
     const [beforeUnit, setBeforeUnit] = useState('hours');
     const [files, setFiles] = useState<File[]>([]);
+    const [editorKey, setEditorKey] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && open) onClose();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [open, onClose]);
+
+    /* Reset form + remount Lexical editor each time drawer opens */
+    useEffect(() => {
+        if (open) {
+            resetForm();
+            setEditorKey(k => k + 1);
+        }
+    }, [open]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -69,10 +102,20 @@ export default function CreateTaskForm({
             });
 
             onSuccess();
+            showNotification('success', 'Task created successfully');
             resetForm();
-        } catch (error) {
+            onClose();
+        } catch (error: any) {
             console.error('Error creating task:', error);
-            alert('Failed to create task');
+            const errorMessage = error.response?.data?.message || 'Failed to create task';
+            const validationErrors = error.response?.data?.errors;
+            
+            if (validationErrors) {
+                const errorDetails = Object.values(validationErrors).flat().join('\n');
+                showNotification('error', `Failed to create task: ${errorDetails}`);
+            } else {
+                showNotification('error', errorMessage);
+            }
         } finally {
             setLoading(false);
         }
@@ -83,7 +126,7 @@ export default function CreateTaskForm({
         setCategory('');
         setAssigneeId('');
         setDueDate('');
-        setTime('08:00 AM');
+        setTime('08:00');
         setPriority('medium');
         setDescription('');
         setSelectedFollowers([]);
@@ -105,233 +148,219 @@ export default function CreateTaskForm({
         }
     };
 
-    const removeFollower = (id: string) => {
+    const removeFollower = (id: string | number) => {
         setSelectedFollowers(selectedFollowers.filter((f) => f.id !== id));
     };
 
-    if (!open) return null;
-
     return (
-        <div className="w-full max-w-[572px] rounded-lg bg-[#EDEDF3] p-6">
-            {/* Header */}
-            <div className="mb-4 flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                    <TaskSquareIcon />
-                    <h2 className="text-sm leading-5 font-medium text-[#101828]">
-                        Create New Task - {stageTitle}
-                    </h2>
-                </div>
-                <button
-                    onClick={onClose}
-                    className="flex items-center justify-center"
-                    aria-label="Close"
-                >
-                    <RoundCloseIcon />
-                </button>
-            </div>
+        <div className={`fixed inset-0 z-50 ${open ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+            {/* ---------- Backdrop ---------- */}
+            <div
+                className={`absolute inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${
+                    open ? 'opacity-100' : 'opacity-0'
+                }`}
+                onClick={onClose}
+            />
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="overflow-hidden rounded-md bg-white">
-                <div className="space-y-6 p-6 pb-0">
-                    {/* Title */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                            Title *
-                        </label>
-                        <input
-                            type="text"
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
-                            placeholder="Enter task title"
-                            className="rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2.5 text-xs outline-none"
-                            required
-                        />
+            {/* ---------- Drawer ---------- */}
+            <div
+                className={`absolute top-2 bottom-2 right-2 z-50 h-[calc(100vh-16px)] w-full max-w-160 bg-crm-main-fill-bg p-4 shadow-2xl
+                            flex flex-col rounded-lg transform transition-all duration-300 ease-in-out ${
+                    open ? 'translate-x-0 opacity-100' : 'translate-x-[calc(100%+16px)] opacity-0'
+                }`}>
+                <div className="bg-white rounded-lg h-full flex flex-col overflow-hidden">
+                    {/* Header */}
+                    <div className="flex items-center justify-between px-5 py-4 border-b border-crm-stroke-light">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-semibold text-crm-grey-h1">Create New Task - {stageTitle}</h2>
+                        </div>
+                        <button type="button" onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-full text-crm-grey-h4 hover:bg-crm-main-fill-bg transition-colors cursor-pointer" aria-label="Close">
+                            <IconAssets name="close-outline" />
+                        </button>
                     </div>
 
-                    {/* Category */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                            Category *
-                        </label>
-                        <select
-                            value={category}
-                            onChange={(e) => setCategory(e.target.value)}
-                            className="rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2.5 text-xs outline-none"
-                            required
-                        >
-                            <option value="">Select Category</option>
-                            <option value="Follow Up">Follow Up</option>
-                            <option value="Reminder">Reminder</option>
-                            <option value="Email">Email</option>
-                            <option value="Meeting">Meeting</option>
-                        </select>
-                    </div>
-
-                    {/* Assignee */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                            Assignee
-                        </label>
-                        <select
-                            value={assigneeId}
-                            onChange={(e) => setAssigneeId(e.target.value)}
-                            className="rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2.5 text-xs outline-none"
-                        >
-                            <option value="">Select Assignee</option>
-                            {users.map((user) => (
-                                <option key={user.id} value={user.id}>
-                                    {user.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-
-                    {/* Due Date & Time */}
-                    <div className="grid grid-cols-2 gap-4">
+                    {/* Body */}
+                    <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-5 space-y-6">
+                        {/* Title */}
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                                Due Date
-                            </label>
-                            <input
-                                type="date"
-                                value={dueDate}
-                                onChange={(e) => setDueDate(e.target.value)}
-                                className="rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2.5 text-xs outline-none"
+                            <Label className="text-xs font-medium text-crm-grey-h2">
+                                Title <span className="text-crm-danger-400">*</span>
+                            </Label>
+                            <Input
+                                type="text"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                placeholder="Enter task title"
+                                required
                             />
                         </div>
+
+                        {/* Category */}
                         <div className="flex flex-col gap-1.5">
-                            <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                                Time
-                            </label>
-                            <input
-                                type="time"
-                                value={time}
-                                onChange={(e) => setTime(e.target.value)}
-                                className="rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2.5 text-xs outline-none"
+                            <Label className="text-xs font-medium text-crm-grey-h2">
+                                Category <span className="text-crm-danger-400">*</span>
+                            </Label>
+                            <Select value={category} onValueChange={setCategory}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select Category" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="General">General</SelectItem>
+                                    <SelectItem value="Meeting">Meeting</SelectItem>
+                                    <SelectItem value="Document">Document</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* Assignee */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium text-crm-grey-h2">
+                                Assignee
+                            </Label>
+                            <Select value={assigneeId} onValueChange={setAssigneeId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select Assignee" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="unassigned">Unassigned</SelectItem>
+                                    {users.map((user) => (
+                                        <SelectItem key={user.id} value={user.id.toString()}>
+                                            {user.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* Due Date & Time */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">
+                                    Due Date
+                                </Label>
+                                <Input
+                                    type="date"
+                                    value={dueDate}
+                                    onChange={(e) => setDueDate(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">
+                                    Time
+                                </Label>
+                                <Input
+                                    type="time"
+                                    value={time}
+                                    onChange={(e) => setTime(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Priority */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium text-crm-grey-h2">
+                                Priority <span className="text-crm-danger-400">*</span>
+                            </Label>
+                            <Select value={priority} onValueChange={setPriority}>
+                                <SelectTrigger className={
+                                    priority === 'high' ? 'border-orange-200' : 
+                                    priority === 'urgent' ? 'border-red-200' : ''
+                                }>
+                                    <SelectValue placeholder="Select Priority" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="low">
+                                        <div className="flex items-center gap-2">
+                                            <div className="h-1.5 w-1.5 rounded-full bg-slate-400" />
+                                            <span>Low</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="medium">
+                                        <div className="flex items-center gap-2">
+                                            <div className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
+                                            <span>Medium</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="high">
+                                        <div className="flex items-center gap-2">
+                                            <div className="h-1.5 w-1.5 rounded-full bg-orange-500" />
+                                            <span>High</span>
+                                        </div>
+                                    </SelectItem>
+                                    <SelectItem value="urgent">
+                                        <div className="flex items-center gap-2">
+                                            <div className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                                            <span>Urgent</span>
+                                        </div>
+                                    </SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="h-px bg-crm-stroke-light" />
+
+                        {/* Description */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium text-crm-grey-h2">
+                                Description
+                            </Label>
+                            <RichTextEditor
+                                key={editorKey}
+                                value={description}
+                                onChange={setDescription}
                             />
                         </div>
-                    </div>
 
-                    {/* Priority */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                            Priority *
-                        </label>
-                        <select
-                            value={priority}
-                            onChange={(e) => setPriority(e.target.value)}
-                            className="rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2.5 text-xs outline-none"
-                            required
-                        >
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
-                            <option value="urgent">Urgent</option>
-                        </select>
-                    </div>
-                </div>
-
-                {/* Description */}
-                <div className="my-6 h-px bg-[#EAECF0]" />
-                <div className="space-y-4 px-6">
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                            Description
-                        </label>
-                        <textarea
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            placeholder="Enter a description"
-                            className="h-[132px] resize-none rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3.5 py-3 text-xs outline-none"
+                        {/* Followers */}
+                        <FollowerSelector
+                            users={users}
+                            selectedFollowers={selectedFollowers}
+                            onAddFollower={addFollower}
+                            onRemoveFollower={removeFollower}
                         />
-                    </div>
 
-                    {/* Followers */}
-                    <div className="flex flex-col gap-1.5">
-                        <label className="text-xs leading-[18px] font-medium text-[#475467]">
-                            Followers
-                        </label>
-                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#D0D5DD] bg-[#FBFBFB] px-3 py-2">
-                            {selectedFollowers.map((follower) => (
-                                <div
-                                    key={follower.id}
-                                    className="flex items-center gap-1.5 rounded-full border bg-white py-0.5 pr-2 pl-1"
-                                >
-                                    <img
-                                        src={follower.avatar}
-                                        alt={follower.name}
-                                        className="h-5 w-5 rounded-full"
-                                    />
-                                    <span className="text-xs">{follower.name.split(' ')[0]}</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => removeFollower(follower.id)}
-                                        className="text-gray-400"
-                                    >
-                                        ×
-                                    </button>
-                                </div>
-                            ))}
-                            <select
-                                onChange={(e) => {
-                                    const user = users.find(u => u.id == e.target.value);
-                                    if (user) addFollower(user);
-                                    e.target.value = '';
-                                }}
-                                className="flex-1 bg-transparent text-xs outline-none"
+                        <div className="h-px bg-crm-stroke-light" />
+
+                        {/* File Upload */}
+                        <div>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                multiple
+                                onChange={handleFileChange}
+                                className="hidden"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="text-xs font-semibold text-crm-primary-normal hover:text-crm-primary-dark"
                             >
-                                <option value="">Add follower...</option>
-                                {users.filter(u => !selectedFollowers.find(f => f.id == u.id)).map((user) => (
-                                    <option key={user.id} value={user.id}>
-                                        {user.name}
-                                    </option>
-                                ))}
-                            </select>
+                                {files.length > 0 ? `${files.length} file(s) selected` : '+ Add Attachments'}
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                {/* File Upload */}
-                <div className="my-6 h-px bg-[#EAECF0]" />
-                <div className="px-6 pb-6">
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        multiple
-                        onChange={handleFileChange}
-                        className="hidden"
-                    />
-                    <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="text-xs text-purple-600"
-                    >
-                        {files.length > 0 ? `${files.length} file(s) selected` : 'Add Attachments'}
-                    </button>
+                    {/* Footer */}
+                    <div className="flex items-center justify-end gap-3 border-t border-crm-stroke-light px-5 py-4">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={onClose}
+                            className="text-crm-primary-normal hover:bg-crm-main-fill-bg hover:text-crm-primary-normal"
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="submit"
+                            onClick={handleSubmit}
+                            disabled={loading}
+                            className="px-8"
+                        >
+                            {loading ? 'Creating...' : 'Create Task'}
+                        </Button>
+                    </div>
                 </div>
-
-                {/* Footer */}
-                <div className="flex items-center justify-end gap-4 border-t border-[#EAECF0] px-6 py-3.5">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="text-xs font-medium text-[#1570EF]"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        className="rounded-lg bg-[#6363AE] px-4 py-2.5 text-xs font-medium text-white disabled:opacity-50"
-                    >
-                        {loading ? 'Creating...' : 'Create Task'}
-                    </button>
-                </div>
-            </form>
+            </div>
         </div>
     );
 }
-
-// Icons (keep your existing icon components)
-function TaskSquareIcon() { /* ... */ }
-function RoundCloseIcon() { /* ... */ }

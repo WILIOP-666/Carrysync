@@ -1,8 +1,9 @@
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ListTodo } from 'lucide-react';
+import { ListTodo, Check } from 'lucide-react';
 import { useState } from 'react';
 import CreateTaskForm from './createTaskForm';
-import { TaskTable } from './taskTable';
+import UpdateTaskForm from './updateTaskForm';
+// ✅ Make sure this is importing the TABLE component, not the page wrapper
+import TaskTable from './taskTable';
 
 interface WorkflowTabsProps {
     applicationId: string;
@@ -15,8 +16,8 @@ interface WorkflowTabsProps {
 
 export function WorkflowTabs({
     applicationId,
-    stages,
-    users,
+    stages = [],
+    users = [],
     onTaskCreated,
     onTaskUpdated,
     onTaskDeleted
@@ -26,15 +27,37 @@ export function WorkflowTabs({
         id: number;
         title: string;
     } | null>(null);
+    const [selectedTask, setSelectedTask] = useState<any>(null);
+    const [openUpdateModal, setOpenUpdateModal] = useState(false);
 
-    const handleAddTask = (stageId: number, stageTitle: string) => {
+    const [expandedStages, setExpandedStages] = useState<Record<number, boolean>>(() => {
+        const initial: Record<number, boolean> = {};
+        stages.forEach((stage) => {
+            if (stage.isExpanded) {
+                initial[stage.id] = true;
+            }
+        });
+        return initial;
+    });
+
+    const toggleStage = (stageId: number) => {
+        setExpandedStages((prev) => ({
+            ...prev,
+            [stageId]: !prev[stageId],
+        }));
+    };
+
+    const handleAddTask = (e: React.MouseEvent, stageId: number, stageTitle: string) => {
+        e.stopPropagation();
         setSelectedStage({ id: stageId, title: stageTitle });
         setOpenCreateModal(true);
     };
 
     const handleCloseModal = () => {
         setOpenCreateModal(false);
+        setOpenUpdateModal(false);
         setSelectedStage(null);
+        setSelectedTask(null);
     };
 
     const handleTaskCreated = () => {
@@ -42,157 +65,129 @@ export function WorkflowTabs({
         handleCloseModal();
     };
 
-    return (
-        <div className="relative">
-            <div className="min-h-screen bg-gray-50 p-6">
-                <div className="mx-auto max-w-5xl rounded-lg bg-white p-6 shadow-sm">
-                    <h1 className="mb-6 text-2xl font-semibold text-gray-900">
-                        Workflow Steps
-                    </h1>
+    const handleTaskClick = (task: any) => {
+        setSelectedTask(task);
+        setOpenUpdateModal(true);
+    };
 
-                    {stages.map((stage, index) => (
-                        <div key={stage.id} className="flex gap-4">
-                            {/* Timeline */}
-                            <div className="flex flex-col items-center pt-1">
-                                {index > 0 && (
-                                    <div className="h-3 w-0.5 bg-gray-300"></div>
-                                )}
-                                <div
-                                    className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 ${stage.completed
-                                            ? 'border-purple-600 bg-purple-600'
-                                            : stage.disabled
-                                                ? 'border-gray-300 bg-white'
-                                                : 'border-purple-600 bg-purple-600'
-                                        }`}
-                                >
-                                    {stage.completed ? (
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 14 14"
-                                            fill="none"
-                                        >
-                                            <path
-                                                d="M11.6668 3.5L5.25016 9.91667L2.3335 7"
-                                                stroke="white"
-                                                strokeWidth="2"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            />
-                                        </svg>
-                                    ) : !stage.disabled ? (
-                                        <div className="h-2 w-2 rounded-full bg-white"></div>
-                                    ) : null}
-                                </div>
-                                {index < stages.length - 1 && (
-                                    <div
-                                        className={`w-0.5 flex-1 ${stage.isExpanded ? 'min-h-[450px]' : 'h-6'} bg-gray-300`}
-                                    ></div>
-                                )}
-                            </div>
-
-                            {/* Content */}
-                            <div className="min-w-0 flex-1 pb-6">
-                                <div
-                                    className={`flex items-center justify-between rounded-lg px-4 py-2.5 ${stage.completed
-                                            ? 'bg-gray-100'
-                                            : stage.disabled
-                                                ? 'bg-gray-50'
-                                                : 'border border-purple-200 bg-purple-50'
-                                        }`}
-                                >
-                                    <span
-                                        className={`text-sm font-medium ${stage.completed
-                                                ? 'text-gray-900'
-                                                : stage.disabled
-                                                    ? 'text-gray-500'
-                                                    : 'text-purple-700'
-                                            }`}
-                                    >
-                                        {stage.title}
-                                    </span>
-
-                                    {/* Add Task Button */}
-                                    {stage.hasAddTask && (
-                                        <div className="group relative">
-                                            <button
-                                                onClick={() =>
-                                                    handleAddTask(
-                                                        stage.id,
-                                                        stage.title,
-                                                    )
-                                                }
-                                                className={`rounded p-1 transition-colors ${stage.disabled
-                                                        ? 'cursor-not-allowed text-gray-400'
-                                                        : 'text-gray-400 hover:bg-purple-100 hover:text-purple-600'
-                                                    }`}
-                                                disabled={stage.disabled}
-                                            >
-                                                <ListTodo className="h-4 w-4" />
-                                            </button>
-                                            <div className="pointer-events-none absolute top-full right-0 mt-1 rounded-md bg-gray-900 px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100">
-                                                Add Task
-                                                <div className="absolute right-2 bottom-full h-0 w-0 border-4 border-transparent border-b-gray-900"></div>
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Expanded Content */}
-                                {stage.isExpanded && (
-                                    <div className="mt-4">
-                                        <TaskTable
-                                            applicationId={applicationId}
-                                            tasks={stage.tasks || []}
-                                            users={users}
-                                            onTaskUpdated={onTaskUpdated}
-                                            onTaskDeleted={onTaskDeleted}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    ))}
+    if (!stages || stages.length === 0) {
+        return (
+            <div className="p-6">
+                <div className="text-center py-12 text-gray-500">
+                    No workflow stages found. Please configure the workflow first.
                 </div>
             </div>
+        );
+    }
 
-            {/* Create Task Modal */}
-            {openCreateModal && selectedStage && (
-                <div
-                    style={{
-                        position: 'fixed',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        zIndex: 9999,
-                        backgroundColor: 'rgba(0, 0, 0, 0.5)',
-                        overflowY: 'auto',
-                    }}
-                    onClick={handleCloseModal}
-                >
-                    <div
-                        onClick={(e) => e.stopPropagation()}
-                        style={{
-                            minHeight: '100vh',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '16px',
-                        }}
-                    >
-                        <CreateTaskForm
-                            applicationId={applicationId}
-                            stageId={selectedStage.id}
-                            stageTitle={selectedStage.title}
-                            users={users}
-                            open={openCreateModal}
-                            onClose={handleCloseModal}
-                            onSuccess={handleTaskCreated}
-                        />
+    return (
+        <div className="p-2">
+            {stages.map((stage, index) => {
+                const isLast = index === stages.length - 1;
+                const isExpanded = expandedStages[stage.id] || false;
+                const isCurrent = !stage.completed && !stage.disabled;
+                
+                return (
+                    <div key={stage.id} className="flex gap-4 mb-2 px-3 pt-3  min-h-[35px]">
+                        {/* Timeline */}
+                        <div className="flex flex-col items-center pt-1 ">
+                            <div
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2  ${
+                                    stage.completed
+                                        ? 'border-crm-primary-normal bg-crm-primary-normal'
+                                        : isCurrent
+                                            ? 'border-crm-primary-normal bg-white'
+                                            : 'border-gray-300 bg-white'
+                                }`}>
+                                {stage.completed && (
+                                    <Check className="h-3 w-3 text-white" />
+                                )}
+                                {isCurrent && (
+                                    <div className="h-3 w-3 rounded-full bg-crm-primary-normal "></div>
+                                )}
+                            </div>
+                            {!isLast && (
+                                <div className={`w-0.5 flex-1 ${isExpanded ? 'min-h-[100px]' : 'h-6'} bg-gray-300`}></div>
+                            )}
+                        </div>
+
+                        {/* Content */}
+                    <div className="min-w-0 flex-1 pb-1">
+                        <div
+                            onClick={() => toggleStage(stage.id)}
+                            className={`flex cursor-pointer items-center justify-between rounded-lg px-4 py-3  ${
+                                stage.completed
+                                    ? 'bg-gray-100'
+                                    : stage.disabled
+                                      ? 'bg-gray-50 '
+                                      : 'border border-crm-primary-normal/20 bg-crm-main-fill-bg'
+                            }`}
+                        >
+                            <span
+                                className={`text-sm font-medium ${
+                                    stage.completed
+                                        ? 'text-gray-900'
+                                        : stage.disabled
+                                          ? 'text-gray-500'
+                                          : 'text-crm-grey-h2'
+                                }`}
+                            >
+                                {stage.title}
+                            </span>
+
+                            {/* Add Task Button */}
+                            {stage.hasAddTask && isCurrent && (
+                                <div className="">
+                                    <button
+                                        onClick={(e) =>
+                                            handleAddTask(
+                                                e,
+                                                stage.id,
+                                                stage.title,
+                                            )
+                                        }>
+                                        <ListTodo className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+
+                        {isExpanded && (
+                            <div className="mt-2 w-full overflow-x-auto">
+                                <TaskTable
+                                    applicationId={applicationId}
+                                    tasks={stage.tasks || []}
+                                    onTaskUpdated={onTaskUpdated}
+                                    onTaskDeleted={onTaskDeleted}
+                                    onTaskClick={handleTaskClick}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
-            )}
+            );
+        })}
+
+            {/* Create Task Drawer */}
+            <CreateTaskForm
+                applicationId={applicationId}
+                stageId={selectedStage?.id ?? 0}
+                stageTitle={selectedStage?.title ?? ''}
+                users={users}
+                open={openCreateModal}
+                onClose={handleCloseModal}
+                onSuccess={handleTaskCreated}
+            />
+
+            {/* Update Task Drawer */}
+            <UpdateTaskForm
+                applicationId={applicationId}
+                task={selectedTask}
+                users={users}
+                open={openUpdateModal}
+                onClose={handleCloseModal}
+                onSuccess={onTaskUpdated}
+            />
         </div>
     );
 }

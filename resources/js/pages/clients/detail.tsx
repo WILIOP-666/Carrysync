@@ -1,19 +1,19 @@
 import AppLayout from '@/layouts/app-layout';
-import ClientApplications from '@/routes/client-applications';
 import clients from '@/routes/clients';
 import { type BreadcrumbItem } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
+import axios from 'axios';
 import ActivityFeed from '../../components/client/activityFeeds';
 import AddApplicationModal from '../../components/client/applicationComponent/addApplication';
 import ApplicationsTable from './applicationTab/application';
 import ApplicationDetail from './applicationTab/applicationDetail/detail';
 import DeleteConfirmationDialog from '../../components/client/applicationComponent/deleteConfirmationDialog';
 import EditApplicationModal from '../../components/client/applicationComponent/editApplication';
-import FilterBar from '../../components/client/filterBar';
 import Header from '../../components/client/header';
 import Profile from '../../components/client/profileComponent/profile';
 import { FileText, Plus } from 'lucide-react';
+import ApplicationDetailHeader from '@/components/client/applicationComponent/applicationDetailHeader';
 import CreateTaskForm from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/createTaskForm';
 import CreateNoteForm from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotesModal';
 import CreateAppointmentForm from '@/components/client/applicationComponent/applicationDetailComponent/appointmentComponent/createAppointment';
@@ -21,10 +21,8 @@ import AppointmentTable from '@/components/client/applicationComponent/applicati
 import Notes from '@/components/client/applicationComponent/applicationDetailComponent/notesComponent/notesTable';
 import Educate from '@/components/client/applicationComponent/applicationDetailComponent/educationComponent/educationTable';
 import StageNavigation from '../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/stageNavigation';
-
 import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
-import axios from 'axios';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -38,11 +36,14 @@ interface Application {
     workflow: string;
     product: string;
     partner: string;
-    partnerSubtext: string;
-    salesForecast: string;
+    partnerSubtext?: string;
+    salesForecast?: string;
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
+    createdAt: string;
+    updatedAt: string;
+    partnerClientId?: string;
     workflow_id?: number;
     partner_id?: number;
     product_id?: number;
@@ -122,27 +123,26 @@ export default function Detail({
         }
     }, [tabFromUrl]);
 
-    // Fungsi pengganti setActiveTab yang juga mengupdate URL
-    const handleTabChange = (tab: string) => {
-        setActiveTab(tab);
-        router.get(url.split('?')[0], { tab: tab }, { 
-            preserveState: true, 
-            preserveScroll: true,
-            replace: true 
-        });
-    };
+
     const [isTaskPanelOpen, setIsTaskPanelOpen] = useState(false);
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
     const [applicationToDelete, setApplicationToDelete] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
-    const [viewingApplicationDetail, setViewingApplicationDetail] = useState(false);
-    const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+    const [viewingApplicationDetail, setViewingApplicationDetail] = useState(() => {
+        const params = new URLSearchParams(window.location.search);
+        return !!params.get('app');
+    });
+
+    // Active sub-tab inside the application detail
+    const [activeAppTab, setActiveAppTab] = useState<string>(() => {
+        const params = new URLSearchParams(window.location.search);
+        return params.get('appTab') ?? 'activities';
+    });
 
     // Stage navigation state
     const [currentStage, setCurrentStage] = useState<any>(null);
@@ -150,6 +150,56 @@ export default function Detail({
     const [canMovePrevious, setCanMovePrevious] = useState(false);
     const [stageLoading, setStageLoading] = useState(false);
     const [progress, setProgress] = useState(0);
+    // Increment to force StageNavigation + all content tabs to re-fetch after a stage change
+    const [refreshKey, setRefreshKey] = useState<number>(0);
+
+    // Restore selectedApplication from URL on initial load
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const appId = params.get('app');
+        if (appId && initialApplications.length > 0) {
+            const found = initialApplications.find(a => a.id === appId);
+            if (found) setSelectedApplication(found);
+        }
+    }, [initialApplications]);
+
+    // Listen to browser back/forward (popstate) to sync React state with URL
+    useEffect(() => {
+        const handlePopState = () => {
+            const params = new URLSearchParams(window.location.search);
+            const appId   = params.get('app');
+            const appTab  = params.get('appTab') ?? 'activities';
+            if (appId) {
+                const found = initialApplications.find(a => a.id === appId);
+                setSelectedApplication(found ?? null);
+                setViewingApplicationDetail(true);
+                setActiveTab('Applications');
+                setActiveAppTab(appTab);
+            } else {
+                setViewingApplicationDetail(false);
+                setSelectedApplication(null);
+                setActiveAppTab('activities');
+            }
+        };
+        window.addEventListener('popstate', handlePopState);
+        return () => window.removeEventListener('popstate', handlePopState);
+    }, [initialApplications]);
+
+    // Fungsi pengganti setActiveTab yang juga mengupdate URL
+    const handleTabChange = (tab: string) => {
+        setActiveTab(tab);
+        // Jika pindah ke tab selain Applications, clear application detail state
+        if (tab !== 'Applications') {
+            setViewingApplicationDetail(false);
+            setSelectedApplication(null);
+            setActiveAppTab('activities');
+        }
+        router.get(url.split('?')[0], { tab }, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
 
     const handleEditApplication = (app: Application) => {
         setSelectedApplication(app);
@@ -165,12 +215,70 @@ export default function Detail({
         setSelectedApplication(app);
         setViewingApplicationDetail(true);
         setActiveTab('Applications');
+        setActiveAppTab('activities');
+        const basePath = window.location.pathname;
+        window.history.pushState(null, '', `${basePath}?tab=Applications&app=${app.id}&appTab=activities`);
     };
 
     const handleBackToApplicationsList = () => {
         setViewingApplicationDetail(false);
         setSelectedApplication(null);
+        setActiveAppTab('activities');
+        const basePath = window.location.pathname;
+        window.history.pushState(null, '', `${basePath}?tab=Applications`);
     };
+
+    /** Called by ApplicationDetail when user switches its internal tabs */
+    const handleAppTabChange = (tabId: string) => {
+        setActiveAppTab(tabId);
+        const basePath = window.location.pathname;
+        const appId = selectedApplication?.id;
+        window.history.pushState(
+            null,
+            '',
+            `${basePath}?tab=Applications&app=${appId}&appTab=${tabId}`,
+        );
+    };
+
+    const handleStageUpdate = (stageData: any) => {
+        setCurrentStage(stageData.current_stage);
+        setCanMoveNext(stageData.can_move_next);
+        setCanMovePrevious(stageData.can_move_previous);
+        if (stageData.stages?.length > 0) {
+            const done = stageData.stages.filter((s: any) => s.status === 'completed').length;
+            setProgress(Math.round((done / stageData.stages.length) * 100));
+        }
+    };
+
+    const handleNextStage = async () => {
+        if (!selectedApplication || stageLoading) return;
+        try {
+            setStageLoading(true);
+            await axios.post(`/client-applications/${selectedApplication.id}/stages/next`);
+            setRefreshKey(k => k + 1);  // re-fetch stage nav + all tab content
+        } catch (err: any) {
+            console.error(err.response?.data?.error ?? 'Failed to move to next stage');
+            throw err; // re-throw so the header can show error notification
+        } finally {
+            setStageLoading(false);
+        }
+    };
+
+    const handlePreviousStage = async () => {
+        if (!selectedApplication || stageLoading) return;
+        try {
+            setStageLoading(true);
+            await axios.post(`/client-applications/${selectedApplication.id}/stages/previous`);
+            setRefreshKey(k => k + 1);  // re-fetch stage nav + all tab content
+        } catch (err: any) {
+            console.error(err.response?.data?.error ?? 'Failed to go to previous stage');
+            throw err; // re-throw so the header can show error notification
+        } finally {
+            setStageLoading(false);
+        }
+    };
+
+
 
     const handleConfirmDelete = () => {
         if (!applicationToDelete) return;
@@ -184,63 +292,6 @@ export default function Detail({
         });
     };
 
-    const handleAddService = () => {
-        setIsAddServiceModalOpen(true);
-        console.log("Open Add Service Modal");
-    };
-
-    // Handle stage changes from StageNavigation component
-    const handleStageUpdate = (stageData: any) => {
-        setCurrentStage(stageData.current_stage);
-        setCanMoveNext(stageData.can_move_next);
-        setCanMovePrevious(stageData.can_move_previous);
-
-        // Calculate progress percentage
-        if (stageData.stages && stageData.stages.length > 0) {
-            const completedStages = stageData.stages.filter((s: any) => s.status === 'completed').length;
-            const totalStages = stageData.stages.length;
-            const progressPercent = Math.round((completedStages / totalStages) * 100);
-            setProgress(progressPercent);
-        }
-    };
-
-    // Handle next stage click
-    const handleNextStage = async () => {
-        if (!selectedApplication || stageLoading) return;
-
-        if (!confirm('Are you sure you want to move to the next stage?')) return;
-
-        try {
-            setStageLoading(true);
-            const response = await axios.post(`/client-applications/${selectedApplication.id}/stages/next`);
-            // Success - the StageNavigation component will auto-refresh
-        } catch (err: any) {
-            console.error('Error moving to next stage:', err);
-            alert(err.response?.data?.error || 'Failed to move to next stage');
-        } finally {
-            setStageLoading(false);
-        }
-    };
-
-    // Handle previous stage click
-    const handlePreviousStage = async () => {
-        if (!selectedApplication || stageLoading) return;
-
-        if (!confirm('Are you sure you want to go back to the previous stage?')) return;
-
-        try {
-            setStageLoading(true);
-            const response = await axios.post(`/client-applications/${selectedApplication.id}/stages/previous`);
-            // Success - the StageNavigation component will auto-refresh
-        } catch (err: any) {
-            console.error('Error moving to previous stage:', err);
-            alert(err.response?.data?.error || 'Failed to move to previous stage');
-        } finally {
-            setStageLoading(false);
-        }
-    };
-
-    // Function to render content based on active tab
     const renderTabContent = () => {
         switch (activeTab) {
             case 'Activities':
@@ -248,113 +299,36 @@ export default function Detail({
             case 'Applications':
                 if (viewingApplicationDetail && selectedApplication) {
                     return (
-                        <div className="px-6 pb-6">
-                            <div className="mb-6 rounded-lg border border-gray-200 bg-white shadow-sm">
-                                <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-                                    <div>
-                                        <h2 className="mb-1 text-sm font-semibold text-gray-900">Application details</h2>
-                                        <div className="flex items-center gap-2 text-sm">
-                                            <span className="font-medium text-blue-600">{selectedApplication.product}</span>
-                                            <span className="text-gray-400">•</span>
-                                            <span className="font-medium text-blue-600">{selectedApplication.partner}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-3">
-                                        {/* Progress Bar */}
-                                        <div className="flex items-center gap-3 border-r border-gray-200 pr-4">
-                                            <div className="text-right">
-                                                <div className="text-xs text-gray-500">Progress</div>
-                                                <div className="text-sm font-semibold text-purple-600">{progress}%</div>
-                                            </div>
-                                            <div className="h-2 w-32 rounded-full bg-gray-200">
-                                                <div
-                                                    className="h-2 rounded-full bg-gradient-to-r from-purple-500 to-purple-600 transition-all duration-300"
-                                                    style={{ width: `${progress}%` }}
-                                                ></div>
-                                            </div>
-                                        </div>
+                        <div className="px-6 pb-6 bg-crm-main-fill-bg/50 min-h-screen">
+                            {/* Application detail header card */}
+                            <ApplicationDetailHeader
+                                application={selectedApplication}
+                                currentStage={currentStage}
+                                progress={progress}
+                                canMoveNext={canMoveNext}
+                                canMovePrevious={canMovePrevious}
+                                stageLoading={stageLoading}
+                                onBack={handleBackToApplicationsList}
+                                onNextStage={handleNextStage}
+                                onPreviousStage={handlePreviousStage}
+                            />
 
-                                        <button
-                                            onClick={handleBackToApplicationsList}
-                                            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                                        >
-                                            Back
-                                        </button>
-                                        <button
-                                            onClick={handlePreviousStage}
-                                            disabled={!canMovePrevious || stageLoading}
-                                            className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            Previous
-                                        </button>
-                                        <button
-                                            onClick={handleNextStage}
-                                            disabled={!canMoveNext || stageLoading}
-                                            className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            {stageLoading ? 'Loading...' : 'Next Stage'}
-                                        </button>
-                                        <button className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
-                                            Discontinue
-                                        </button>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-8 px-6 py-3 text-xs">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Workflow:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.workflow}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Application ID:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.id}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Current Stage:</span>
-                                        <span className="font-medium text-gray-900">
-                                            {currentStage?.name || 'Loading...'}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">
-                                            Status:
-                                        </span>
-                                        <span
-                                            className={`font-medium ${selectedApplication.status ===
-                                                'Completed'
-                                                ? 'text-green-600'
-                                                : selectedApplication.status ===
-                                                    'In Progress'
-                                                    ? 'text-blue-600'
-                                                    : selectedApplication.status ===
-                                                        'At halt'
-                                                        ? 'text-yellow-600'
-                                                        : 'text-red-600'
-                                                }`}
-                                        >
-                                            {selectedApplication.status}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Last Updated:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.lastUpdated || 'N/A'}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-gray-500">Started at:</span>
-                                        <span className="font-medium text-gray-900">{selectedApplication.startedDate}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Hidden StageNavigation - only for state management */}
+                            {/* Hidden stage navigation — key forces re-fetch after stage change */}
                             <div className="hidden">
                                 <StageNavigation
+                                    key={refreshKey}
                                     applicationId={selectedApplication.id}
                                     onStageChange={handleStageUpdate}
                                     headless={true}
                                 />
                             </div>
 
-                            <ApplicationDetail application={selectedApplication} />
+                            <ApplicationDetail
+                                application={selectedApplication}
+                                activeAppTab={activeAppTab}
+                                onAppTabChange={handleAppTabChange}
+                                refreshTrigger={refreshKey}
+                            />
                         </div>
                     );
                 }
@@ -430,23 +404,19 @@ export default function Detail({
     return (
         <AppLayout breadcrumbs={[]}>
             <Head title={`${client.name} - Client Details`} />
-            <div className="bg-app-bg min-h-screen">
-                <Header activeTab={activeTab} onTabChange={handleTabChange} />
-                <div className="flex items-center justify-between bg-white border-b border-gray-200">
-                    <div className="flex-1 min-w-0">
-                        <FilterBar onSearch={setSearchQuery} />
-                    </div>
+            <div className="bg-app-bg">
+                <Header activeTab={activeTab} onTabChange={handleTabChange} client={client} />
 
+                <div className="flex items-center justify-between bg-white border-b border-gray-200">
                     {(activeTab === 'Notes & Terms' || activeTab === 'Tasks' || activeTab === 'Appointments') && (
-                        <div className="pr-[125px] flex-shrink-0">
+                        <div className="pr-[125px] shrink-0">
                             <button
                                 onClick={() => {
                                     if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
                                     if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
                                     if (activeTab === 'Appointments') setIsAppointmentModalOpen(true);
                                 }}
-                                className="flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-800 transition-all"
-                            >
+                                className="flex items-center gap-2 rounded-md bg-crm-primary-normal px-4 py-2 text-sm font-medium text-white hover:bg-crm-primary-dark-hover transition-all">
                                 <Plus size={18} />
                                 <span>Add New</span>
                             </button>
@@ -454,30 +424,37 @@ export default function Detail({
                     )}
                 </div>
 
-                <div className="max-w-7xl">{renderTabContent()}</div>
+                {renderTabContent()}
             </div>
 
-            {/* Modals for Tasks, Notes, Appointments, and Applications */}
-            {isTaskPanelOpen && (
-                <div className="fixed inset-0 z-[100] flex justify-end">
-                    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsTaskPanelOpen(false)} />
-                    <div className="relative w-[50%] bg-[#EDEDF3] shadow-2xl p-6 h-screen overflow-y-auto animate-in slide-in-from-right duration-300">
-                        <CreateTaskForm open={isTaskPanelOpen} onClose={() => setIsTaskPanelOpen(false)} />
-                    </div>
-                </div>
-            )}
+            {/* Create Task Drawer */}
+            <CreateTaskForm
+                open={isTaskPanelOpen}
+                onClose={() => setIsTaskPanelOpen(false)}
+                applicationId={selectedApplication?.id ?? ''}
+                stageId={currentStage?.id ?? 0}
+                stageTitle={currentStage?.name ?? 'General'}
+                users={[]}
+                onSuccess={() => setIsTaskPanelOpen(false)}
+            />
 
             {isNoteModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsNoteModalOpen(false)} />
                     <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
-                        <CreateNoteForm onClose={() => setIsNoteModalOpen(false)} />
+                        <CreateNoteForm
+                            onClose={() => setIsNoteModalOpen(false)}
+                            applicationId={selectedApplication?.id ?? ''}
+                            isOpen={isNoteModalOpen}
+                            onSuccess={() => setIsNoteModalOpen(false)}
+                            categories={['General', 'Meeting Notes', 'Document Review', 'Finance', 'Application', 'Requirements', 'Communication']}
+                        />
                     </div>
                 </div>
             )}
 
             {isAppointmentModalOpen && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsAppointmentModalOpen(false)} />
                     <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
                         <CreateAppointmentForm onClose={() => setIsAppointmentModalOpen(false)} />

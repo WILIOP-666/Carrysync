@@ -70,20 +70,53 @@ class ClientApplicationController extends Controller
 
         $application = Application::create($validated);
 
-        return redirect()->route('clients.show', $validated['client_id'])
+        return redirect()->to(route('clients.show', $validated['client_id']) . '?tab=Applications')
             ->with('success', 'Application created successfully.');
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified resource (dedicated application-detail page).
      */
     public function show(string $id)
     {
         $application = Application::with(['client', 'workflow', 'partner', 'product'])
             ->findOrFail($id);
 
-        return Inertia::render('clients/detail', [
-            'application' => $application,
+        $statusMap = [
+            'at_halt'      => 'At halt',
+            'in_progress'  => 'In Progress',
+            'discontinued' => 'Discontinued',
+            'completed'    => 'Completed',
+        ];
+
+        return Inertia::render('clients/applicationTab/applicationDetail/index', [
+            'application' => [
+                'id'             => (string) $application->application_id,
+                'workflow'       => $application->workflow->workflow_name ?? '',
+                'workflow_id'    => $application->workflow_id,
+                'product'        => $application->product->name ?? '',
+                'product_id'     => $application->product_id,
+                'partner'        => $application->partner->partner_name ?? '',
+                'partner_id'     => $application->partner_id,
+                'partnerSubtext' => $application->partner->description ?? '',
+                'salesForecast'  => $application->sales_forecast
+                    ? number_format($application->sales_forecast, 2) . 'AUD'
+                    : '0.00AUD',
+                'status'         => $statusMap[$application->status]
+                    ?? ucfirst(str_replace('_', ' ', $application->status ?? '')),
+                'raw_status'     => $application->status,
+                'startedDate'    => $application->started_date
+                    ? $application->started_date->format('d-m-Y')
+                    : '',
+                'lastUpdated'    => $application->updated_at
+                    ? $application->updated_at->format('d-m-Y')
+                    : '',
+                'client'         => [
+                    'id'    => (string) $application->client->client_id,
+                    'name'  => $application->client->name,
+                    'email' => $application->client->email,
+                ],
+            ],
         ]);
     }
 
@@ -115,7 +148,7 @@ class ClientApplicationController extends Controller
 
         $application->update($validated);
 
-        return redirect()->route('clients.show', $application->client_id)
+        return redirect()->to(route('clients.show', $application->client_id) . '?tab=Applications')
             ->with('success', 'Application updated successfully.');
     }
 
@@ -135,16 +168,21 @@ class ClientApplicationController extends Controller
     /**
      * Update the status of the specified application.
      */
-    public function updateStatus(Request $request, string $id)
+    public function updateStatus(Request $request, Application $application)
     {
         $validated = $request->validate([
-            'status' => 'required|in:Active,Completed,Pending,Rejected,On Hold',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
         ]);
 
-        // $application = Application::findOrFail($id);
-        // $application->update(['status' => $validated['status']]);
+        $application->update([
+            'status' => $validated['status'],
+            'updated_at' => now(),
+        ]);
 
-        return back()->with('success', 'Status updated successfully.');
+        return response()->json([
+            'message' => 'Application status updated successfully',
+            'status' => $application->status,
+        ]);
     }
 
     /**

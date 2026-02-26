@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class StagesDocument extends Model
 {
+    protected $primaryKey = 'stages_document_id';
+
     protected $fillable = [
         'document_type',
         'url',
@@ -21,6 +23,6 @@ class StagesDocument extends Model
     }
 
     public function documentType() {
-        return $this->belongsTo(DocumentTypes::class, 'document_type_id');
+        return $this->belongsTo(DocumentType::class, 'document_type_id');
     }
 }

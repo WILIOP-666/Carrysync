@@ -1,13 +1,13 @@
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogClose,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ConfirmationDialogProps {
@@ -31,34 +31,38 @@ export default function ConfirmationDialog({
     cancelText = "Cancel",
     variant = 'destructive'
 }: ConfirmationDialogProps) {
-    if (!open) return null;
-
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent className="top-[10%] translate-y-0 bg-white">
-                <AlertDialogHeader>
-                    <AlertDialogTitle>
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent showCloseButton={false} className="top-[10%] translate-y-0 bg-white sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>
                         {title}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
+                    </DialogTitle>
+                    <DialogDescription>
                         {description}
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>{cancelText}</AlertDialogCancel>
-                    <AlertDialogAction
-                        onClick={onConfirm}
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline" type="button">{cancelText}</Button>
+                    </DialogClose>
+                    <Button
+                        type="button"
+                        onClick={() => {
+                            onConfirm();
+                            onOpenChange(false);
+                        }}
                         className={cn(
                             "text-white transition-colors",
                             variant === 'destructive'
-                                ? "bg-red-600 hover:bg-red-700 focus:ring-red-600"
-                                : "bg-blue-600 hover:bg-blue-700 focus:ring-blue-600"
+                                ? "bg-crm-danger-500 hover:bg-crm-danger-600 focus:ring-crm-danger-500"
+                                : "bg-crm-primary-normal hover:bg-crm-primary-dark focus:ring-crm-primary-normal"
                         )}
                     >
                         {confirmText}
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
