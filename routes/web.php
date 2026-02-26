@@ -25,6 +25,7 @@ use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
 use App\Http\Controllers\DocumentationController;
+use App\Http\Controllers\UserTeamController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -45,6 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Users Management
     Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/export', [UserTeamController::class, 'export'])->name('export');
         Route::get('/', [UserTeamController::class, 'index'])->name('index');
         Route::post('/', [UserTeamController::class, 'store'])->name('store');
         Route::put('/{user}', [UserTeamController::class, 'update'])->name('update');
