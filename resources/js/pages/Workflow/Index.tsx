@@ -47,7 +47,7 @@ const WorkflowItem: React.FC<{ workflow: Workflow }> = ({ workflow }) => {
                 <div className="flex items-center justify-start gap-3">
                     <Link
                         href={workflowRoutes.edit({ workflow: workflow.workflow_id }).url}
-                        className="flex items-center justify-center rounded-md bg-white shadow-sm outline outline-[0.5px] outline-gray-300 hover:bg-gray-50"
+                        className="flex items-center justify-center rounded-md bg-white shadow-sm outline-[0.5px] outline-gray-300 hover:bg-gray-50"
                     >
                         <div className="p-1.5">
                             <img
@@ -122,7 +122,7 @@ export default function Index({ workflows }: IndexProps) {
                     <div className="flex items-center justify-end gap-6">
                         <div className="inline-flex flex-col items-start justify-start gap-1.5">
                             <div className="flex flex-col items-start justify-start gap-1.5">
-                                <div className="relative inline-flex items-center gap-1.5 rounded-md bg-neutral-50 px-2 py-1.5 shadow outline outline-[0.5px] outline-gray-300">
+                                <div className="relative inline-flex items-center gap-1.5 rounded-md bg-neutral-50 px-2 py-1.5 shadow outline-[0.5px] outline-gray-300">
                                     <img
                                         src="../Assets/img/search-normal.svg"
                                         className="h-3 w-3"
@@ -138,7 +138,7 @@ export default function Index({ workflows }: IndexProps) {
                 </div>
 
                 {/* Navigation Tabs */}
-                <div className="inline-flex items-start justify-start overflow-hidden rounded-lg shadow-[0px_-2px_5px_0px_rgba(0,0,0,0.01)] outline outline-1 outline-offset-[-1px] outline-gray-200">
+                <div className="inline-flex items-start justify-start overflow-hidden rounded-lg shadow-[0px_-2px_5px_0px_rgba(0,0,0,0.01)] outline-1 -outline-offset-1px outline-gray-200">
                     <Tabs defaultValue="workflow" value="workflow">
                         <TabsList>
                             <TabsTrigger
@@ -237,7 +237,7 @@ export default function Index({ workflows }: IndexProps) {
 
                 {/* Workflow List */}
                 <div className="inline-flex flex-1 flex-col items-start justify-start gap-4 overflow-hidden px-6">
-                    <div className="flex flex-col items-start justify-start self-stretch overflow-hidden rounded-lg outline outline-1 outline-offset-[-1px] outline-gray-200">
+                    <div className="flex flex-col items-start justify-start self-stretch overflow-hidden rounded-lg outline-1 -outline-offset-1px outline-gray-200">
                         <div className="inline-flex items-start justify-start self-stretch">
                             <div className="inline-flex flex-1 flex-col items-start justify-start overflow-hidden border-r border-gray-200">
                                 {filteredWorkflows.length > 0 ? (

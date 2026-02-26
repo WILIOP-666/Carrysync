@@ -21,6 +21,6 @@ class StagesDocument extends Model
     }
 
     public function documentType() {
-        return $this->belongsTo(DocumentTypes::class, 'document_type_id');
+        return $this->belongsTo(DocumentType::class, 'document_type_id');
     }
 }

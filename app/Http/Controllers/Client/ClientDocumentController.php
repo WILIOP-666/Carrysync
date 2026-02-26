@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\Attachment;
 use App\Models\WorkflowStages;
+use App\Models\ApplicationStage;
+use App\Models\Activity;
+use App\Models\ActivityAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -112,22 +115,18 @@ class ClientDocumentController extends Controller
             'checklist_item' => 'nullable|string|max:255',
         ]);
 
-        dd($request->all());
 
         return DB::transaction(function () use ($request, $application) {
             $file = $request->file('file');
 
-            
-            $currentStage = ApplicationStage::where('application_id', $application->id)
+            $currentStage = ApplicationStage::where('application_id', $application->application_id)
                 ->where('status', 'in_progress')
                 ->first();
 
-            
-            $path = $file->store("applications/{$application->id}/documents", 'public');
+            $path = $file->store("applications/{$application->application_id}/documents", 'public');
 
-            
             $attachment = Attachment::create([
-                'application_id' => $application->id,
+                'application_id' => $application->application_id,
                 'stages_id' => $request->stage_id ?? $currentStage?->stage_id,
                 'url' => $path,
                 'file_name' => $file->getClientOriginalName(),
@@ -138,18 +137,17 @@ class ClientDocumentController extends Controller
                 'checklist_item' => $request->checklist_item,
             ]);
 
-            
             $activity = Activity::create([
-                'application_id' => $application->id,
+                'application_id' => $application->application_id,
                 'stage_id' => $request->stage_id ?? $currentStage?->stage_id,
                 'user_id' => auth()->id(),
                 'activity_type' => 'document',
                 'title' => 'Document uploaded',
                 'description' => "Uploaded: {$file->getClientOriginalName()}",
-                'metadata' => json_encode([
+                'metadata' => [
                     'attachment_id' => $attachment->attachment_id,
                     'checklist_item' => $request->checklist_item,
-                ]),
+                ],
             ]);
 
             // Create activity attachment (for activities display)
@@ -163,7 +161,7 @@ class ClientDocumentController extends Controller
             ]);
 
             // Create Update for application updated_at
-            Application::where('application_id', $application->id)->update([
+            Application::where('application_id', $application->application_id)->update([
                 'updated_at' => now(),
             ]);
 
