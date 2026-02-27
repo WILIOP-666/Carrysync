@@ -29,7 +29,7 @@ export default function TeamPageHeader({ title }: TeamPageHeaderProps) {
                         className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-crm-grey-muted-text"
                     />
                     <select
-                        className="border rounded-md py-2 pl-10 pr-10 text-sm appearance-none"
+                        className="border border-crm-stroke-hard bg-crm-grey-input rounded-md py-2 pl-10 pr-10 text-sm appearance-none"
                         defaultValue=""
                     >
                         <option value="" disabled hidden>Date</option>

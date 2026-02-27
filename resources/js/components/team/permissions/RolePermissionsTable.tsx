@@ -282,7 +282,7 @@ export default function RolePermissionsTable({
                                                                 className={`w-5 h-5 rounded border flex flex-shrink-0 items-center justify-center transition-all ${isSelected(perm.actions[action])
                                                                     ? 'bg-crm-primary-normal border-crm-primary-normal cursor-pointer'
                                                                     : perm.actions[action]
-                                                                        ? 'border-gray-300 bg-white hover:border-crm-primary-normal cursor-pointer'
+                                                                        ? 'border-crm-stroke-hard bg-white hover:border-crm-primary-normal cursor-pointer'
                                                                         : 'border-transparent bg-transparent cursor-default'
                                                                     }`}
                                                             >

@@ -84,7 +84,7 @@ export default function RoleTable({
                             >
                                 <span className="truncate">Perm. Count</span>
                             </TableHead>
-                            <TableHead className="w-[15%] text-gray-600 font-medium px-4" hideMenu={true}>
+                            <TableHead className="w-[15%] text-crm-grey-h2 font-medium px-4" hideMenu={true}>
                                 <span>Actions</span>
                             </TableHead>
                         </TableRow>

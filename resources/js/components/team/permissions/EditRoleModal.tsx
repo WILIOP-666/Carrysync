@@ -306,7 +306,7 @@ export default function EditRoleModal({
                 </div>
 
                 {errors.permissions && (
-                    <div className="px-6 pt-4 text-sm text-red-500">
+                    <div className="px-6 pt-4 text-sm text-crm-danger-500">
                         {errors.permissions}
                     </div>
                 )}
@@ -321,7 +321,7 @@ export default function EditRoleModal({
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
                                         <label className="block text-sm font-medium text-crm-grey-h2 mb-1">
-                                            Role Name <span className="text-red-500">*</span>
+                                            Role Name <span className="text-crm-danger-500">*</span>
                                         </label>
                                         <input
                                             value={formData.role_name}
@@ -336,7 +336,7 @@ export default function EditRoleModal({
                                             disabled={isSubmitting}
                                         />
                                         {errors.role_name && (
-                                            <p className="mt-1 text-xs text-red-500">
+                                            <p className="mt-1 text-xs text-crm-danger-500">
                                                 {errors.role_name}
                                             </p>
                                         )}
@@ -482,7 +482,7 @@ export default function EditRoleModal({
                                     <button
                                         type="button"
                                         onClick={handleAddNewPermission}
-                                        className="px-4 py-1.5 text-sm bg-crm-success-600 text-white rounded hover:bg-green-700 shadow-sm"
+                                        className="px-4 py-1.5 text-sm bg-crm-success-600 text-white rounded hover:bg-crm-success-700 shadow-sm"
                                     >
                                         Add to List
                                     </button>
