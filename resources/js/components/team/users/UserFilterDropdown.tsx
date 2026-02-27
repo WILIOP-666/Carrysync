@@ -36,14 +36,14 @@ function CheckboxItem({ label, checked, onChange, dot, badgeStyle }: CheckboxIte
     return (
         <button
             onClick={onChange}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors hover:bg-gray-50 text-[#344054]"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left transition-colors hover:bg-crm-selected-table text-crm-grey-h2"
         >
             {/* Custom checkbox */}
             <span className={cn(
                 "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
                 checked
-                    ? "bg-[#5555B6] border-[#5555B6]"
-                    : "border-[#D0D5DD] bg-white"
+                    ? "bg-crm-primary-normal border-crm-primary-normal"
+                    : "border-crm-stroke-hard bg-white"
             )}>
                 {checked && (
                     <svg viewBox="0 0 10 8" className="h-2.5 w-2.5 fill-white">
@@ -131,8 +131,8 @@ export default function UserFilterDropdown({
                         className={cn(
                             "relative flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 select-none",
                             activeCount > 0
-                                ? "border-[#5555B6] text-[#5555B6] bg-white hover:bg-[#F5F5FF]"
-                                : "border-[#D0D5DD] text-[#344054] bg-white hover:bg-[#F9FAFB]"
+                                ? "border-crm-primary-normal text-crm-primary-normal bg-white hover:bg-crm-dropdown-focused-sel"
+                                : "border-crm-stroke-hard text-crm-grey-h2 bg-white hover:bg-crm-selected-table"
                         )}
                     >
                         <Filter className="h-4 w-4" />
@@ -155,15 +155,15 @@ export default function UserFilterDropdown({
                 <PopoverContent
                     align="start"
                     sideOffset={8}
-                    className="w-[240px] p-0 z-50 rounded-xl border border-[#E4E7EC] bg-white shadow-xl overflow-hidden"
+                    className="w-[240px] p-0 z-50 rounded-xl border border-crm-stroke-light bg-white shadow-xl overflow-hidden"
                 >
                     {/* Panel header */}
-                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#F2F4F7] bg-[#F9FAFB]">
-                        <span className="text-xs font-semibold uppercase tracking-widest text-[#667085]">
+                    <div className="flex items-center justify-between px-4 py-2.5 border-b border-crm-stroke-light bg-crm-selected-table">
+                        <span className="text-xs font-semibold uppercase tracking-widest text-crm-grey-muted-text">
                             Filter By
                         </span>
                         {activeCount > 0 && (
-                            <span className="text-xs font-semibold text-[#5555B6]">
+                            <span className="text-xs font-semibold text-crm-primary-normal">
                                 {activeCount} selected
                             </span>
                         )}
@@ -188,17 +188,17 @@ export default function UserFilterDropdown({
                                         onClick={() => toggleField(key)}
                                         className={cn(
                                             "w-full flex items-center justify-between px-4 py-3 text-sm text-left transition-colors duration-100",
-                                            "hover:bg-[#F9FAFB]",
-                                            isExpanded && "bg-[#F5F5FF]",
+                                            "hover:bg-crm-selected-table",
+                                            isExpanded && "bg-crm-dropdown-focused-sel",
                                         )}
                                     >
                                         <span className={cn(
                                             "font-medium",
-                                            fieldIsActive ? "text-[#5555B6]" : "text-[#101828]"
+                                            fieldIsActive ? "text-crm-primary-normal" : "text-crm-grey-h1"
                                         )}>
                                             {label}
                                             {fieldIsActive && (
-                                                <span className="ml-2 text-xs font-normal text-[#5555B6] opacity-80">
+                                                <span className="ml-2 text-xs font-normal text-crm-primary-normal opacity-80">
                                                     ({activeValues.length})
                                                 </span>
                                             )}
@@ -211,11 +211,11 @@ export default function UserFilterDropdown({
                                                     onClick={e => { e.stopPropagation(); removeField(key); }}
                                                     className="p-0.5 rounded hover:bg-red-50 transition-colors"
                                                 >
-                                                    <X className="h-3.5 w-3.5 text-[#5555B6] hover:text-red-500" />
+                                                    <X className="h-3.5 w-3.5 text-crm-primary-normal hover:text-red-500" />
                                                 </span>
                                             )}
                                             <ChevronDown className={cn(
-                                                "h-4 w-4 text-[#98A2B3] transition-transform duration-200",
+                                                "h-4 w-4 text-crm-grey-h5 transition-transform duration-200",
                                                 isExpanded && "rotate-180"
                                             )} />
                                         </div>
@@ -223,7 +223,7 @@ export default function UserFilterDropdown({
 
                                     {/* Checkbox sub-panel */}
                                     {isExpanded && (
-                                        <div className="bg-[#FAFAFA] border-t border-[#F2F4F7] px-3 py-2 space-y-0.5">
+                                        <div className="bg-crm-grey-backdrop border-t border-crm-stroke-light px-3 py-2 space-y-0.5">
 
                                             {/* Role checkboxes */}
                                             {key === 'role' && sortedRoles.map((role: any) => (
@@ -232,7 +232,7 @@ export default function UserFilterDropdown({
                                                     label={role.role_name}
                                                     checked={selectedRoles.includes(role.role_name)}
                                                     onChange={() => toggleArrayElement(setSelectedRoles, role.role_name)}
-                                                    badgeStyle={badgeStyles[role.color] || "bg-gray-100 text-gray-700"}
+                                                    badgeStyle={badgeStyles[role.color] || "bg-crm-grey-backdrop text-crm-grey-h2"}
                                                 />
                                             ))}
 
@@ -245,7 +245,7 @@ export default function UserFilterDropdown({
                                                         label={branchName}
                                                         checked={selectedBranches.includes(branchName)}
                                                         onChange={() => toggleArrayElement(setSelectedBranches, branchName)}
-                                                        badgeStyle={badgeStyles[branch.color] || "bg-gray-100 text-gray-700"}
+                                                        badgeStyle={badgeStyles[branch.color] || "bg-crm-grey-backdrop text-crm-grey-h2"}
                                                     />
                                                 );
                                             })}
@@ -254,7 +254,7 @@ export default function UserFilterDropdown({
                                             {key === 'status' && statusOptions.map((statusVal: string) => {
                                                 // Map statusColorMap ('green', 'red', 'orange') to Tailwind background dots
                                                 const colorKey = statusColorMap[statusVal] || 'gray';
-                                                let dotClass = 'bg-gray-400';
+                                                let dotClass = 'bg-crm-grey-h5';
                                                 if (colorKey === 'green') dotClass = 'bg-green-500';
                                                 if (colorKey === 'orange') dotClass = 'bg-orange-500';
                                                 if (colorKey === 'red') dotClass = 'bg-red-500';

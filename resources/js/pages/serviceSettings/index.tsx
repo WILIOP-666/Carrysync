@@ -317,7 +317,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
                         <>
                             <div className="mb-6 flex gap-4">
                                 <Button
-                                    className="bg-[#5c5c9a] hover:bg-[#4a4a8a] text-white shadow-sm font-medium px-6 rounded-md h-10"
+                                    className="bg-crm-primary-normal hover:bg-crm-primary-dark-hover text-white shadow-sm font-medium px-6 rounded-md h-10"
                                     onClick={() => setIsAddingReason(true)}
                                 >
                                     <Plus className="size-5 mr-2" /> Add New

@@ -6,7 +6,7 @@ import {
     Check,
     X,
     Trash2, // 1. Import Trash2 Icon
-    Inbox
+    Search
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -100,14 +100,14 @@ const ServiceTable = ({
     }, [editingCell, data]);
 
     return (
-        <div className="flex flex-col border border-gray-100 rounded-lg shadow-sm bg-white overflow-visible relative z-0">
+        <div className="flex flex-col border border-crm-stroke-light rounded-lg shadow-sm bg-white overflow-visible relative z-0">
             <div className="w-full">
                 <Table>
                     <TableHeader className="bg-white">
-                        <TableRow className="border-b border-gray-100">
+                        <TableRow className="border-b border-crm-stroke-light">
                             <TableHead className="w-[60px] pl-6 h-14" hideMenu>
                                 <Checkbox
-                                    className="border-gray-300 rounded-[4px]"
+                                    className="border-crm-stroke-hard rounded-[4px]"
                                     checked={selectedItems.length === fullDataCount && fullDataCount > 0}
                                     onCheckedChange={toggleSelectAll}
                                 />
@@ -143,11 +143,13 @@ const ServiceTable = ({
                         {data.length === 0 && !isAdding && (
                             <TableRow>
                                 <TableCell colSpan={4} className="h-64 text-center border-none">
-                                    <div className="flex flex-col items-center justify-center text-gray-400">
-                                        <Inbox className="size-12 mb-3 text-gray-300" strokeWidth={1.5} />
-                                        <p className="text-base font-medium text-gray-900">No items found</p>
-                                        <p className="text-sm mt-1">
-                                            Try adjusting your search or add a new item.
+                                    <div className="flex flex-col items-center justify-center text-crm-grey-muted-text">
+                                        <div className="flex items-center justify-center w-[48px] h-[48px] border border-crm-stroke-hard rounded-xl mb-4 bg-white shadow-sm">
+                                            <Search className="size-6 text-crm-grey-h5" strokeWidth={1.5} />
+                                        </div>
+                                        <p className="text-base font-semibold text-crm-grey-h1">No Result Found</p>
+                                        <p className="text-lg mt-1 text-crm-grey-muted-text">
+                                            Please try a different keyword.
                                         </p>
                                     </div>
                                 </TableCell>
@@ -159,10 +161,10 @@ const ServiceTable = ({
                             const shouldDropUp = index >= data.length - 3;
 
                             return (
-                                <TableRow key={item.id} className="hover:bg-gray-50/50 relative">
+                                <TableRow key={item.id} className="hover:bg-crm-selected-table/50 relative">
                                     <TableCell className="pl-6 align-top">
                                         <Checkbox
-                                            className="border-gray-300 rounded-[4px] mt-2"
+                                            className="border-crm-stroke-hard rounded-[4px] mt-2"
                                             checked={selectedItems.includes(item.id)}
                                             onCheckedChange={() => toggleSelection(item.id)}
                                         />
@@ -183,11 +185,11 @@ const ServiceTable = ({
                                             />
                                         ) : (
                                             <div
-                                                className="group flex items-center justify-between cursor-pointer w-full h-9 px-2 border border-transparent rounded hover:bg-gray-100 transition-colors"
+                                                className="group flex items-center justify-between cursor-pointer w-full h-9 px-2 border border-transparent rounded hover:bg-crm-grey-backdrop transition-colors"
                                                 onClick={() => setEditingCell({ id: item.id, field: 'category' })}
                                             >
-                                                <span className="text-gray-700 text-[15px]">{item.category}</span>
-                                                <ChevronDown className="size-4 text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                                <span className="text-crm-grey-h2">{item.category}</span>
+                                                <ChevronDown className="size-4 text-crm-grey-h5 opacity-0 group-hover:opacity-100 transition-opacity" />
                                             </div>
                                         )}
                                     </TableCell>
@@ -198,7 +200,7 @@ const ServiceTable = ({
                                             <input
                                                 autoFocus
                                                 type="text"
-                                                className="w-full h-9 px-2 text-[15px] text-gray-900 bg-transparent border-b-2 border-[#5c5c9a] focus:outline-none rounded-none transition-colors placeholder:text-gray-400"
+                                                className="w-full h-9 px-2 text-crm-grey-h1 bg-transparent border-b-2 border-crm-primary-normal focus:outline-none rounded-none transition-colors placeholder:text-crm-grey-h5"
                                                 value={tempValue}
                                                 onChange={(e) => setTempValue(e.target.value)}
                                                 onBlur={() => {
@@ -218,10 +220,10 @@ const ServiceTable = ({
                                                 <Tooltip delayDuration={300}>
                                                     <TooltipTrigger asChild>
                                                         <div
-                                                            className="flex items-center w-full h-9 cursor-text px-2 border border-transparent rounded hover:bg-gray-100 transition-colors"
+                                                            className="flex items-center w-full h-9 cursor-text px-2 border border-transparent rounded hover:bg-crm-grey-backdrop transition-colors"
                                                             onClick={() => setEditingCell({ id: item.id, field: 'type' })}
                                                         >
-                                                            <span className="text-gray-700 text-[15px] w-full block truncate">
+                                                            <span className="text-crm-grey-h2 w-full block truncate">
                                                                 {item.type}
                                                             </span>
                                                         </div>
@@ -256,7 +258,7 @@ const ServiceTable = ({
 
                                             {/* UI DELETE (TRASH2) */}
                                             {/* Added left border to match Discontinue Reasons style */}
-                                            <div className="pl-3 border-l border-gray-200 flex-shrink-0">
+                                            <div className="pl-3 border-l border-crm-stroke-hard flex-shrink-0">
                                                 <TooltipProvider>
                                                     <Tooltip delayDuration={300}>
                                                         <TooltipTrigger asChild>
@@ -265,7 +267,7 @@ const ServiceTable = ({
                                                                     e.stopPropagation(); // Prevent status edit trigger when clicking delete
                                                                     onDeleteItem(item.id);
                                                                 }}
-                                                                className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
+                                                                className="p-1.5 text-crm-grey-h5 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
                                                             >
                                                                 <Trash2 className="size-4" />
                                                             </button>
@@ -286,7 +288,7 @@ const ServiceTable = ({
                         {isAdding && (
                             <TableRow ref={bottomRef} className="bg-white animate-in fade-in slide-in-from-top-2 duration-200">
                                 <TableCell className="pl-6 align-top">
-                                    <div className="w-4 h-4 rounded border border-gray-300 bg-gray-50 mt-2" />
+                                    <div className="w-4 h-4 rounded border border-crm-stroke-hard bg-crm-selected-table mt-2" />
                                 </TableCell>
                                 <TableCell className="align-top relative">
                                     <SearchableSelect
@@ -304,7 +306,7 @@ const ServiceTable = ({
                                     <input
                                         ref={newTypeInputRef}
                                         type="text"
-                                        className="w-full h-9 px-3 text-[15px] bg-transparent border-b border-gray-200 focus:border-[#5c5c9a] focus:bg-gray-50 focus:outline-none transition-colors rounded-t-sm"
+                                        className="w-full h-9 px-3 text-lg bg-transparent border-b border-crm-stroke-hard focus:border-crm-primary-normal focus:bg-crm-selected-table focus:outline-none transition-colors rounded-t-sm"
                                         placeholder="Enter Type..."
                                         value={newEntry.type}
                                         onChange={(e) => setNewEntry({ ...newEntry, type: e.target.value })}
@@ -323,7 +325,7 @@ const ServiceTable = ({
                                         </div>
                                         <div className="flex items-center gap-1 mt-1">
                                             <button onClick={onSaveNew} className="p-1.5 bg-green-500 text-white rounded-md hover:bg-green-600 shadow-sm transition-colors"><Check className="size-4" /></button>
-                                            <button onClick={() => setIsAdding(false)} className="p-1.5 bg-white border border-gray-200 text-gray-400 rounded-md hover:bg-gray-50 hover:text-gray-600 transition-colors"><X className="size-4" /></button>
+                                            <button onClick={() => setIsAdding(false)} className="p-1.5 bg-white border border-crm-stroke-hard text-crm-grey-h5 rounded-md hover:bg-crm-selected-table hover:text-crm-grey-muted-text transition-colors"><X className="size-4" /></button>
                                         </div>
                                     </div>
                                 </TableCell>

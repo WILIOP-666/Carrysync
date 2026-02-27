@@ -76,13 +76,13 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   };
 
   const badgeStyles: Record<string, string> = {
-    green: "bg-green-100 text-green-700",
-    red: "bg-red-100 text-red-700",
-    orange: "bg-orange-100 text-orange-700",
-    yellow: "bg-yellow-100 text-yellow-700",
-    blue: "bg-blue-100 text-blue-700",
-    purple: "bg-purple-100 text-purple-700",
-    gray: "bg-gray-100 text-gray-700",
+    green: "bg-crm-success-50 text-crm-success-700",
+    red: "bg-crm-danger-50 text-crm-danger-700",
+    orange: "bg-crm-warning-50 text-crm-warning-700",
+    yellow: "bg-crm-highlight-shade text-crm-warning-600",
+    blue: "bg-crm-hover-table-selection text-crm-blue-normal",
+    purple: "bg-crm-dropdown-focused-sel text-crm-primary-purple",
+    gray: "bg-crm-grey-backdrop text-crm-grey-h2",
   };
 
   const statusColorMap: Record<string, string> = {
@@ -389,20 +389,20 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
       <div className="flex flex-col gap-6 px-6 pt-6">
         {/* CONTAINER (Search, Select, Table) */}
-        <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
+        <div className="bg-white rounded border border-crm-stroke-hard shadow-sm overflow-hidden">
           {/* FILTER ROW */}
-          <div className="px-4 py-4 flex flex-wrap justify-between items-center gap-3 border-b border-gray-200">
+          <div className="px-4 py-4 flex flex-wrap justify-between items-center gap-3 border-b border-crm-stroke-hard">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="relative w-full md:w-64">
                 <IconAssets
                   name="search"
-                  className="absolute left-3 top-2.5 opacity-70" />
+                  className="absolute left-3 top-2.5 text-crm-grey-muted-text" />
                 <input
                   type="text"
                   placeholder="Search Particular"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500" />
+                  className="w-full pl-9 pr-3 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:ring-2 focus:ring-crm-primary-normal focus:border-crm-primary-normal focus:outline-none"/>
               </div>
 
 
@@ -424,17 +424,17 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
             <button
               onClick={() => setIsExportDialogOpen(true)}
-              className="border border-gray-300 rounded-md py-2 px-4 flex items-center gap-2 hover:bg-gray-100 transition"
+              className="border border-crm-stroke-hard rounded-md py-2 px-4 text-sm flex items-center gap-2 hover:bg-crm-grey-backdrop text-crm-grey-h2 transition"
             >
               <IconAssets name="download_export" className="w-4 h-4" /> Export
             </button>
           </div>
 
           {/* INVITE USER */}
-          <div className="border-b px-4 py-4 bg-gray-50">
+          <div className="border-b px-4 py-3 bg-crm-selected-table flex justify-start">
             <button
               onClick={() => setIsModalOpen(true)}
-              className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 hover:bg-[#3F3F94] transition">
+              className="bg-crm-primary-normal text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 hover:bg-crm-primary-dark-hover transition">
               <IconAssets name="send-01" className="w-4 h-4" /> Invite New User
             </button>
           </div>
@@ -443,11 +443,11 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
           <div className="px-4 pb-4 mt-4 space-y-8">
             {/* PENDING USERS TABLE */}
             {sortedPendingUsers.length > 0 && (
-              <div className="border border-orange-100 rounded-t-lg overflow-hidden">
-                <div className="bg-orange-50 px-4 py-2 border-b border-orange-100 flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                  <h3 className="font-semibold text-orange-900">Pending & Expired Users</h3>
-                  <span className="text-xs bg-white text-orange-700 px-2 py-0.5 rounded-full border border-orange-200">
+              <div className="border border-crm-warning-100 rounded-t-lg overflow-hidden">
+                <div className="bg-crm-warning-50 px-4 py-2 border-b border-crm-warning-100 flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-crm-warning-500"></div>
+                  <h3 className="text-sm font-semibold text-crm-warning-700">Pending & Expired Users</h3>
+                  <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-warning-600 rounded-full border border-crm-warning-200">
                     {sortedPendingUsers.length}
                   </span>
                 </div>
@@ -470,11 +470,11 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
             )}
 
             {/* REGISTERED USERS TABLE */}
-            <div className="border border-gray-200 rounded-t-lg overflow-hidden">
-              <div className="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-indigo-500"></div>
-                <h3 className="font-semibold text-gray-800">Registered Users</h3>
-                <span className="text-xs bg-white text-gray-600 px-2 py-0.5 rounded-full border border-gray-200">
+            <div className="border border-crm-stroke-hard rounded-t-lg overflow-hidden">
+              <div className="bg-crm-selected-table px-4 py-2 border-b border-crm-stroke-hard flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-crm-primary-normal"></div>
+                <h3 className="text-sm font-semibold text-crm-grey-h1">Registered Users</h3>
+                <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
                   {sortedRegisteredUsers.length}
                 </span>
               </div>

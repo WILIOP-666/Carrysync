@@ -118,14 +118,14 @@ export default function RolePermissionsTable({
         <div className="flex flex-col gap-4">
             {/* 1. TOP BAR (Title & Collapse Actions) */}
             <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-gray-800">
+                <h3 className="font-semibold text-crm-grey-h1">
                     Select Permissions
                 </h3>
                 <div className="flex items-center gap-2">
                     {headerAction}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <button className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-300 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-800 transition-colors shadow-sm">
+                            <button className="flex items-center gap-2 px-3 py-1.5 bg-white border border-crm-stroke-hard rounded-md text-sm text-crm-grey-h2 hover:bg-crm-grey-backdrop hover:text-crm-grey-h1 transition-colors shadow-sm">
                                 {expandedModules.length === data.length ? 'Expand All' : 'Collapse All'}
                                 <IconAssets name="chevron-down" className="w-3.5 h-3.5" />
                             </button>
@@ -143,16 +143,16 @@ export default function RolePermissionsTable({
             </div>
 
             {/* 2. MAIN CONTAINER (White Box with Border) */}
-            <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+            <div className="bg-white border border-crm-stroke-hard rounded-xl shadow-sm overflow-hidden">
 
                 {/* --- A. HEADER SECTION (Global Control) --- */}
                 {/* Fixed alignment: px-10 (40px) matches p-6 (24px) parent + p-4 (16px) inner module card */}
-                <div className="py-6 px-10 border-b border-gray-100 flex-shrink-0">
+                <div className="py-6 px-10 border-b border-crm-stroke-light flex-shrink-0">
                     <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-6">
                         {/* Title & Desc */}
                         <div className="max-w-2xl">
                             <div className="flex items-center gap-2 mb-2">
-                                <h3 className="font-bold text-gray-800 text-lg">Interlace</h3>
+                                <h3 className="font-bold text-crm-grey-h1 text-lg">Interlace</h3>
                                 {/* HELP CIRCLE DI SINI */}
                                 <div className="cursor-help" title="Global Permissions Info">
                                     <img
@@ -162,7 +162,7 @@ export default function RolePermissionsTable({
                                     />
                                 </div>
                             </div>
-                            <p className="text-sm text-gray-500">
+                            <p className="text-sm text-crm-grey-muted-text">
                                 Enabling these permissions will impact all the hierarchical levels listed below.
                             </p>
                         </div>
@@ -171,12 +171,12 @@ export default function RolePermissionsTable({
                         <div className="flex items-center">
                             {ACTIONS.map(action => (
                                 <div key={action} className={`${ACTION_COL_WIDTH} flex flex-col items-center gap-3`}>
-                                    <span className="text-sm font-medium text-gray-600 capitalize">
+                                    <span className="text-sm font-medium text-crm-grey-h2 capitalize">
                                         {action}
                                     </span>
                                     <label className={`w-6 h-6 rounded border flex flex-shrink-0 items-center justify-center transition-all cursor-pointer ${isGlobalActionSelected(action)
-                                        ? 'bg-[#6363AE] border-[#6363AE]'
-                                        : 'border-gray-300 bg-white hover:border-[#6363AE]'
+                                        ? 'bg-crm-primary-normal border-crm-primary-normal'
+                                        : 'border-crm-stroke-hard bg-white hover:border-crm-primary-normal'
                                         }`}>
                                         <input
                                             type="checkbox"
@@ -204,7 +204,7 @@ export default function RolePermissionsTable({
                             <div
                                 key={module.id}
                                 // ITEM MODULENYA BERWARNA ABU (bg-gray-50)
-                                className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden transition-all hover:border-gray-300"
+                                className="bg-crm-selected-table border border-crm-stroke-hard rounded-lg overflow-hidden transition-all hover:border-crm-primary-normal"
                             >
                                 {/* Module Row Header */}
                                 <div
@@ -220,17 +220,17 @@ export default function RolePermissionsTable({
                                                 toggleIds(allModuleIds, !isActive);
                                             }}
                                             className={`w-6 h-6 rounded border flex flex-shrink-0 items-center justify-center cursor-pointer transition-all ${isActive
-                                                ? 'bg-[#6363AE] border-[#6363AE]'
-                                                : 'border-gray-300 bg-white hover:border-[#6363AE]'
+                                                ? 'bg-crm-primary-normal border-crm-primary-normal'
+                                                : 'border-crm-stroke-hard bg-white hover:border-crm-primary-normal'
                                                 }`}
                                         >
                                             {isActive && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
                                         </div>
 
                                         <div>
-                                            <div className="font-bold text-gray-800 text-base">{module.name}</div>
+                                            <div className="font-bold text-crm-grey-h1 text-base">{module.name}</div>
                                             <div
-                                                className="text-sm text-blue-600 flex items-center gap-1 hover:underline mt-1 font-medium"
+                                                className="text-sm text-crm-blue-normal hover:text-crm-blue-dark-hover flex items-center gap-1 hover:underline mt-1 font-medium"
                                             >
                                                 {isExpanded ? 'Hide' : 'Show'} {module.permissions.length} Permissions
                                                 <IconAssets
@@ -247,7 +247,7 @@ export default function RolePermissionsTable({
                                             <div key={action} className={`${ACTION_COL_WIDTH} flex justify-center`}>
                                                 <div className="flex flex-col items-center gap-2">
                                                     {/* Label kecil di mobile, hidden di desktop agar lurus dengan header */}
-                                                    <span className="text-xs text-gray-400 xl:hidden capitalize">{action}</span>
+                                                    <span className="text-xs text-crm-grey-muted-text xl:hidden capitalize">{action}</span>
 
                                                     <div
                                                         onClick={(e) => {
@@ -255,8 +255,8 @@ export default function RolePermissionsTable({
                                                             handleModuleActionChange(module, action, !isModuleActionSelected(module, action));
                                                         }}
                                                         className={`w-6 h-6 rounded-md border flex flex-shrink-0 items-center justify-center transition-all cursor-pointer ${isModuleActionSelected(module, action)
-                                                            ? 'bg-[#6363AE] border-[#6363AE]'
-                                                            : 'border-gray-300 bg-white hover:border-[#6363AE]'
+                                                            ? 'bg-crm-primary-normal border-crm-primary-normal'
+                                                            : 'border-crm-stroke-hard bg-white hover:border-crm-primary-normal'
                                                             }`}>
                                                         {isModuleActionSelected(module, action) && <Check className="w-4 h-4 text-white" strokeWidth={3} />}
                                                     </div>
@@ -268,10 +268,10 @@ export default function RolePermissionsTable({
 
                                 {/* Expanded Permissions List */}
                                 {isExpanded && (
-                                    <div className="bg-white border-t border-gray-200 px-2 pb-4 pt-2">
+                                    <div className="bg-white border-t border-crm-stroke-hard px-2 pb-4 pt-2">
                                         {module.permissions.map(perm => (
-                                            <div key={perm.id} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 rounded px-2 transition-colors">
-                                                <div className="text-sm font-medium text-gray-600 pl-10">
+                                            <div key={perm.id} className="flex items-center justify-between py-3 border-b border-crm-stroke-light last:border-0 hover:bg-crm-hover-table-selection rounded px-2 transition-colors">
+                                                <div className="text-sm font-medium text-crm-grey-h2 pl-10">
                                                     {perm.name}
                                                 </div>
                                                 <div className="flex items-center">
@@ -280,9 +280,9 @@ export default function RolePermissionsTable({
                                                             <div
                                                                 onClick={() => perm.actions[action] && toggleId(perm.actions[action]!)}
                                                                 className={`w-5 h-5 rounded border flex flex-shrink-0 items-center justify-center transition-all ${isSelected(perm.actions[action])
-                                                                    ? 'bg-[#6363AE] border-[#6363AE] cursor-pointer'
+                                                                    ? 'bg-crm-primary-normal border-crm-primary-normal cursor-pointer'
                                                                     : perm.actions[action]
-                                                                        ? 'border-gray-300 bg-white hover:border-[#6363AE] cursor-pointer'
+                                                                        ? 'border-gray-300 bg-white hover:border-crm-primary-normal cursor-pointer'
                                                                         : 'border-transparent bg-transparent cursor-default'
                                                                     }`}
                                                             >
@@ -291,7 +291,7 @@ export default function RolePermissionsTable({
                                                                         {isSelected(perm.actions[action]) && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
                                                                     </>
                                                                 ) : (
-                                                                    <span className="block w-2 h-0.5 bg-gray-100 rounded-full"></span>
+                                                                    <span className="block w-2 h-0.5 bg-crm-stroke-hard rounded-full"></span>
                                                                 )}
                                                             </div>
                                                         </div>

@@ -4,7 +4,8 @@ import {
     ChevronDown,
     Plus,
     Trash2,
-    Edit3
+    Edit3,
+    Search
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -240,8 +241,14 @@ export default function TagGroupCard({
 
                             {/* Empty State */}
                             {displayedItems.length === 0 && !isAdding && (
-                                <div className="px-6 py-8 text-center">
-                                    <p className="text-sm text-gray-500 italic">No {filterStatus !== 'All' ? filterStatus.toLowerCase() : ''} tags found.</p>
+                                <div className="flex flex-col items-center justify-center py-8 text-center text-gray-500">
+                                    <div className="flex items-center justify-center w-12 h-12 border border-gray-200 rounded-xl mb-4 bg-white shadow-sm">
+                                        <Search className="size-6 text-gray-400" strokeWidth={1.5} />
+                                    </div>
+                                    <h3 className="text-base font-semibold text-gray-900">No Result Found</h3>
+                                    <p className="max-w-xs mx-auto mt-1 text-[15px]">
+                                        Please try a different keyword.
+                                    </p>
                                     {filterStatus !== 'Inactive' && (
                                         <button onClick={() => setIsAdding(true)} className="text-xs text-primary hover:underline mt-1 font-medium">Create new tag</button>
                                     )}

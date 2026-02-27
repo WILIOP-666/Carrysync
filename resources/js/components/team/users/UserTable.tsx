@@ -5,7 +5,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Mail, RefreshCw } from "lucide-react";
+import { ChevronDown, Mail, RefreshCw, MoreHorizontal, ShieldAlert, CheckCircle2, ChevronRight, XCircle, Search } from "lucide-react";
 import {
     Tooltip,
     TooltipContent,
@@ -37,6 +37,7 @@ interface UserTableProps {
     statusOptions?: string[];
     onUpdateUser?: (id: number, field: string, value: string) => void;
     onResendInvitation?: (id: number) => void;
+    onEdit?: (user: User) => void;
     newUserId?: number;
     currentPage: number;
     totalPages: number;
@@ -77,6 +78,7 @@ export default function UserTable({
     statusOptions = [],
     onUpdateUser,
     onResendInvitation,
+    onEdit,
     newUserId,
     currentPage,
     totalPages,
@@ -101,6 +103,7 @@ export default function UserTable({
                             {columns.map((col) => (
                                 <TableHead
                                     key={col.key}
+                                    className="font-medium text-gray-600"
                                     sortable={col.sortable !== false}
                                     sortDirection={sortConfig?.key === col.key ? sortConfig.direction as SortDirection : null}
                                     onSort={() => col.sortable !== false && onSort(col.key)}
@@ -115,13 +118,13 @@ export default function UserTable({
                         {users.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={7} className="px-4 py-12 text-center text-gray-500">
-                                    <div className="flex flex-col items-center justify-center gap-2">
-                                        <div className="bg-gray-50 p-3 rounded-full">
-                                            <IconAssets name="search" className="w-6 h-6 text-gray-400 opacity-50" />
+                                    <div className="flex flex-col items-center justify-center">
+                                        <div className="flex items-center justify-center w-12 h-12 border border-gray-200 rounded-xl mb-4 bg-white shadow-sm">
+                                            <Search className="size-6 text-gray-400" strokeWidth={1.5} />
                                         </div>
-                                        <span className="font-medium text-gray-700">No users found</span>
-                                        <p className="text-sm text-gray-500">
-                                            Try adjusting your search or invite a new user.
+                                        <h3 className="text-base font-semibold text-gray-900">No Result Found</h3>
+                                        <p className="max-w-xs mx-auto mt-1 text-[15px]">
+                                            Please try a different keyword.
                                         </p>
                                     </div>
                                 </TableCell>
@@ -134,7 +137,7 @@ export default function UserTable({
                                         className={user.id === newUserId ? 'bg-green-50' : ''}
                                     >
                                         <TableCell>
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex items-center gap-2 font-medium text-gray-900">
                                                 {user.avatar ? (
                                                     <img
                                                         src={user.avatar}
@@ -154,7 +157,7 @@ export default function UserTable({
                                             {user.email}
                                         </TableCell>
 
-                                        <TableCell>{user.title}</TableCell>
+                                        <TableCell className="text-gray-600">{user.title}</TableCell>
 
                                         <TableCell>
                                             <div className="flex flex-wrap gap-1">

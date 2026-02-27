@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Inbox } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 interface SearchableSelectProps {
     value?: string;
@@ -133,8 +133,13 @@ const SearchableSelect = ({
                         {/* EMPTY STATE */}
                         {filtered.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-6 text-gray-400">
-                                <Inbox className="size-8 mb-2 opacity-50" />
-                                <span className="text-sm">{emptyMessage}</span>
+                                <div className="flex items-center justify-center w-[40px] h-[40px] border border-gray-200 rounded-xl mb-3 bg-white shadow-sm">
+                                    <Search className="size-5 text-gray-400" strokeWidth={1.5} />
+                                </div>
+                                <span className="text-sm font-semibold text-gray-900">No Result Found</span>
+                                <span className="text-xs mt-0.5 text-gray-500">
+                                    {emptyMessage || "Please try a different keyword."}
+                                </span>
                             </div>
                         ) : (
                             filtered.map((opt, index) => (

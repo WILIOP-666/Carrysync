@@ -132,13 +132,13 @@ export default function ManageTags({ tagGroups = [] }: Props) {
                 <div className="flex-1 bg-white p-6 space-y-6">
                     {/* GLOBAL EMPTY STATE */}
                     {filteredGroups.length === 0 && searchQuery.trim().length > 0 && (
-                        <div className="flex flex-col items-center justify-center py-12 text-center text-gray-500">
-                            <div className="bg-gray-100 p-4 rounded-full mb-3">
-                                <Search className="size-6 text-gray-400" />
+                        <div className="flex flex-col items-center justify-center py-12 text-center text-crm-grey-h4">
+                            <div className="flex items-center justify-center w-12 h-12 border border-crm-stroke-light rounded-xl mb-4 bg-white shadow-sm">
+                                <Search className="size-6 text-crm-grey-muted-text" strokeWidth={1.5} />
                             </div>
-                            <h3 className="text-lg font-medium text-gray-900">No results found</h3>
-                            <p className="max-w-xs mx-auto mt-1">
-                                No tags or groups match "<strong>{searchQuery}</strong>". Try checking for typos or separate words.
+                            <h3 className="text-sm font-semibold text-crm-grey-h1">No Result Found</h3>
+                            <p className="max-w-xs mx-auto mt-1 text-xs text-crm-grey-muted-text">
+                                Please try a different keyword.
                             </p>
                         </div>
                     )}

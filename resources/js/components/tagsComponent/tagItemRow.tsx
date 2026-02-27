@@ -44,7 +44,7 @@ export default function TagItemRow({
                 <InlineEdit
                     value={item.name}
                     onSave={(val) => onUpdateName(item.id, val)}
-                    className="text-sm font-medium text-gray-700"
+                    className="text-xs font-medium text-gray-700"
                 />
             </div>
 
@@ -56,7 +56,7 @@ export default function TagItemRow({
                         onCheckedChange={(checked) => onToggleActive(item.id, checked)}
                         className="data-[state=checked]:bg-green-500 scale-90"
                     />
-                    <span className="text-sm text-gray-500 w-12">{item.is_active ? 'Active' : 'Inactive'}</span>
+                    <span className="text-xs text-gray-500 w-12">{item.is_active ? 'Active' : 'Inactive'}</span>
 
                     {/* NEW CONTAINER: Combine Help & Trash to appear together */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">

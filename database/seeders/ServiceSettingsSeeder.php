@@ -22,19 +22,21 @@ class ServiceSettingsSeeder extends Seeder
         ];
 
         foreach ($serviceData as $item) {
-            $masterCat = MasterCategory::firstOrCreate(['category' => $item['category']]);
+            $masterCat = MasterCategory::where('category', $item['category'])->first();
 
-            ProductType::create([
-                'master_category_id' => $masterCat->master_category_id,
-                'type' => $item['type'],
-                'is_active' => $item['is_active']
-            ]);
+            if ($masterCat) {
+                ProductType::create([
+                    'master_category_id' => $masterCat->master_category_id,
+                    'type' => $item['type'],
+                    'is_active' => $item['is_active']
+                ]);
 
-            PartnerType::create([
-                'master_category_id' => $masterCat->master_category_id,
-                'type' => $item['type'],
-                'is_active' => $item['is_active']
-            ]);
+                PartnerType::create([
+                    'master_category_id' => $masterCat->master_category_id,
+                    'type' => $item['type'],
+                    'is_active' => $item['is_active']
+                ]);
+            }
         }
 
         // 2. DATA DISCONTINUE REASONS

@@ -14,7 +14,7 @@ const ServiceActions = ({ setIsAdding, filterStatus, setFilterStatus, selectedCo
     return (
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
             <div className="flex gap-4 items-center">
-                <Button onClick={() => setIsAdding(true)} className="bg-[#5c5c9a] hover:bg-[#4a4a8a] text-white shadow-sm font-medium px-6 rounded-md h-10">
+                <Button onClick={() => setIsAdding(true)} className="bg-crm-primary-normal hover:bg-crm-primary-dark-hover text-white shadow-sm font-medium px-6 rounded-md h-10">
                     <Plus className="size-5 mr-2" /> Add New
                 </Button>
                 {selectedCount !== undefined && selectedCount > 0 && onBulkDelete && (

@@ -315,30 +315,30 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
 
             <div className="flex flex-col gap-6 px-6 pt-6">
                 {/* TABLE CONTAINER */}
-                <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
+                <div className="bg-white rounded border border-crm-stroke-hard shadow-sm overflow-hidden">
                     {/* NEW: FILTER ROW (Search & Export) */}
-                    <div className="px-4 py-4 border-b border-gray-200">
+                    <div className="px-4 py-4 border-b border-crm-stroke-hard">
                         <div className="relative w-full md:w-64">
                             <IconAssets
                                 name="search"
-                                className="absolute left-3 top-2.5 opacity-70"
+                                className="absolute left-3 top-2.5 text-crm-grey-muted-text"
                             />
                             <input
                                 type="text"
                                 placeholder="Search by Particular"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500"
+                                className="w-full pl-9 pr-3 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:ring-2 focus:ring-crm-primary-normal focus:border-crm-primary-normal focus:outline-none"
                             />
                         </div>
                     </div>
 
                     {/* Add New Role Button + Manage Permissions */}
-                    <div className="border-b px-4 py-4 bg-gray-50 flex justify-between items-center">
+                    <div className="border-b border-crm-stroke-light px-4 py-4 bg-crm-selected-table flex justify-between items-center">
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setOpenAddRole(true)}
-                                className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-[#3F3F94]"
+                                className="bg-crm-primary-normal text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-primary-dark-hover"
                             >
                                 <IconAssets name="plus" className="w-6 h-6" />
                                 Add New Role
@@ -347,7 +347,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                             {/* NEW: Manage Permissions Button */}
                             <button
                                 onClick={() => setOpenManagePermissions(true)}
-                                className="bg-green-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-green-700"
+                                className="bg-crm-success-600 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-success-700"
                             >
                                 <IconAssets name="team" className="w-5 h-5 brightness-0 invert" />
                                 Manage Permissions
@@ -357,7 +357,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                         {selectedRoles.length > 0 && (
                             <button
                                 onClick={handleBulkDelete}
-                                className="bg-red-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-red-700"
+                                className="bg-crm-danger-600 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-danger-700"
                             >
                                 <IconAssets name="Trash" className="w-5 h-5" />
                                 Delete Selected ({selectedRoles.length})
