@@ -20,12 +20,12 @@ class WorkflowStageService
             ->get();
 
         DB::transaction(function () use ($application, $stages) {
-            foreach ($stages as $stage) {
+            foreach ($stages as $index => $stage) {
                 ApplicationStage::create([
                     'application_id' => $application->application_id,
                     'stage_id' => $stage->stage_id,
-                    'status' => $stage->stage_order === 1 ? 'in_progress' : 'pending',
-                    'started_at' => $stage->stage_order === 1 ? now() : null,
+                    'status' => $index === 0 ? 'in_progress' : 'pending',
+                    'started_at' => $index === 0 ? now() : null,
                 ]);
             }
         });

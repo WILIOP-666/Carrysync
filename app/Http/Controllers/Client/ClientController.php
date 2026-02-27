@@ -29,7 +29,7 @@ class ClientController extends Controller
             'applications.currentStage.stage',
             'assignee',
             'branch'
-        ])->get();
+        ])->latest()->get();
 
 
         return Inertia::render('clients/index', [
@@ -47,7 +47,7 @@ class ClientController extends Controller
                     'clientPortal' => ucfirst($client->client_portal ?? 'Deactivated'),
                     'assignee' => [
                         'name' => $client->assignee->name ?? 'Unassigned',
-                        'company' => $client->assignee->company ?? '',
+                        'email' => $client->assignee->email ?? '',
                         'avatar' => $client->assignee->avatar ?? null,
                     ],
                     'branch' => $client->branch ? [
@@ -61,6 +61,7 @@ class ClientController extends Controller
                     'status' => [
                         'colors' => $this->getStatusColors($client->applications),
                         'count' => $client->applications->count(),
+                        'summary' => $this->getStatusSummary($client->applications),
                     ],
                     'application' => $client->applications->count(),
                     'lastUpdated' => $client->updated_at,
@@ -97,7 +98,7 @@ class ClientController extends Controller
      */
     private function mapApplications($applications)
     {
-        return $applications->map(function ($app) {
+        return $applications->sortByDesc('created_at')->values()->map(function ($app) {
             return [
                 'id' => (string) $app->application_id,
                 'name' => $app->product->name ?? '',
@@ -122,6 +123,37 @@ class ClientController extends Controller
                 'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '',
             ];
         });
+    }
+
+    /**
+     * Get status summary with counts
+     */
+    private function getStatusSummary($applications)
+    {
+        $statusMap = [
+            'at_halt' => ['color' => 'red', 'label' => 'At halt'],
+            'in_progress' => ['color' => 'orange', 'label' => 'In Progress'],
+            'discontinued' => ['color' => 'gray', 'label' => 'Discontinued'],
+            'completed' => ['color' => 'green', 'label' => 'Completed'],
+            'pending' => ['color' => 'yellow', 'label' => 'Pending'],
+            'active' => ['color' => 'blue', 'label' => 'Active'],
+        ];
+
+        $summary = [];
+        foreach ($applications as $app) {
+            $status = $app->status;
+            if (!isset($summary[$status])) {
+                $info = $statusMap[$status] ?? ['color' => 'gray', 'label' => ucfirst(str_replace('_', ' ', $status))];
+                $summary[$status] = [
+                    'color' => $info['color'],
+                    'label' => $info['label'],
+                    'count' => 0
+                ];
+            }
+            $summary[$status]['count']++;
+        }
+
+        return array_values($summary);
     }
 
     /**
@@ -472,7 +504,7 @@ public function updateOtherScore(Request $request)
                 // Include assignee info if needed
                 'assignee' => $client->assignee ? [
                     'name' => $client->assignee->name,
-                    'company' => $client->assignee->company ?? 'N/A',
+                    'email' => $client->assignee->email ?? '',
                     'avatar' => $client->assignee->avatar,
                 ] : null,
             ],
