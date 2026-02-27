@@ -91,17 +91,16 @@ export default function EnglishScoreEdit({ clientId, master_english_tests, exist
                 </div>
 
                 <form onSubmit={submit} className="p-6">
-                    {/* Table Container: Tanpa border luar dan tanpa bg-gray di thead */}
                     <div className="overflow-x-auto">
                         <table className="w-full text-left">
                             <thead>
                                 <tr className="border-b border-gray-100">
-                                    <th className="py-4 px-4 text-[11px] font-bold text-gray-400 uppercase tracking-widest"></th>
-                                    <th className="py-4 px-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-center">Speaking</th>
-                                    <th className="py-4 px-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-center">Listening</th>
-                                    <th className="py-4 px-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-center">Reading</th>
-                                    <th className="py-4 px-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-center">Writing</th>
-                                    <th className="py-4 px-2 text-[11px] font-bold text-gray-400 uppercase tracking-widest text-center">Overall</th>
+                                    <th className="py-4 px-4 text-sm font-bold text-gray-400 uppercase tracking-widest"></th>
+                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Speaking</th>
+                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Listening</th>
+                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Reading</th>
+                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Writing</th>
+                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Overall</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-50">
