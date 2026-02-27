@@ -407,7 +407,7 @@ export default function EditRoleModal({
                                                 ...newPermTemp,
                                                 permission_name: toSnakeCase(e.target.value),
                                             })}
-                                            className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
+                                            className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                             placeholder="e.g., task_management"
                                         />
                                     </div>
@@ -425,7 +425,7 @@ export default function EditRoleModal({
                                                             setNewPermTemp({ ...newPermTemp, resource: e.target.value });
                                                         }
                                                     }}
-                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
+                                                    className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                                 >
                                                     <option value="">-- Select or Create New --</option>
                                                     <option value="__new__">+ Create New Resource</option>
@@ -441,7 +441,7 @@ export default function EditRoleModal({
                                                     value={newPermTemp.resource}
                                                     placeholder="Enter new resource name"
                                                     onChange={(e) => setNewPermTemp({ ...newPermTemp, resource: e.target.value })}
-                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
+                                                    className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                                     autoFocus
                                                 />
                                                 <button
@@ -475,7 +475,7 @@ export default function EditRoleModal({
                                     <button
                                         type="button"
                                         onClick={() => setShowAddNewPermission(false)}
-                                        className="px-3 py-1.5 text-sm text-crm-grey-h2 hover:text-gray-800"
+                                        className="px-3 py-1.5 text-sm text-crm-grey-h2 hover:text-crm-grey-h1"
                                     >
                                         Cancel
                                     </button>
