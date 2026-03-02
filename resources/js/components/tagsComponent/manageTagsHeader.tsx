@@ -1,12 +1,10 @@
 import {
     Plus,
-    Search,
     Check,
     ChevronDown
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -15,8 +13,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 interface ManageTagsHeaderProps {
-    searchQuery: string;
-    onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     globalExpand: string;
     setGlobalExpand: (val: string) => void;
     filterStatus: 'Active' | 'Inactive' | 'All';
@@ -25,8 +21,6 @@ interface ManageTagsHeaderProps {
 }
 
 export default function ManageTagsHeader({
-    searchQuery,
-    onSearchChange,
     globalExpand,
     setGlobalExpand,
     filterStatus,
@@ -44,29 +38,19 @@ export default function ManageTagsHeader({
     return (
         <>
             {/* BANNER SECTION */}
-            <div className="px-6 py-6 bg-[#F4F4F8] border-b border-gray-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="px-6 py-6 bg-crm-grey-backdrop border-b border-crm-stroke-light flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-xl font-bold text-[#5c5c9a]">Tag Management</h2>
-                    <p className="text-sm text-gray-500 mt-1">Add Custom Tags to Track Status</p>
+                    <h2 className="text-base font-bold text-crm-primary-normal">Tag Management</h2>
+                    <p className="text-xs text-crm-grey-muted-text mt-1">Add Custom Tags to Track Status</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <div className="relative w-64 hidden md:block">
-                        <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-gray-400" />
-                        <Input
-                            type="search"
-                            placeholder="Search"
-                            className="pl-9 h-9 bg-white border-gray-200 focus:border-primary transition-all shadow-sm"
-                            value={searchQuery}
-                            onChange={onSearchChange}
-                        />
-                    </div>
                     {/* Dropdown Expand/Collapse Section */}
                     <div className="bg-white rounded-md shadow-sm">
                         <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
                                 <Button
                                     variant="outline"
-                                    className="w-[140px] h-9 border-gray-200 justify-between font-normal bg-white hover:bg-gray-50 text-gray-700 focus:ring-0"
+                                    className="w-[140px] h-9 border-crm-stroke-hard justify-between font-normal bg-white hover:bg-crm-selected-table text-crm-grey-h2 focus:ring-0"
                                 >
                                     {getDropdownLabel()}
                                     <ChevronDown className="ml-2 size-4 opacity-50" />
@@ -96,21 +80,21 @@ export default function ManageTagsHeader({
             </div>
 
             {/* ACTION BAR */}
-            <div className="px-6 py-4 bg-white border-b border-gray-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <Button onClick={onAddType} className="bg-[#5c5c9a] hover:bg-[#4a4a8a] text-white gap-2 shadow-sm">
+            <div className="px-6 py-4 bg-white border-b border-crm-stroke-light flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <Button onClick={onAddType} className="bg-crm-primary-normal hover:bg-crm-primary-dark-hover text-white gap-2 shadow-sm">
                     <Plus className="size-4" />
                     Add Type
                 </Button>
-                <div className="flex items-center gap-6 text-sm font-medium">
+                <div className="flex items-center gap-6 text-xs font-medium">
                     {['Active', 'Inactive', 'All'].map((status) => (
                         <button
                             key={status}
                             onClick={() => setFilterStatus(status as any)}
                             className={`pb-1 border-b-2 transition-colors ${filterStatus === status
-                                ? status === 'Active' ? 'border-green-500 text-green-600 font-bold'
-                                    : status === 'Inactive' ? 'border-red-500 text-red-600 font-bold'
-                                        : 'border-gray-500 text-gray-900 font-bold'
-                                : 'border-transparent text-gray-400 hover:text-gray-700'
+                                ? status === 'Active' ? 'border-crm-success-500 text-crm-success-600 font-bold'
+                                    : status === 'Inactive' ? 'border-crm-danger-500 text-crm-danger-600 font-bold'
+                                        : 'border-crm-grey-muted-text text-crm-grey-h1 font-bold'
+                                : 'border-transparent text-crm-grey-h5 hover:text-crm-grey-h2'
                                 }`}
                         >
                             {status}

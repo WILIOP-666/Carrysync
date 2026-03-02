@@ -29,13 +29,15 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             TagsSeeder::class,
+            MasterCategorySeeder::class,
             ServiceSettingsSeeder::class,
             OfficeBranchSeeder::class,
             RoleSeeder::class,
-            MasterCategorySeeder::class,
             PermissionSeeder::class,
+            RolePermissionSeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
+            UserTeamSeeder::class,
         ]);
 
 

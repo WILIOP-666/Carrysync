@@ -52,18 +52,22 @@ export interface HeaderContentProps {
     onDateChange?: (value: DateFilterValue) => void;
     /** Fires when a custom range is confirmed */
     onDateRangeChange?: (range: DateRange) => void;
+    /** Optional search query */
+    searchQuery?: string;
+    /** Fires when search query changes */
+    onSearchChange?: (query: string) => void;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const DATE_PRESETS: { value: DateFilterValue; label: string }[] = [
-    { value: 'today',      label: 'Today' },
-    { value: 'yesterday',  label: 'Yesterday' },
-    { value: 'this_week',  label: 'This Week' },
-    { value: 'last_week',  label: 'Last Week' },
+    { value: 'today', label: 'Today' },
+    { value: 'yesterday', label: 'Yesterday' },
+    { value: 'this_week', label: 'This Week' },
+    { value: 'last_week', label: 'Last Week' },
     { value: 'this_month', label: 'This Month' },
     { value: 'last_month', label: 'Last Month' },
-    { value: 'custom',     label: 'Custom Range…' },
+    { value: 'custom', label: 'Custom Range…' },
 ];
 
 function formatDateLabel(value: DateFilterValue | null | undefined, range: DateRange | null | undefined): string {
@@ -86,11 +90,13 @@ export default function HeaderContent({
     dateRange,
     onDateChange,
     onDateRangeChange,
+    searchQuery,
+    onSearchChange,
 }: HeaderContentProps) {
     // Local state for the custom date‑range picker
     const [customOpen, setCustomOpen] = useState(false);
     const [localFrom, setLocalFrom] = useState(dateRange?.from ?? '');
-    const [localTo,   setLocalTo]   = useState(dateRange?.to   ?? '');
+    const [localTo, setLocalTo] = useState(dateRange?.to ?? '');
 
     function handlePresetChange(value: string) {
         if (value === 'custom') {
@@ -133,24 +139,52 @@ export default function HeaderContent({
 
                 {/* ── Right: filters ── */}
                 <div className="flex items-center gap-2">
+                    {/* Search filter */}
+                    {onSearchChange && (
+                        <div className="relative w-full md:w-64">
+                            <IconAssets
+                                name="search"
+                                className="absolute left-3 top-2.5 opacity-70 w-4 h-4" />
+                            <input
+                                type="text"
+                                placeholder="Search..."
+                                value={searchQuery ?? ''}
+                                onChange={(e) => onSearchChange(e.target.value)}
+                                className="w-full pl-9 pr-3 h-8 border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus-visible:outline-none" />
+                        </div>
+                    )}
+
                     {/* Branch filter */}
                     {(branches.length > 0 || onBranchChange) && (
                         <Select
                             value={selectedBranch ?? 'all'}
                             onValueChange={(val) => onBranchChange?.(val)}>
                             <SelectTrigger className="h-8 w-44 border-gray-300 text-xs">
-                                <SelectValue placeholder="All Branches" />
+                                <SelectValue placeholder="All Branches">
+                                    {selectedBranch === 'all' || !selectedBranch ? 'All Branches' : (
+                                        (() => {
+                                            const b = branches.find(x => {
+                                                const id = String(x.office_branch_id || (x as any).id || x.office_name || (x as any).branch_name);
+                                                return id === String(selectedBranch);
+                                            });
+                                            return b ? (b.office_name || (b as any).branch_name || 'Selected') : 'All Branches';
+                                        })()
+                                    )}
+                                </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="all">All Branches</SelectItem>
-                                {branches.map((branch) => (
-                                    <SelectItem
-                                        key={branch.office_branch_id}
-                                        value={String(branch.office_branch_id)}
-                                    >
-                                        {branch.office_name}
-                                    </SelectItem>
-                                ))}
+                                {branches.map((branch, index) => {
+                                    const branchId = String(branch.office_branch_id || (branch as any).id || branch.office_name || (branch as any).branch_name || index);
+                                    return (
+                                        <SelectItem
+                                            key={branchId}
+                                            value={branchId}
+                                        >
+                                            {branch.office_name || (branch as any).branch_name}
+                                        </SelectItem>
+                                    );
+                                })}
                             </SelectContent>
                         </Select>
                     )}

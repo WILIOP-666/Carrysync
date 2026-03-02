@@ -11,7 +11,7 @@ use App\Http\Controllers\Client\ClientActivityController;
 use App\Http\Controllers\Client\ClientDocumentController;
 use App\Http\Controllers\Client\ClientNotesController;
 use App\Http\Controllers\Client\ClientTaskController;
-use App\Http\Controllers\AcceptInvitationController;
+use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
@@ -289,6 +289,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Menyimpan data baru (Product Type / Partner Type / Discontinue)
         Route::post('/', [ServiceSettingsController::class, 'store'])->name('store');
+        // Bulk Delete data
+        Route::post('/bulk-delete', [ServiceSettingsController::class, 'bulkDestroy'])->name('bulkDestroy');
 
         // Update data (Inline Edit & Status Toggle)
         Route::put('/{id}', [ServiceSettingsController::class, 'update'])->name('update');

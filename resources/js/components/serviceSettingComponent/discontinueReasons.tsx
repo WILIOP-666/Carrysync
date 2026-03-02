@@ -1,8 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
-import { HelpCircle, X, Check, Trash2, Inbox } from 'lucide-react'; // 1. Add Trash2
+import { HelpCircle, X, Check, Trash2, Inbox } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { router } from '@inertiajs/react';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface ReasonItem {
     id: number;
@@ -134,7 +140,7 @@ const DiscontinueReasons = ({
                 {reasons.length === 0 && !isAdding && (
                     <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
                         <Inbox className="size-10 text-gray-300 mb-2" strokeWidth={1.5} />
-                        <p className="text-sm font-medium text-gray-900">No reasons defined yet.</p>
+                        <p className="text-xs font-medium text-gray-900">No reasons defined yet.</p>
                         <p className="text-xs text-gray-500 mt-1">Click "Add New" to create one.</p>
                     </div>
                 )}
@@ -142,7 +148,7 @@ const DiscontinueReasons = ({
                 {reasons.map((reason, index) => (
                     <div
                         key={reason.id}
-                        className={`flex items-center justify-between py-4 px-6 hover:bg-gray-50/50 transition-colors group
+                        className={`flex items-center justify-between py-1.5 px-6 hover:bg-gray-50/50 transition-colors group
                             ${index !== reasons.length - 1 || isAdding ? 'border-b border-gray-100' : ''}
                         `}
                     >
@@ -153,7 +159,7 @@ const DiscontinueReasons = ({
                                     <input
                                         ref={inputRef}
                                         type="text"
-                                        className="w-full h-[30px] px-2 -ml-2 text-[15px] font-medium text-gray-900 bg-white border border-blue-500 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all"
+                                        className="w-full h-[30px] px-2 -ml-2 text-xs font-medium text-gray-900 bg-white border border-blue-500 rounded shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all"
                                         value={editName}
                                         onChange={(e) => setEditName(e.target.value)}
                                         onBlur={saveEdit}
@@ -164,15 +170,23 @@ const DiscontinueReasons = ({
                                     />
                                 </div>
                             ) : (
-                                <div
-                                    onClick={() => startEditing(reason)}
-                                    className="flex items-center w-full cursor-text px-2 -ml-2 py-1 rounded hover:bg-gray-100 transition-colors min-h-[30px]"
-                                    title="Click to edit"
-                                >
-                                    <span className="text-gray-900 font-medium text-[15px] truncate">
-                                        {reason.name}
-                                    </span>
-                                </div>
+                                <TooltipProvider>
+                                    <Tooltip delayDuration={300}>
+                                        <TooltipTrigger asChild>
+                                            <div
+                                                onClick={() => startEditing(reason)}
+                                                className="flex items-center w-full cursor-text px-2 -ml-2 py-1 rounded hover:bg-gray-100 transition-colors min-h-[30px]"
+                                            >
+                                                <span className="text-gray-900 text-xs font-medium truncate">
+                                                    {reason.name}
+                                                </span>
+                                            </div>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>Click to edit</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
                             )}
                         </div>
 
@@ -188,61 +202,75 @@ const DiscontinueReasons = ({
 
                             {/* STATUS TEXT & HELP ICON */}
                             <div className="flex items-center gap-1 w-[80px]">
-                                <span className={`text-sm font-medium ${reason.isActive ? 'text-gray-700' : 'text-gray-400'}`}>
+                                <span className={`text-xs font-medium ${reason.isActive ? 'text-gray-700' : 'text-gray-400'}`}>
                                     {reason.isActive ? 'Active' : 'Inactive'}
                                 </span>
 
-                                {/* FIX: Change cursor-help to cursor-default */}
-                                <div
-                                    className="cursor-default"
-                                    title={reason.isActive ? "This item is currently active and visible." : "This item is inactive and hidden."}
-                                >
-                                    {/* Remove cursor-help class from icon as well if present */}
-                                    <HelpCircle className="size-4 text-gray-400 ml-1 hover:text-gray-600" />
-                                </div>
+                                <TooltipProvider>
+                                    <Tooltip delayDuration={300}>
+                                        <TooltipTrigger asChild>
+                                            <div className="cursor-default">
+                                                <HelpCircle className="size-4 text-gray-400 ml-1 hover:text-gray-600 cursor-default" />
+                                            </div>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>{reason.isActive ? "This item is currently active and visible." : "This item is inactive and hidden."}</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
                             </div>
 
-                            {/* 4. DELETE BUTTON (TRASH ICON) */}
-                            {/* Given border-l (thin separator line) to look neat */}
+                            {/* DELETE BUTTON (TRASH ICON) */}
                             <div className="pl-3 border-l border-gray-200 ml-1">
-                                <button
-                                    onClick={() => handleDelete(reason.id, reason.name)}
-                                    className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
-                                    title="Delete Reason"
-                                >
-                                    <Trash2 className="size-4" />
-                                </button>
+                                <TooltipProvider>
+                                    <Tooltip delayDuration={300}>
+                                        <TooltipTrigger asChild>
+                                            <button
+                                                onClick={() => handleDelete(reason.id, reason.name)}
+                                                className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-all"
+                                            >
+                                                <Trash2 className="size-4" />
+                                            </button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            <p>Delete Reason</p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
                             </div>
 
                         </div>
                     </div>
-                ))}
+                ))
+                }
 
                 {/* ADD NEW ROW */}
-                {isAdding && (
-                    <div className="flex items-center justify-between py-4 px-6 bg-gray-50/30 animate-in fade-in slide-in-from-top-2">
-                        <div className="relative w-full mr-4">
-                            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#5c5c9a] rounded-r-sm" />
-                            <input
-                                autoFocus
-                                type="text"
-                                placeholder="Enter reason here"
-                                className="w-full h-9 pl-4 bg-transparent border-none focus:ring-0 text-[15px] text-gray-900 placeholder:text-gray-400"
-                                value={newReasonName}
-                                onChange={(e) => setNewReasonName(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleSaveNew();
-                                    if (e.key === 'Escape') setIsAdding(false);
-                                }}
-                            />
+                {
+                    isAdding && (
+                        <div className="flex items-center justify-between py-4 px-6 bg-gray-50/30 animate-in fade-in slide-in-from-top-2">
+                            <div className="relative w-full mr-4">
+                                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-crm-primary-normal rounded-r-sm" />
+                                <input
+                                    autoFocus
+                                    type="text"
+                                    placeholder="Enter reason here"
+                                    className="w-full h-9 pl-4 bg-transparent border-none focus:ring-0 text-xs text-gray-900 placeholder:text-gray-400"
+                                    value={newReasonName}
+                                    onChange={(e) => setNewReasonName(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter') handleSaveNew();
+                                        if (e.key === 'Escape') setIsAdding(false);
+                                    }}
+                                />
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <button onClick={handleSaveNew} className="p-1 text-green-600 hover:bg-green-50 rounded"><Check className="size-5" /></button>
+                                <button onClick={() => setIsAdding(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="size-5" /></button>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                            <button onClick={handleSaveNew} className="p-1 text-green-600 hover:bg-green-50 rounded"><Check className="size-5" /></button>
-                            <button onClick={() => setIsAdding(false)} className="p-1 text-gray-400 hover:bg-gray-100 rounded"><X className="size-5" /></button>
-                        </div>
-                    </div>
-                )}
-            </div>
+                    )
+                }
+            </div >
 
             <ConfirmationDialog
                 open={!!deleteContext}
@@ -254,7 +282,7 @@ const DiscontinueReasons = ({
                 variant="destructive"
             />
 
-        </div>
+        </div >
     );
 };
 
