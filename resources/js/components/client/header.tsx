@@ -1,5 +1,6 @@
 import { Mail, Maximize2, MoreHorizontal, X } from 'lucide-react';
 import { Avatar, AvatarFallback } from '../ui/avatar';
+import { SidebarTrigger } from '@/components/ui/sidebar';
 
 const TABS = [
     'Activities',
@@ -35,7 +36,9 @@ export default function Header({ activeTab, onTabChange, client }: HeaderProps) 
     return (
         <div className="border-b border-gray-200 bg-white shadow-sm">
             {/* User Info Section */}
-            <div className="flex items-center gap-4 border-b border-gray-200 px-4 py-3">
+            <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
+                <SidebarTrigger className="-ml-4" />
+                <div className="h-4 w-px bg-gray-200 mx-0.5" />
                 {/* Left: User Avatar and Info */}
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Avatar className="h-8 w-8 rounded-full">

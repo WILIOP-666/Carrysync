@@ -9,6 +9,7 @@ use App\Models\DocumentType;
 use App\Models\StagesDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class WorkflowController extends Controller
@@ -194,6 +195,15 @@ class WorkflowController extends Controller
      */
     public function update(Request $request, Workflow $workflow)
     {
+        \Log::info('[WorkflowUpdate] Request received', [
+            'method'        => $request->method(),
+            '_method'       => $request->input('_method'),
+            'workflow_id'   => $workflow->workflow_id,
+            'workflow_name' => $request->input('workflow_name'),
+            'stages_count'  => count($request->input('stages', [])),
+            'files'         => array_keys($request->allFiles()),
+        ]);
+
         $validated = $request->validate([
             'workflow_name' => 'required|string|max:255',
             'accessible_to' => 'required|in:all_offices,selected_offices',
@@ -218,6 +228,7 @@ class WorkflowController extends Controller
         ]);
 
         DB::transaction(function () use ($request, $validated, $workflow) {
+
 
             // 1. Update workflow
             $workflow->update([

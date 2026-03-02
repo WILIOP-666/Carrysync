@@ -58,7 +58,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Clients',
             href: clients.index().url,
             icon: () => <IconAssets name="Clients" />,
-            activeIcon: () => <IconAssets name="Client-bold" />,
+            activeIcon: () => <IconAssets name="client-bold" />,
         },
         {
             title: 'Services',
@@ -169,8 +169,8 @@ const SIDEBAR_MODULES: ModuleMenus = {
         {
             title: 'Accounts',
             href: "#",
-            icon: () => <IconAssets name="Account" />,
-            activeIcon: () => <IconAssets name="Account" />,
+            icon: () => <IconAssets name="Accounts" />,
+            activeIcon: () => <IconAssets name="Accounts" />,
         },
         {
             title: 'Email',

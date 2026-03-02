@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { WorkflowTabs } from '@/components/client/applicationComponent/applicationDetailComponent/taskComponent/workflowTabs';
+import { Skeleton } from '@mui/material';
+import { Stack } from '@mui/system';
 
 interface TasksProps {
     applicationId: string;
@@ -13,7 +15,6 @@ export default function Tasks({ applicationId }: TasksProps) {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        console.log('Tasks component mounted with applicationId:', applicationId);
         if (applicationId) {
             fetchTasks();
             fetchUsers();
@@ -25,9 +26,7 @@ export default function Tasks({ applicationId }: TasksProps) {
             setLoading(true);
             setError(null);
             
-            console.log('Fetching tasks for application:', applicationId);
             const response = await axios.get(`/client-applications/${applicationId}/tasks`);
-            console.log('Tasks response:', response.data);
             
             setStages(response.data.stages || []);
         } catch (error: any) {
@@ -43,9 +42,7 @@ export default function Tasks({ applicationId }: TasksProps) {
 
     const fetchUsers = async () => {
         try {
-            console.log('Fetching users for application:', applicationId);
             const response = await axios.get(`/client-applications/${applicationId}/tasks-users`);
-            console.log('Users response:', response.data);
             
             setUsers(response.data.users || []);
         } catch (error) {
@@ -55,31 +52,50 @@ export default function Tasks({ applicationId }: TasksProps) {
     };
 
     const handleTaskCreated = () => {
-        console.log('Task created, refreshing...');
         fetchTasks();
         // Notify other components that might need to refresh
         window.dispatchEvent(new CustomEvent('activityCreated'));
     };
 
     const handleTaskUpdated = () => {
-        console.log('Task updated, refreshing...');
         fetchTasks();
         window.dispatchEvent(new CustomEvent('activityCreated'));
     };
 
     const handleTaskDeleted = () => {
-        console.log('Task deleted, refreshing...');
         fetchTasks();
         window.dispatchEvent(new CustomEvent('activityCreated'));
     };
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-12">
-                <div className="flex flex-col items-center gap-3">
-                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-purple-600"></div>
-                    <div className="text-sm text-gray-500">Loading workflow tasks...</div>
-                </div>
+            <div className="flex gap-4 h-full p-6">
+                <Stack spacing={2} className='w-full'>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                    <div className="flex w-full justify-center items-center gap-2">
+                        <Skeleton variant="circular" width={25} height={25} />
+                        <Skeleton height={40} className='w-full' />
+                    </div>
+                </Stack>
             </div>
         );
     }

@@ -9,7 +9,8 @@ import {
 import { BreadcrumbItem } from '@/types/index';
 import { ReactNode, useEffect, useState } from 'react';
 import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
-import { usePage } from '@inertiajs/react';
+import { ConfirmationProvider } from '@/contexts/ConfirmationContext';
+import { NotificationProvider } from '@/contexts/NotificationContext';
 
 interface AppLayoutProps {
     children: ReactNode;
@@ -42,41 +43,24 @@ export default function AppLayout({
     children,
     breadcrumbs = [],
 }: AppLayoutProps) {
-    const { flash } = usePage<any>().props;
-    const [notification, setNotification] = useState<NotificationState | null>(null);
-
-    useEffect(() => {
-        if (flash.success) {
-            setNotification({ type: 'success', message: flash.success });
-            const timer = setTimeout(() => setNotification(null), 5000);
-            return () => clearTimeout(timer);
-        } else if (flash.error) {
-            setNotification({ type: 'error', message: flash.error });
-            const timer = setTimeout(() => setNotification(null), 5000);
-            return () => clearTimeout(timer);
-        }
-    }, [flash]);
-
     return (
-        <SidebarProvider defaultOpen={true}>
-            <div className="flex min-h-screen w-full flex-col bg-gray-200">
+        <NotificationProvider>
+            <ConfirmationProvider>
+                <SidebarProvider defaultOpen={true}>
+                    <div className="flex min-h-screen w-full flex-col bg-gray-200">
 
+                        {/* === FIXED NAVBAR === */}
+                        <div className="fixed top-0 left-0 z-20 w-full border-b bg-white ">
+                            <Navbar />
+                        </div>
 
-                {/* === FIXED NAVBAR === */}
-                <div className="fixed top-0 left-0 z-20 w-full border-b bg-white ">
-                    <Navbar />
-                </div>
-
-
-                {/* === LAYOUT CONTENT === */}
-                <LayoutContent breadcrumbs={breadcrumbs}>
-                    <BannerNotification
-                        notification={notification}
-                        onClose={() => setNotification(null)}
-                    />
-                    {children}
-                </LayoutContent>
-            </div>
-        </SidebarProvider>
+                        {/* === LAYOUT CONTENT === */}
+                        <LayoutContent breadcrumbs={breadcrumbs}>
+                            {children}
+                        </LayoutContent>
+                    </div>
+                </SidebarProvider>
+            </ConfirmationProvider>
+        </NotificationProvider>
     );
 }

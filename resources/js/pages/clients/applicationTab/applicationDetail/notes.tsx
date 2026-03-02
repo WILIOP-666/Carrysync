@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Search, Star, Edit2, Trash2, Pin } from 'lucide-react';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+import { useNotification } from '@/contexts/NotificationContext';
 import CreateNoteModal from '../../../../components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotesModal';
 import EditNoteModal from '../../../../components/client/applicationComponent/applicationDetailComponent/notesComponent/editNotesModal';
 
@@ -23,6 +25,8 @@ interface NotesProps {
 }
 
 export default function Notes({ applicationId }: NotesProps) {
+    const { confirm: confirmAction } = useConfirmation();
+    const { showNotification } = useNotification();
     const [notes, setNotes] = useState<Note[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
     const [stats, setStats] = useState({ total_notes: 0, pinned_notes: 0, categories: 0 });
@@ -54,22 +58,30 @@ export default function Notes({ applicationId }: NotesProps) {
         try {
             await axios.post(`/client-applications/${applicationId}/notes/${noteId}/toggle-pin`);
             fetchNotes();
+            showNotification('success', 'Note pin status updated');
         } catch (error) {
             console.error('Error toggling pin:', error);
+            showNotification('error', 'Failed to update pin status');
         }
     };
 
     const handleDeleteNote = async (noteId: string) => {
-        if (!confirm('Are you sure you want to delete this note?')) return;
-
-        try {
-            await axios.delete(`/client-applications/${applicationId}/notes/${noteId}`);
-            fetchNotes();
-            alert('Note deleted successfully');
-        } catch (error) {
-            console.error('Error deleting note:', error);
-            alert('Failed to delete note');
-        }
+        confirmAction({
+            title: 'Delete Note',
+            description: 'Are you sure you want to delete this note? This action cannot be undone.',
+            confirmText: 'Delete',
+            variant: 'destructive',
+            onConfirm: async () => {
+                try {
+                    await axios.delete(`/client-applications/${applicationId}/notes/${noteId}`);
+                    fetchNotes();
+                    showNotification('success', 'Note deleted successfully');
+                } catch (error) {
+                    console.error('Error deleting note:', error);
+                    showNotification('error', 'Failed to delete note');
+                }
+            }
+        });
     };
 
     const filteredNotes = notes.filter((note) => {
@@ -244,7 +256,10 @@ export default function Notes({ applicationId }: NotesProps) {
                     applicationId={applicationId}
                     isOpen={showNewNoteModal}
                     onClose={() => setShowNewNoteModal(false)}
-                    onSuccess={fetchNotes}
+                    onSuccess={() => {
+                        fetchNotes();
+                        showNotification('success', 'Note created successfully');
+                    }}
                     categories={categories.filter(c => c !== 'all')}
                 />
             )}
@@ -255,7 +270,10 @@ export default function Notes({ applicationId }: NotesProps) {
                     note={editingNote}
                     isOpen={!!editingNote}
                     onClose={() => setEditingNote(null)}
-                    onSuccess={fetchNotes}
+                    onSuccess={() => {
+                        fetchNotes();
+                        showNotification('success', 'Note updated successfully');
+                    }}
                     categories={categories.filter(c => c !== 'all')}
                 />
             )}
@@ -287,12 +305,15 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
                     </div>
                     <button
                         onClick={() => onTogglePin(note.id)}
-                        className="flex-shrink-0 text-yellow-600 hover:text-yellow-700"
+                        className="shrink-0 text-yellow-600 hover:text-yellow-700"
                     >
                         <Star size={16} fill="currentColor" />
                     </button>
                 </div>
-                <p className="mb-3 line-clamp-3 text-sm text-gray-700">{note.content}</p>
+                <div
+                    className="mb-3 line-clamp-3 text-sm text-gray-700 note-content"
+                    dangerouslySetInnerHTML={{ __html: note.content }}
+                />
                 <div className="mb-3 flex flex-wrap gap-1.5">
                     {note.tags.map((tag) => (
                         <span key={tag} className="rounded-full border border-yellow-300 bg-white px-2 py-0.5 text-xs text-gray-600">
@@ -302,7 +323,7 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
                 </div>
                 <div className="flex items-center justify-between border-t border-yellow-200 pt-3">
                     <div className="flex items-center gap-2">
-                        <div className={`h-6 w-6 rounded-full bg-gradient-to-br ${getAvatarColor(index)} flex items-center justify-center text-xs font-medium text-white`}>
+                        <div className={`h-6 w-6 rounded-full bg-linear-to-br ${getAvatarColor(index)} flex items-center justify-center text-xs font-medium text-white`}>
                             {note.authorInitials}
                         </div>
                         <span className="text-xs text-gray-600">{note.author}</span>
@@ -329,7 +350,7 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
     return (
         <div className="rounded-lg border border-gray-200 bg-white p-4 transition-shadow hover:shadow-md">
             <div className="flex gap-4">
-                <div className={`h-10 w-10 flex-shrink-0 rounded-full bg-gradient-to-br ${getAvatarColor(index)} flex items-center justify-center text-sm font-medium text-white`}>
+                <div className={`h-10 w-10 shrink-0 rounded-full bg-linear-to-br ${getAvatarColor(index)} flex items-center justify-center text-sm font-medium text-white`}>
                     {note.authorInitials}
                 </div>
                 <div className="flex-1">
@@ -369,7 +390,10 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
                             </button>
                         </div>
                     </div>
-                    <p className="mb-3 text-sm text-gray-700">{note.content}</p>
+                    <div
+                        className="mb-3 text-sm text-gray-700 note-content"
+                        dangerouslySetInnerHTML={{ __html: note.content }}
+                    />
                     <div className="flex items-center gap-2">
                         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
                             {note.category}
