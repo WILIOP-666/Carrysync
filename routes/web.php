@@ -24,6 +24,8 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
+use App\Http\Controllers\ClientEducationController;
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DocumentationController;
 
 Route::get('/', function () {
@@ -190,7 +192,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/activities/{activity}/attachments/download', [ClientActivityController::class, 'downloadAllAttachments'])
         ->name('activities.attachments.download-all');
 
-    Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
+    Route::prefix('education')->controller(ClientEducationController::class)->name('education.')->group(function () {
         Route::post('/store/{client}', 'storeEducation')->name('store');
         Route::put('/update/{id}', 'updateEducation')->name('update');
         Route::delete('/destroy/{id}', 'destroyEducation')->name('destroy');
@@ -200,15 +202,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
     });
 
-    Route::prefix('education')->controller(ClientController::class)->name('education.')->group(function () {
-        Route::post('/store/{client}', 'storeEducation')->name('store');
-        Route::put('/update/{id}', 'updateEducation')->name('update');
-        Route::delete('/destroy/{id}', 'destroyEducation')->name('destroy');
-        Route::post('/english-score/update', 'updateEnglishScore')->name('english-score.update');
-        Route::delete('/english-score/destroy/{id}', 'destroyEnglishScore')->name('english-score.destroy');
-        Route::post('/other-score/update', 'updateOtherScore')->name('other-score.update');
-        Route::delete('/other-score/destroy/{id}', 'destroy')->name('other-score.destroy');
-    });
+    Route::post('/appointment', [AppointmentController::class, 'store'])->name('clients.appointment.store');
 
     Route::prefix('applications')->controller(ApplicationController::class)->name('applications.')->group(function () {
         Route::get('/', 'index')->name('index');

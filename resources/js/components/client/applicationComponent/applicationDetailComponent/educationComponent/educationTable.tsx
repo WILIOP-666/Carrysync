@@ -134,7 +134,7 @@ export default function Educate({
 
     return (
         <div className="min-h-screen bg-[#F3F4F6] p-6">
-            <div className="space-y-6 w-full max-w-[1050px]">
+            <div className="space-y-6 w-full max-w">
                 
                 {/* 1. EDUCATION BACKGROUND TABLE */}
                 <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
@@ -142,7 +142,7 @@ export default function Educate({
                         <h3 className="font-bold text-gray-800 uppercase tracking-tight text-sm">Education Background</h3>
                         <button 
                             onClick={() => setIsModalOpen(true)}
-                            className="bg-indigo-600 hover:bg-indigo-700 transition-colors text-white px-4 py-2 rounded-lg text-[11px] font-bold flex items-center shrink-0"
+                            className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all"
                         >
                             <Plus size={14} className="mr-1" /> Add New
                         </button>
@@ -150,7 +150,7 @@ export default function Educate({
                     
                     <div className="p-4">
                         <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                            <table className="w-full border-collapse text-[11px]">
+                            <table className="w-full border-collapse text-sm">
                                 <thead className="bg-gray-50 text-gray-500 font-bold uppercase">
                                     <tr className="text-center">
                                         {[
@@ -194,7 +194,7 @@ export default function Educate({
                                                     {edu.degree_title}
                                                 </td>
                                                 <td className="border border-gray-200 p-3">
-                                                    <span className={`inline-block w-28 py-1.5 rounded-full border text-[10px] font-bold uppercase text-center ${edu.degree_level?.color_style || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
+                                                    <span className={`inline-block w-28 py-1.5 rounded-full border text-sm font-bold uppercase text-center ${edu.degree_level?.color_style || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
                                                         {edu.degree_level?.name}
                                                     </span>
                                                 </td>
@@ -252,7 +252,7 @@ export default function Educate({
                         {educations.total > 5 && (
                         <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4 px-2">
                             {/* INFO TOTAL DATA */}
-                            <div className="text-[10px] text-gray-500 font-medium w-40">
+                            <div className="text-sm text-gray-500 font-medium w-40">
                                 Showing <span className="text-gray-800 font-bold">{educations.from}</span> to <span className="text-gray-800 font-bold">{educations.to}</span> of <span className="text-gray-800 font-bold">{educations.total}</span>
                             </div>
 
@@ -269,7 +269,7 @@ export default function Educate({
                                             href={urlWithTab}
                                             preserveScroll
                                             className={`
-                                                h-8 flex items-center justify-center rounded-lg text-[10px] font-bold transition-all
+                                                h-8 flex items-center justify-center rounded-lg text-sm font-bold transition-all
                                                 ${link.active 
                                                     ? 'bg-indigo-600 text-white shadow-sm px-3' 
                                                     : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50 px-3'}
@@ -285,7 +285,7 @@ export default function Educate({
                                 })}
                             </div>
 
-                            {/* DIV KOSONG UNTUK PENYEIMBANG AGAR PAGINATION TETAP DI TENGAH */}
+                            {/* perbaikan pagination */}
                             <div className="w-40 hidden md:block"></div>
                         </div>
                     )}
@@ -297,13 +297,13 @@ export default function Educate({
                     <div className="p-4 border-b border-gray-200 flex justify-between items-center">
                         <h3 className="font-bold text-gray-800 text-sm uppercase tracking-tight">English Test Scores</h3>
                         <button onClick={() => setIsEnglishEditOpen(true)}
-                            className="bg-indigo-600 hover:bg-indigo-700 transition-colors text-white px-4 py-2 rounded-lg text-[11px] font-bold flex items-center shrink-0">
+                            className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all">
                             <Edit3 size={12} className="mr-1.5" /> Edit
                         </button>
                     </div>
                     <div className="p-4">
                         <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                            <table className="w-full border-collapse text-[11px]">
+                            <table className="w-full border-collapse text-sm">
                                 <thead className="bg-gray-50 text-gray-500 font-bold uppercase text-center">
                                     <tr>
                                         <th className="border border-gray-200 p-3">English Test Type</th>
@@ -348,8 +348,6 @@ export default function Educate({
                                                                 title={`Delete ${master.name} score`}
                                                                 onClick={() => {
                                                                     if(confirm(`Are you sure you want to delete your ${master.name} scores? This action cannot be undone.`)) {
-                                                                        // Mengirim request DELETE langsung ke database
-                                                                        // Di komponen tabel
                                                                         router.delete(`/education/english-score/destroy/${score.id}`, {
                                                                             preserveScroll: true,
                                                                             onSuccess: () => {
@@ -384,13 +382,13 @@ export default function Educate({
                         <h3 className="font-bold text-gray-800 text-sm uppercase tracking-tight">Other Test Scores</h3>
                         <button 
                             onClick={() => setIsOtherEditOpen(true)}
-                            className="bg-indigo-600 hover:bg-indigo-700 transition-colors text-white px-4 py-2 rounded-lg text-[11px] font-bold flex items-center shrink-0">
+                            className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all">
                             <Edit3 size={12} className="mr-1.5" /> Edit
                         </button>
                     </div>
                     <div className="p-4">
                         <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                            <table className="w-full border-collapse text-[11px]">
+                            <table className="w-full border-collapse text-sm">
                                 <thead>
                                     <tr className="bg-gray-50 text-gray-500 uppercase">
                                         <th className="border border-gray-200 p-4 text-center bg-white text-gray-900 font-extrabold" rowSpan={2}>
@@ -407,7 +405,7 @@ export default function Educate({
                                         {master_other_tests.map(master => {
                                             const score = findOtherScore(master.name);
                                             return (
-                                                <td key={master.id} className="border border-gray-200 p-3 text-gray-700 text-[11px] bg-white whitespace-nowrap">
+                                                <td key={master.id} className="border border-gray-200 p-3 text-gray-700 text-sm bg-white whitespace-nowrap">
                                                     {score?.score ?? <span className="text-gray-600 font-normal">-</span>}
                                                 </td>
                                             );

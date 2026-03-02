@@ -89,6 +89,7 @@ interface Props {
     master_subject_areas: any[];
     master_english_tests: any[]; 
     master_other_tests: any[];
+    appointments: any[];
 }
 
 export default function Detail({
@@ -106,6 +107,7 @@ export default function Detail({
     master_subject_areas = [],
     master_english_tests= [],
     master_other_tests= [],
+    appointments= [],
     
 }: Props) {
     const { url } = usePage();
@@ -346,17 +348,12 @@ export default function Detail({
             case 'Documents':
                 return <DocumentsTab />;
             case 'Appointments':
-                const hasData = true;
-                return hasData ? (
-                    <AppointmentTable />
-                ) : (
-                    <div className="flex justify-center items-center h-96 bg-white">
-                        <div className="text-center">
-                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
-                            <p className="text-xl text-gray-600">No appointment available.</p>
-                        </div>
-                    </div>
-                );
+                return (
+                <AppointmentTable
+                    appointments={appointments}
+                    onAddNew={() => setIsAppointmentModalOpen(true)}
+                />
+            );
             case 'Notes & Terms':
                 // Mengikuti logika yang sama dengan Appointments
                 const hasNotesData = true;
@@ -406,24 +403,6 @@ export default function Detail({
             <Head title={`${client.name} - Client Details`} />
             <div className="bg-app-bg">
                 <Header activeTab={activeTab} onTabChange={handleTabChange} client={client} />
-
-                <div className="flex items-center justify-between bg-white border-b border-gray-200">
-                    {(activeTab === 'Notes & Terms' || activeTab === 'Tasks' || activeTab === 'Appointments') && (
-                        <div className="pr-[125px] shrink-0">
-                            <button
-                                onClick={() => {
-                                    if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
-                                    if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
-                                    if (activeTab === 'Appointments') setIsAppointmentModalOpen(true);
-                                }}
-                                className="flex items-center gap-2 rounded-md bg-crm-primary-normal px-4 py-2 text-sm font-medium text-white hover:bg-crm-primary-dark-hover transition-all">
-                                <Plus size={18} />
-                                <span>Add New</span>
-                            </button>
-                        </div>
-                    )}
-                </div>
-
                 {renderTabContent()}
             </div>
 
@@ -456,7 +435,7 @@ export default function Detail({
             {isAppointmentModalOpen && (
                 <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsAppointmentModalOpen(false)} />
-                    <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
+                    <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
                         <CreateAppointmentForm onClose={() => setIsAppointmentModalOpen(false)} />
                     </div>
                 </div>
