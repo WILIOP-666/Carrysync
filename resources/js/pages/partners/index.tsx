@@ -1,42 +1,32 @@
 import DeletePartnerButton from '@/components/DeletePartnerButton';
+import PartnerFilter from '@/components/partner/PartnerFilter';
+import type { ActiveFilter } from '@/components/partner/PartnerFilter';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import {
-    flexRender,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable,
-    type ColumnDef,
-    type RowSelectionState,
-    type SortingState,
-    type VisibilityState,
-} from '@tanstack/react-table';
-import {
     Calendar,
     ChevronDown,
-    ChevronLeft,
-    ChevronRight,
     Edit,
     Eye,
-    Filter,
     Mail,
     MessageSquare,
     MoreHorizontal,
     Plus,
-    Search,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import Pagination from '@/components/ui/pagination';
 
 interface Workflow {
     workflow_id: number;
@@ -75,286 +65,86 @@ export default function Index({
 }: {
     partnersData: Partner[];
 }) {
-    const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
-    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-        {},
-    );
+    const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+    const [sortColumn, setSortColumn] = useState<string | null>(null);
+    const [sortDir, setSortDir] = useState<SortDirection>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
-    const columns: ColumnDef<Partner>[] = [
-        {
-            id: 'select',
-            header: ({ table }) => (
-                <Checkbox
-                    checked={table.getIsAllPageRowsSelected()}
-                    onCheckedChange={(value) =>
-                        table.toggleAllPageRowsSelected(!!value)
-                    }
-                    aria-label="Select all"
-                />
-            ),
-            cell: ({ row }) => (
-                <Checkbox
-                    checked={row.getIsSelected()}
-                    onCheckedChange={(value) => row.toggleSelected(!!value)}
-                    aria-label="Select row"
-                />
-            ),
-            enableSorting: false,
-            enableHiding: false,
-            size: 40,
-        },
-        {
-            accessorKey: 'partner_name',
-            header: 'Name',
-            cell: ({ row }) => (
-                <div className="font-medium text-gray-900">
-                    {row.getValue('partner_name')}
-                </div>
-            ),
-            size: 150,
-        },
-        {
-            accessorKey: 'email',
-            header: 'Email Id',
-            cell: ({ row }) => (
-                <a
-                    href={`mailto:${row.getValue('email')}`}
-                    className="text-sm text-blue-600 hover:underline"
-                >
-                    {row.getValue('email')}
-                </a>
-            ),
-            size: 180,
-        },
-        {
-            accessorKey: 'sync',
-            header: 'Sync',
-            cell: ({ row }) => (
-                <span className="text-xs text-gray-700">
-                    {row.getValue('sync')}
-                </span>
-            ),
-            size: 100,
-        },
-        {
-            accessorKey: 'workflows',
-            header: 'Workflow',
-            cell: ({ row }) => {
-                const workflows = row.original.workflows;
-                return (
-                    <div className="flex max-w-[200px] flex-wrap gap-1">
-                        {workflows?.map((workflow) => (
-                            <span
-                                key={workflow.workflow_id}
-                                className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] whitespace-nowrap"
-                            >
-                                {workflow.workflow_name}
-                                <button className="flex-shrink-0 text-gray-400 hover:text-gray-600">
-                                    ×
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                );
-            },
-            enableSorting: false,
-            size: 200,
-        },
-        {
-            accessorKey: 'partner_type',
-            header: 'Partner Type',
-            cell: ({ row }) => (
-                <span className="text-xs text-gray-700">
-                    {row.getValue('partner_type')}
-                </span>
-            ),
-            size: 110,
-        },
-        {
-            accessorKey: 'city',
-            header: 'City',
-            cell: ({ row }) => (
-                <div>
-                    <div className="text-xs font-medium text-gray-900">
-                        {row.getValue('city')}
-                    </div>
-                    <div className="text-[10px] text-gray-500">
-                        {row.original.country}
-                    </div>
-                </div>
-            ),
-            size: 100,
-        },
-        {
-            accessorKey: 'products',
-            header: 'Products',
-            cell: ({ row }) => (
-                <div className="text-center text-xs text-gray-700">
-                    {row.getValue('products')}
-                </div>
-            ),
-            size: 70,
-        },
-        {
-            accessorKey: 'enrolled',
-            header: 'Enrolled',
-            cell: ({ row }) => (
-                <div className="text-center text-xs text-gray-700">
-                    {row.getValue('enrolled')}
-                </div>
-            ),
-            size: 70,
-        },
-        {
-            accessorKey: 'in_progress',
-            header: 'In Progress',
-            cell: ({ row }) => (
-                <div className="text-center text-xs text-gray-700">
-                    {row.getValue('in_progress')}
-                </div>
-            ),
-            size: 80,
-        },
-        {
-            id: 'actions',
-            header: 'Actions',
-            cell: ({ row }) => {
-                const [isOpen, setIsOpen] = useState(false);
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [itemsPerPage, globalFilter, activeFilters]);
 
-                return (
-                    <div className="flex justify-center">
-                        <Popover open={isOpen} onOpenChange={setIsOpen}>
-                            <PopoverTrigger asChild>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                >
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-48 p-2" align="end">
-                                <div className="flex flex-col gap-1">
-                                    <Link
-                                        href={`/partners/${row.original.partner_id}/detail`}
-                                    >
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="w-full justify-start gap-2 text-sm"
-                                        >
-                                            <Eye className="h-4 w-4" />
-                                            Detail
-                                        </Button>
-                                    </Link>
-                                    <Link
-                                        href={`/partners/${row.original.partner_id}/edit`}
-                                    >
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="w-full justify-start gap-2 text-sm"
-                                        >
-                                            <Edit className="h-4 w-4" />
-                                            Edit
-                                        </Button>
-                                    </Link>
-
-                                    <DeletePartnerButton
-                                        partnerId={row.original.partner_id}
-                                        partnerName={row.original.partner_name}
-                                        onSuccess={() => {
-                                            setIsOpen(false);
-                                        }}
-                                    />
-
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="justify-start gap-2 text-sm"
-                                        onClick={() => {
-                                            console.log(
-                                                'Send email to:',
-                                                row.original.email,
-                                            );
-                                            setIsOpen(false);
-                                        }}
-                                    >
-                                        <Mail className="h-4 w-4" />
-                                        Send Email
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="justify-start gap-2 text-sm"
-                                        onClick={() => {
-                                            console.log(
-                                                'Send SMS to partner:',
-                                                row.original.partner_id,
-                                            );
-                                            setIsOpen(false);
-                                        }}
-                                    >
-                                        <MessageSquare className="h-4 w-4" />
-                                        Send SMS
-                                    </Button>
-                                </div>
-                            </PopoverContent>
-                        </Popover>
-                    </div>
-                );
-            },
-            enableSorting: false,
-            size: 70,
-        },
-    ];
-
-    const table = useReactTable({
-        data: partnersData,
-        columns,
-        getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        onSortingChange: setSorting,
-        onRowSelectionChange: setRowSelection,
-        onColumnVisibilityChange: setColumnVisibility,
-        onGlobalFilterChange: setGlobalFilter,
-        state: {
-            sorting,
-            rowSelection,
-            columnVisibility,
-            globalFilter,
-        },
-        initialState: {
-            pagination: {
-                pageSize: 6,
-            },
-        },
-    });
-
-    const getPageNumbers = () => {
-        const totalPages = table.getPageCount();
-        const pages: (number | string)[] = [];
-
-        if (totalPages <= 5) {
-            for (let i = 1; i <= totalPages; i++) {
-                pages.push(i);
-            }
+    const handleSort = (col: string) => {
+        if (sortColumn !== col) {
+            setSortColumn(col);
+            setSortDir('asc');
+        } else if (sortDir === 'asc') {
+            setSortDir('desc');
         } else {
-            for (let i = 1; i <= Math.min(5, totalPages); i++) {
-                pages.push(i);
-            }
-            if (totalPages > 5) {
-                pages.push('...');
-                pages.push(totalPages);
-            }
+            setSortDir(null);
+            setSortColumn(null);
+        }
+    };
+
+    const getSortDir = (col: string): SortDirection => (sortColumn === col ? sortDir : null);
+
+    const filteredAndSorted = useMemo(() => {
+        let result = [...partnersData];
+
+        const q = globalFilter.trim().toLowerCase();
+        if (q) {
+            result = result.filter(p =>
+                (p.partner_name ?? '').toLowerCase().includes(q) ||
+                (p.email ?? '').toLowerCase().includes(q) ||
+                (p.city ?? '').toLowerCase().includes(q) ||
+                (p.partner_type ?? '').toLowerCase().includes(q)
+            );
         }
 
-        return pages;
-    };
+        // Apply active filters (AND across fields, OR within field values)
+        for (const filter of activeFilters) {
+            if (filter.values.length === 0) continue;
+            result = result.filter(p => {
+                switch (filter.field) {
+                    case 'partner_type':
+                        return filter.values.includes(p.partner_type ?? '');
+                    case 'workflow':
+                        return p.workflows?.some(w =>
+                            filter.values.includes(w.workflow_name)
+                        ) ?? false;
+                    case 'city':
+                        return filter.values.some(v =>
+                            (p.city ?? '').toLowerCase().includes(v.toLowerCase())
+                        );
+                    case 'country':
+                        return filter.values.some(v =>
+                            (p.country ?? '').toLowerCase().includes(v.toLowerCase())
+                        );
+                    default:
+                        return true;
+                }
+            });
+        }
+
+        if (sortColumn && sortDir) {
+            result.sort((a, b) => {
+                const aVal = String(a[sortColumn as keyof Partner] ?? '');
+                const bVal = String(b[sortColumn as keyof Partner] ?? '');
+                const cmp = aVal.localeCompare(bVal, undefined, { numeric: true, sensitivity: 'base' });
+                return sortDir === 'asc' ? cmp : -cmp;
+            });
+        }
+
+        return result;
+    }, [partnersData, globalFilter, activeFilters, sortColumn, sortDir]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
+    const pagedPartners = filteredAndSorted.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -365,24 +155,14 @@ export default function Index({
                 <div className="flex items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-2">
                         <img src="../../Assets/buildings-2.svg" alt="" />
-                        <h1 className="text-sm font-medium text-gray-700">
-                            Partners
-                        </h1>
+                        <h1 className="text-sm font-medium text-gray-700">Partners</h1>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
-                        >
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700">
                             Branch: Kathmandu
                             <ChevronDown className="h-3 w-3" />
                         </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
-                        >
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700">
                             <Calendar className="h-3 w-3" />
                             Date
                             <ChevronDown className="h-3 w-3" />
@@ -395,35 +175,12 @@ export default function Index({
             </div>
 
             {/* Filters Section */}
-            <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-2 px-4 py-3">
-                    <div className="relative max-w-xs flex-1">
-                        <Search className="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
-                        <Input
-                            placeholder="Search Particular"
-                            value={globalFilter ?? ''}
-                            onChange={(e) => setGlobalFilter(e.target.value)}
-                            className="h-8 border-gray-300 pl-8 text-xs"
-                        />
-                    </div>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
-                    >
-                        <Filter className="h-3 w-3" />
-                        Saved Filters
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700"
-                    >
-                        <Filter className="h-3 w-3" />
-                        Add New Filters
-                        <ChevronDown className="h-3 w-3" />
-                    </Button>
-                </div>
+            <div className="px-4 border-b border-gray-200 bg-white">
+                <PartnerFilter
+                    searchQuery={globalFilter}
+                    setSearchQuery={setGlobalFilter}
+                    onFiltersChange={setActiveFilters}
+                />
             </div>
 
             {/* Main Content */}
@@ -438,146 +195,144 @@ export default function Index({
                     </Link>
                 </div>
 
-                {/* Table Container */}
-                <div className="w-full overflow-hidden">
-                    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                        <table className="w-full text-xs">
-                            <thead>
-                                {table.getHeaderGroups().map((headerGroup) => (
-                                    <tr
-                                        key={headerGroup.id}
-                                        className="border-b border-gray-200 bg-gray-50"
-                                    >
-                                        {headerGroup.headers.map((header) => (
-                                            <th
-                                                key={header.id}
-                                                style={{
-                                                    width: header.column
-                                                        .columnDef.size
-                                                        ? `${header.column.columnDef.size}px`
-                                                        : 'auto',
-                                                    minWidth: header.column
-                                                        .columnDef.size
-                                                        ? `${header.column.columnDef.size}px`
-                                                        : 'auto',
-                                                }}
-                                                className="px-3 py-2.5 text-left font-medium text-gray-600"
+                {/* Table */}
+                <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
+                                    <Checkbox />
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('partner_name')} onSort={() => handleSort('partner_name')}>
+                                    Name
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('email')} onSort={() => handleSort('email')}>
+                                    Email Id
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('sync')} onSort={() => handleSort('sync')}>
+                                    Sync
+                                </TableHead>
+                                <TableHead>Workflow</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('partner_type')} onSort={() => handleSort('partner_type')}>
+                                    Partner Type
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('city')} onSort={() => handleSort('city')}>
+                                    City
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('products')} onSort={() => handleSort('products')}>
+                                    Products
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('enrolled')} onSort={() => handleSort('enrolled')}>
+                                    Enrolled
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('in_progress')} onSort={() => handleSort('in_progress')}>
+                                    In Progress
+                                </TableHead>
+                                <TableHead className="w-12 text-center">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {pagedPartners.length ? (
+                                pagedPartners.map((partner) => (
+                                    <TableRow key={partner.partner_id}>
+                                        <TableCell>
+                                            <Checkbox />
+                                        </TableCell>
+                                        <TableCell className="font-medium text-gray-900">
+                                            {partner.partner_name}
+                                        </TableCell>
+                                        <TableCell>
+                                            <a
+                                                href={`mailto:${partner.email ?? ''}`}
+                                                className="text-blue-600 hover:underline"
                                             >
-                                                {header.isPlaceholder
-                                                    ? null
-                                                    : flexRender(
-                                                          header.column
-                                                              .columnDef.header,
-                                                          header.getContext(),
-                                                      )}
-                                            </th>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </thead>
-                            <tbody>
-                                {table.getRowModel().rows?.length ? (
-                                    table.getRowModel().rows.map((row) => (
-                                        <tr
-                                            key={row.id}
-                                            className="border-b border-gray-200 hover:bg-gray-50"
-                                        >
-                                            {row
-                                                .getVisibleCells()
-                                                .map((cell) => (
-                                                    <td
-                                                        key={cell.id}
-                                                        style={{
-                                                            width: cell.column
-                                                                .columnDef.size
-                                                                ? `${cell.column.columnDef.size}px`
-                                                                : 'auto',
-                                                            maxWidth: cell
-                                                                .column
-                                                                .columnDef.size
-                                                                ? `${cell.column.columnDef.size}px`
-                                                                : 'auto',
-                                                        }}
-                                                        className="px-3 py-2.5"
+                                                {partner.email ?? '—'}
+                                            </a>
+                                        </TableCell>
+                                        <TableCell>{partner.sync}</TableCell>
+                                        <TableCell>
+                                            <div className="flex max-w-[200px] flex-wrap gap-1">
+                                                {partner.workflows?.map((workflow) => (
+                                                    <span
+                                                        key={workflow.workflow_id}
+                                                        className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] whitespace-nowrap"
                                                     >
-                                                        {flexRender(
-                                                            cell.column
-                                                                .columnDef.cell,
-                                                            cell.getContext(),
-                                                        )}
-                                                    </td>
+                                                        {workflow.workflow_name}
+                                                        <button className="flex-shrink-0 text-gray-400 hover:text-gray-600">×</button>
+                                                    </span>
                                                 ))}
-                                        </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td
-                                            colSpan={columns.length}
-                                            className="h-24 px-3 py-2.5 text-center text-gray-500"
-                                        >
-                                            No partners found.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                {/* Pagination */}
-                <div className="mt-4 flex flex-col gap-3 border-t border-gray-200 pt-3 sm:flex-row sm:items-center sm:justify-between">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => table.previousPage()}
-                        disabled={!table.getCanPreviousPage()}
-                        className="h-8 w-full gap-1.5 text-xs sm:w-auto"
-                    >
-                        <ChevronLeft className="h-3.5 w-3.5" />
-                        Previous
-                    </Button>
-
-                    <div className="flex flex-wrap justify-center gap-1">
-                        {getPageNumbers().map((pageNum, idx) =>
-                            pageNum === '...' ? (
-                                <span
-                                    key={`ellipsis-${idx}`}
-                                    className="flex items-center px-1 text-xs text-gray-500"
-                                >
-                                    ...
-                                </span>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>{partner.partner_type}</TableCell>
+                                        <TableCell>
+                                            <div className="text-xs font-medium text-gray-900">{partner.city}</div>
+                                            <div className="text-[10px] text-gray-500">{partner.country}</div>
+                                        </TableCell>
+                                        <TableCell className="text-center">{partner.products}</TableCell>
+                                        <TableCell className="text-center">{partner.enrolled}</TableCell>
+                                        <TableCell className="text-center">{partner.in_progress}</TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="w-48">
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/partners/${partner.partner_id}/detail`} className="flex items-center gap-2">
+                                                            <Eye className="h-4 w-4" />
+                                                            Detail
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/partners/${partner.partner_id}/edit`} className="flex items-center gap-2">
+                                                            <Edit className="h-4 w-4" />
+                                                            Edit
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem asChild>
+                                                        <DeletePartnerButton
+                                                            partnerId={partner.partner_id}
+                                                            partnerName={partner.partner_name}
+                                                        />
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        onClick={() => console.log('Send email to:', partner.email)}
+                                                    >
+                                                        <Mail className="mr-2 h-4 w-4" />
+                                                        Send Email
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
+                                                        onClick={() => console.log('Send SMS to partner:', partner.partner_id)}
+                                                    >
+                                                        <MessageSquare className="mr-2 h-4 w-4" />
+                                                        Send SMS
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
                             ) : (
-                                <button
-                                    key={pageNum}
-                                    onClick={() =>
-                                        table.setPageIndex(
-                                            (pageNum as number) - 1,
-                                        )
-                                    }
-                                    className={`h-8 w-8 rounded-lg text-xs font-medium ${
-                                        table.getState().pagination
-                                            .pageIndex ===
-                                        (pageNum as number) - 1
-                                            ? 'bg-primary text-white'
-                                            : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
-                                    }`}
-                                >
-                                    {pageNum}
-                                </button>
-                            ),
-                        )}
-                    </div>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => table.nextPage()}
-                        disabled={!table.getCanNextPage()}
-                        className="h-8 w-full gap-1.5 text-xs sm:w-auto"
-                    >
-                        Next
-                        <ChevronRight className="h-3.5 w-3.5" />
-                    </Button>
+                                <TableRow>
+                                    <TableCell colSpan={11} className="h-24 text-center text-gray-500">
+                                        No partners found.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                    <Pagination
+                        totalPages={totalPages}
+                        currentPage={currentPage}
+                        onPageChange={setCurrentPage}
+                        itemsPerPage={itemsPerPage}
+                        onItemsPerPageChange={(count: number) => {
+                            setItemsPerPage(count);
+                        }}
+                    />
                 </div>
             </div>
         </AppLayout>

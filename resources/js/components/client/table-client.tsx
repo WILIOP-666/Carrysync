@@ -70,12 +70,12 @@ interface TableClientProps {
 }
 
 
-export default function TableClient({ 
-    clients, 
-    searchQuery = '', 
-    onView, 
-    onEdit, 
-    onDelete 
+export default function TableClient({
+    clients,
+    searchQuery = '',
+    onView,
+    onEdit,
+    onDelete
 }: TableClientProps) {
     const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -186,9 +186,8 @@ export default function TableClient({
                                     <div className="flex items-center gap-2 overflow-hidden">
                                         {client.applications && client.applications.length > 0 && (
                                             <ChevronDown
-                                                className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${
-                                                    expandedClientId === client.id ? 'rotate-180' : ''
-                                                }`}
+                                                className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${expandedClientId === client.id ? 'rotate-180' : ''
+                                                    }`}
                                             />
                                         )}
                                         <Avatar className="h-6 w-6 shrink-0">
@@ -246,8 +245,7 @@ export default function TableClient({
                                 <TableCell>
                                     <Badge
                                         variant={client.clientPortal === 'Active' ? 'success' : 'secondary'}
-                                        className="font-semibold"
-                                    >
+                                        className="font-semibold">
                                         {client.clientPortal}
                                     </Badge>
                                 </TableCell>
@@ -423,12 +421,12 @@ export default function TableClient({
                                                                     app.status === 'In Progress'
                                                                         ? 'bg-purple-100'
                                                                         : app.status === 'At halt'
-                                                                        ? 'bg-crm-warning-100'
-                                                                        : app.status === 'Discontinued'
-                                                                        ? 'bg-crm-danger-100'
-                                                                        : app.status === 'Completed'
-                                                                        ? 'bg-crm-success-100'
-                                                                        : ''
+                                                                            ? 'bg-crm-warning-100'
+                                                                            : app.status === 'Discontinued'
+                                                                                ? 'bg-crm-danger-100'
+                                                                                : app.status === 'Completed'
+                                                                                    ? 'bg-crm-success-100'
+                                                                                    : ''
                                                                 )}>
                                                                 {app.status}
                                                             </TableCell>
