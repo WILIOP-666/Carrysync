@@ -67,6 +67,7 @@ export default function ApplicationDetailIndexPage() {
     const [canMovePrevious, setCanMovePrevious] = useState(false);
     const [stageLoading,    setStageLoading]    = useState(false);
     const [progress,        setProgress]        = useState(0);
+    const [stageRefreshKey, setStageRefreshKey] = useState(0);
 
     const handleStageUpdate = (stageData: any) => {
         setCurrentStage(stageData.current_stage);
@@ -79,24 +80,27 @@ export default function ApplicationDetailIndexPage() {
     };
 
     const handleNextStage = async () => {
-        if (stageLoading || !confirm('Move to the next stage?')) return;
+        if (stageLoading) return;
         try {
             setStageLoading(true);
             await axios.post(`/client-applications/${application.id}/stages/next`);
+            setStageRefreshKey(k => k + 1);  // re-fetch stage nav + all tab content
         } catch (err: any) {
-            alert(err.response?.data?.error ?? 'Failed to move to next stage');
+            // Error is handled by the backend response
+            console.error(err.response?.data?.error ?? 'Failed to move to next stage');
         } finally {
             setStageLoading(false);
         }
     };
 
     const handlePreviousStage = async () => {
-        if (stageLoading || !confirm('Go back to the previous stage?')) return;
+        if (stageLoading) return;
         try {
             setStageLoading(true);
             await axios.post(`/client-applications/${application.id}/stages/previous`);
+            setStageRefreshKey(k => k + 1);  // re-fetch stage nav + all tab content
         } catch (err: any) {
-            alert(err.response?.data?.error ?? 'Failed to go back to previous stage');
+            console.error(err.response?.data?.error ?? 'Failed to go back to previous stage');
         } finally {
             setStageLoading(false);
         }
@@ -112,9 +116,10 @@ export default function ApplicationDetailIndexPage() {
             <Head title={`${application.product} — Application Detail`} />
 
             <div className="bg-crm-main-fill-bg/50 px-6 pb-6">
-                {/* Hidden stage navigator — drives state only */}
+                {/* Hidden stage navigator — drives state only; key forces re-fetch after stage change */}
                 <div className="hidden">
                     <StageNavigation
+                        key={stageRefreshKey}
                         applicationId={application.id}
                         onStageChange={handleStageUpdate}
                         headless={true}
@@ -135,7 +140,7 @@ export default function ApplicationDetailIndexPage() {
                 />
 
                 {/* Shared content component — same as embedded in clients/detail.tsx */}
-                <ApplicationDetailPage application={application} />
+                <ApplicationDetailPage application={application} refreshTrigger={stageRefreshKey} />
             </div>
         </AppLayout>
     );

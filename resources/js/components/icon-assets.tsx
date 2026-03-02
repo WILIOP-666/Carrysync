@@ -8,7 +8,7 @@ type IconAssetsProps = {
 export function IconAssets({ name, className }: IconAssetsProps) {
     return (
         <img
-            src={`/assets/${name}.svg`}
+            src={`/Assets/${name}.svg`}
             alt={name}
             className={cn("w-5 h-5 object-contain", className)}
         />

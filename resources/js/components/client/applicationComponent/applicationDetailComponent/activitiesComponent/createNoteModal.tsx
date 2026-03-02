@@ -121,7 +121,7 @@ export default function CreateNoteModal({
                     </div>
 
                     {/* Body */}
-                    <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
+                    <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-5 space-y-5">
 
                         {/* Title Field */}
                         <div className="space-y-1.5">

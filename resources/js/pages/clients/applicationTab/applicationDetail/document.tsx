@@ -1,19 +1,17 @@
 import { ChevronDown, Download, Edit2, Plus, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import {
-    Table,
-    TableHeader,
-    TableBody,
-    TableRow,
-    TableHead,
-    TableCell,
-    SortDirection
-} from '@/components/ui/table';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+import { useNotification } from '@/contexts/NotificationContext';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SortDirection} from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
 import Pagination from '@/components/ui/pagination';
 import { IconAssets } from '@/components/icon-assets';
 import { Avatar, AvatarFallback } from '@radix-ui/react-avatar';
 import { AppTooltip } from '@/components/ui/app-tooltip';
+import { Skeleton } from '@mui/material';
+import { Stack } from '@mui/material';
+
 
 
 interface Checklist {
@@ -21,6 +19,8 @@ interface Checklist {
     name: string;
     completed: boolean;
     document_id?: string;
+    mandatory?: boolean;
+    is_requirement?: boolean;
 }
 
 interface Stage {
@@ -49,6 +49,8 @@ interface DocumentsProps {
 }
 
 export default function Documents({ applicationId }: DocumentsProps) {
+    const { confirm: confirmAction } = useConfirmation();
+    const { showNotification } = useNotification();
     const [stages, setStages] = useState<Stage[]>([]);
     const [documents, setDocuments] = useState<Document[]>([]);
     const [loading, setLoading] = useState(true);
@@ -108,29 +110,35 @@ export default function Documents({ applicationId }: DocumentsProps) {
             });
 
             fetchDocuments();
-            alert('Document uploaded successfully');
+            showNotification('success', 'Document uploaded successfully');
         } catch (error) {
             console.error('Error uploading document:', error);
-            alert('Failed to upload document');
+            showNotification('error', 'Failed to upload document');
         }
     };
 
     const handleDeleteDocument = async (documentId: string) => {
-        if (!confirm('Are you sure you want to delete this document?')) return;
-
-        try {
-            await axios.delete(`/client-applications/${applicationId}/documents/${documentId}`);
-            fetchDocuments();
-            alert('Document deleted successfully');
-        } catch (error) {
-            console.error('Error deleting document:', error);
-            alert('Failed to delete document');
-        }
+        confirmAction({
+            title: 'Delete Document',
+            description: 'Are you sure you want to delete this document? This action cannot be undone.',
+            confirmText: 'Delete',
+            variant: 'destructive',
+            onConfirm: async () => {
+                try {
+                    await axios.delete(`/client-applications/${applicationId}/documents/${documentId}`);
+                    fetchDocuments();
+                    showNotification('success', 'Document deleted successfully');
+                } catch (error) {
+                    console.error('Error deleting document:', error);
+                    showNotification('error', 'Failed to delete document');
+                }
+            }
+        });
     };
 
     const handleDownloadAll = async () => {
         if (selectedDocuments.length === 0) {
-            alert('Please select documents to download');
+            showNotification('error', 'Please select documents to download');
             return;
         }
 
@@ -150,7 +158,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
             link.remove();
         } catch (error) {
             console.error('Error downloading documents:', error);
-            alert('Failed to download documents');
+            showNotification('error', 'Failed to download documents');
         }
     };
 
@@ -228,8 +236,20 @@ export default function Documents({ applicationId }: DocumentsProps) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-12">
-                <div className="text-gray-500">Loading documents...</div>
+            <div className="flex gap-4 h-full p-6">
+                <Stack spacing={2}>
+                    <Skeleton width={200} height={40} />
+                    <Skeleton width={200} height={40} />
+                    <Skeleton variant='rounded' width={200} height={200} />
+                </Stack>
+                <Stack spacing={2} className='w-full'>
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                    <Skeleton height={40} />
+                </Stack>
             </div>
         );
     }
@@ -237,7 +257,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
     return (
         <div className="flex gap-6 p-6">
             {/* Left Sidebar - Checklist */}
-            <div className="w-72 shrink-0">
+            <div className="w-80 shrink-0">
                 <div className="rounded-lg border border-gray-200 bg-white">
                     {/* Header */}
                     <div className="border-b border-gray-200 px-4 py-3">
@@ -273,35 +293,23 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                         {stage.checklists.map((checklist) => (
                                             <div
                                                 key={checklist.id}
-                                                className="flex items-center justify-between rounded px-2 py-1.5 hover:bg-gray-50"
-                                            >
+                                                className="flex items-center justify-between rounded px-2 py-1.5 hover:bg-gray-50">
                                                 <div className="flex items-center gap-2">
-                                                    <div
-                                                        className={`flex h-5 w-5 items-center justify-center rounded ${checklist.completed
-                                                            ? 'bg-purple-600'
-                                                            : 'border-2 border-gray-300 bg-white'
-                                                            }`}
-                                                    >
-                                                        {checklist.completed && (
-                                                            <svg
-                                                                width="12"
-                                                                height="12"
-                                                                viewBox="0 0 12 12"
-                                                                fill="none"
-                                                            >
-                                                                <path
-                                                                    d="M10 3L4.5 8.5L2 6"
-                                                                    stroke="white"
-                                                                    strokeWidth="2"
-                                                                    strokeLinecap="round"
-                                                                    strokeLinejoin="round"
-                                                                />
-                                                            </svg>
-                                                        )}
-                                                    </div>
+                                                    <Checkbox
+                                                        checked={checklist.completed}
+                                                        className={checklist.completed ? 'data-[state=checked]:bg-crm-primary-normal data-[state=checked]:border-crm-primary-normal' : ''}
+                                                    />
                                                     <span className="text-sm text-gray-700">
                                                         {checklist.name}
+                                                        {checklist.mandatory && !checklist.completed && (
+                                                            <span className="ml-1 text-red-500">*</span>
+                                                        )}
                                                     </span>
+                                                    {checklist.mandatory && (
+                                                        <span className="ml-2 rounded-full bg-red-50 px-1.5 py-0.5 text-[10px] font-medium text-red-600">
+                                                            Required
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <div className="flex items-center gap-1">
                                                     {checklist.document_id && (
@@ -323,7 +331,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                 </div>
                                             </div>
                                         ))}
-                                        <label className="flex items-center gap-2 px-2 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 cursor-pointer">
+                                        {/* <label className="flex items-center gap-2 px-2 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 cursor-pointer">
                                             <Plus className="h-4 w-4" />
                                             Add New Checklist
                                             <input
@@ -331,12 +339,12 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                 className="hidden"
                                                 onChange={(e) => handleFileUpload(e, stage.id)}
                                             />
-                                        </label>
+                                        </label> */}
                                     </div>
                                 )}
 
                                 {/* Add New Checklist for empty stages */}
-                                {stage.isExpanded && stage.checklists.length === 0 && (
+                                {/* {stage.isExpanded && stage.checklists.length === 0 && (
                                     <div className="mt-1 ml-6">
                                         <label className="flex items-center gap-2 px-2 py-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 cursor-pointer">
                                             <Plus className="h-4 w-4" />
@@ -348,7 +356,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                             />
                                         </label>
                                     </div>
-                                )}
+                                )} */}
                             </div>
                         ))}
                     </div>
@@ -361,11 +369,10 @@ export default function Documents({ applicationId }: DocumentsProps) {
                     {/* Header */}
                     <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
                         <div className="flex items-center gap-3">
-                            <input
-                                type="checkbox"
+                            <Checkbox
                                 checked={selectedDocuments.length === paginatedDocuments.length && paginatedDocuments.length > 0}
-                                onChange={toggleSelectAll}
-                                className="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                                onCheckedChange={toggleSelectAll}
+                                className="data-[state=checked]:bg-crm-primary-normal data-[state=checked]:border-crm-primary-normal"
                             />
                             <span className="text-sm text-gray-600">
                                 Select all
@@ -374,7 +381,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
                         <button
                             onClick={handleDownloadAll}
                             disabled={selectedDocuments.length === 0}
-                            className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="flex items-center gap-2 rounded-lg bg-crm-primary-normal px-4 py-2 text-sm font-medium text-white hover:bg-crm-primary-normal disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             <Download className="h-4 w-4" />
                             download all ({selectedDocuments.length})
@@ -407,11 +414,10 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                             <TableRow key={doc.id}>
                                                 <TableCell>
                                                     <div className="flex items-center gap-3">
-                                                        <input
-                                                            type="checkbox"
+                                                        <Checkbox
                                                             checked={selectedDocuments.includes(doc.id)}
-                                                            onChange={() => toggleDocumentSelection(doc.id)}
-                                                            className="h-4 w-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"
+                                                            onCheckedChange={() => toggleDocumentSelection(doc.id)}
+                                                            className="data-[state=checked]:bg-crm-primary-normal data-[state=checked]:border-crm-primary-normal"
                                                         />
                                                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded`}>
                                                             <IconAssets 

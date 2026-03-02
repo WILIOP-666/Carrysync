@@ -1,586 +1,358 @@
-import { Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
+import axios from 'axios';
+import { useNotification } from '@/contexts/NotificationContext';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+import { IconAssets } from '@/components/icon-assets';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import RichTextEditor from '@/components/RichTextEditor';
+import FollowerSelector from '@/components/common/FollowerSelector';
+import { cn } from '@/lib/utils';
 
-export default function TaskForm() {
-    const [isOpen, setIsOpen] = useState(true);
+interface UpdateTaskFormProps {
+    applicationId: string;
+    task: any;
+    users: any[];
+    open: boolean;
+    onClose: () => void;
+    onSuccess: () => void;
+}
 
-    if (!isOpen) return null;
+export default function UpdateTaskForm({
+    applicationId,
+    task,
+    users,
+    open,
+    onClose,
+    onSuccess
+}: UpdateTaskFormProps) {
+    const { showNotification } = useNotification();
+    const { confirm } = useConfirmation();
+    const [deleting, setDeleting] = useState(false);
+    const [loading, setLoading] = useState(false);
+    
+    // Form States
+    const [title, setTitle] = useState('');
+    const [category, setCategory] = useState('');
+    const [assigneeId, setAssigneeId] = useState('');
+    const [dueDate, setDueDate] = useState('');
+    const [time, setTime] = useState('08:00 AM');
+    const [priority, setPriority] = useState('Medium');
+    const [status, setStatus] = useState('to_do');
+    const [description, setDescription] = useState('');
+    const [selectedFollowers, setSelectedFollowers] = useState<any[]>([]);
+    const [editorKey, setEditorKey] = useState(0);
+
+    useEffect(() => {
+        if (open && task) {
+            setTitle(task.title || '');
+            setCategory(task.category || 'General');
+            setAssigneeId(task.assignee_id?.toString() || 'unassigned');
+            setDueDate(task.duedate || '');
+            setTime(task.time || '08:00 AM');
+            
+            // Normalize priority
+            const rawPriority = task.priority || 'Medium';
+            const normalizedPriority = rawPriority.charAt(0).toUpperCase() + rawPriority.slice(1).toLowerCase();
+            setPriority(normalizedPriority);
+            
+            setStatus(task.status?.replace('-', '_') || 'to_do');
+            setDescription(task.description || '');
+            setSelectedFollowers(task.followers || []);
+            setEditorKey(k => k + 1);
+        }
+    }, [open, task]);
+
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && open) onClose();
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [open, onClose]);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setLoading(true);
+
+        try {
+            const data = {
+                title,
+                category,
+                assignee_id: assigneeId === 'unassigned' ? null : assigneeId,
+                priority: priority.toLowerCase(),
+                status,
+                duedate: dueDate,
+                time,
+                description,
+                followers: selectedFollowers.map(f => f.id)
+            };
+
+            await axios.put(`/client-applications/${applicationId}/tasks/${task.id}`, data);
+
+            onSuccess();
+            showNotification('success', 'Task updated successfully');
+            onClose();
+        } catch (error: any) {
+            console.error('Error updating task:', error);
+            showNotification('error', error.response?.data?.message || 'Failed to update task');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleDelete = () => {
+        confirm({
+            title: 'Delete Task',
+            description: (
+                <span>
+                    Are you sure you want to delete{' '}
+                    <strong className="text-gray-900">{task?.title}</strong>?{' '}
+                    This action cannot be undone.
+                </span>
+            ),
+            confirmText: 'Delete Task',
+            variant: 'destructive',
+            onConfirm: async () => {
+                setDeleting(true);
+                try {
+                    await axios.delete(`/client-applications/${applicationId}/tasks/${task.id}`);
+                    onSuccess();
+                    showNotification('success', 'Task deleted successfully');
+                    onClose();
+                } catch (error: any) {
+                    showNotification('error', error.response?.data?.error ?? 'Failed to delete task');
+                } finally {
+                    setDeleting(false);
+                }
+            },
+        });
+    };
+
+    const addFollower = (user: any) => {
+        if (!selectedFollowers.find((f) => f.id === user.id)) {
+            setSelectedFollowers([...selectedFollowers, user]);
+        }
+    };
+
+    const removeFollower = (id: string | number) => {
+        setSelectedFollowers(selectedFollowers.filter((f) => f.id !== id));
+    };
 
     return (
-        <div className="mx-auto w-full max-w-[795px] p-4 md:p-6">
-            <div className="flex flex-col gap-4 rounded-lg bg-[#EDEDF3] p-4 md:p-6">
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <svg
-                            width="20"
-                            height="20"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                        >
-                            <path
-                                d="M10.3086 7.40039H14.6836"
-                                stroke="#606078"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <path
-                                d="M5.31641 7.40039L5.94141 8.02539L7.81641 6.15039"
-                                stroke="#606078"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <path
-                                d="M10.3086 13.2334H14.6836"
-                                stroke="#606078"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <path
-                                d="M5.31641 13.2334L5.94141 13.8584L7.81641 11.9834"
-                                stroke="#606078"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <path
-                                d="M7.50033 18.3337H12.5003C16.667 18.3337 18.3337 16.667 18.3337 12.5003V7.50033C18.3337 3.33366 16.667 1.66699 12.5003 1.66699H7.50033C3.33366 1.66699 1.66699 3.33366 1.66699 7.50033V12.5003C1.66699 16.667 3.33366 18.3337 7.50033 18.3337Z"
-                                stroke="#606078"
-                                strokeWidth="1.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                        <h2 className="text-grey-h1 text-sm font-medium">
-                            Task Title name here
-                        </h2>
-                    </div>
-                    <button
-                        onClick={() => setIsOpen(false)}
-                        className="flex items-center justify-center"
-                    >
-                        <svg
-                            width="20"
-                            height="20"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                        >
-                            <path
-                                d="M10.0003 18.3327C14.5837 18.3327 18.3337 14.5827 18.3337 9.99935C18.3337 5.41602 14.5837 1.66602 10.0003 1.66602C5.41699 1.66602 1.66699 5.41602 1.66699 9.99935C1.66699 14.5827 5.41699 18.3327 10.0003 18.3327Z"
-                                stroke="#979797"
-                                strokeWidth="1.11111"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <path
-                                d="M7.64355 12.3583L12.3602 7.6416"
-                                stroke="#979797"
-                                strokeWidth="1.15385"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                            <path
-                                d="M12.3602 12.3583L7.64355 7.6416"
-                                stroke="#979797"
-                                strokeWidth="1.11111"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            />
-                        </svg>
-                    </button>
-                </div>
+        <div className={cn("fixed inset-0 z-50", open ? "pointer-events-auto" : "pointer-events-none")}>
+            {/* Backdrop */}
+            <div
+                className={cn(
+                    "absolute inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300",
+                    open ? "opacity-100" : "opacity-0"
+                )}
+                onClick={onClose}
+            />
 
-                {/* Main Card */}
-                <div className="flex flex-col rounded-md bg-white">
-                    {/* Client Info Section */}
-                    <div className="border-brand-primary flex flex-col gap-3 border-b-4 px-4 py-3.5 md:px-6">
-                        <div className="flex items-center justify-between">
-                            <span className="text-grey-h4 text-xs">
-                                Client Name
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <div className="h-6 w-6 rounded-full bg-gradient-to-br from-purple-400 to-pink-400"></div>
-                                <span className="text-grey-h1 text-xs font-medium">
-                                    Nisha Giri Puri
-                                </span>
-                            </div>
-                        </div>
-                        <div className="flex items-center justify-between">
-                            <span className="text-grey-h4 text-xs">
-                                Product
-                            </span>
-                            <span className="text-grey-h1 text-xs font-medium">
-                                Student Visa(subclass 500)
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                            <span className="text-grey-h4 text-xs">Stage</span>
-                            <span className="text-grey-h1 text-xs font-medium">
-                                Request for missing documents
-                            </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                            <span className="text-grey-h4 text-xs">
-                                Added By
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <div className="h-6 w-6 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400"></div>
-                                <span className="text-grey-h1 text-xs font-medium">
-                                    Raja Swarnakar
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Form Fields Section */}
-                    <div className="flex flex-col gap-6 px-4 pt-6 pb-0 md:px-6">
-                        {/* Row 1: Assignee and Category */}
-                        <div className="flex flex-col gap-4 md:flex-row md:gap-6">
-                            <div className="flex flex-1 flex-col gap-1.5">
-                                <label className="text-grey-h3 text-xs font-medium">
-                                    Assignee
-                                </label>
-                                <div className="bg-grey-extraLight border-stroke-hard flex items-center justify-between rounded-lg border px-3 py-2.5">
-                                    <span className="border-stroke-hard bg-grey-hoverTable text-brand-primary inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium">
-                                        In Review
-                                    </span>
-                                    <svg
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 18 18"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M4.49902 6.75L8.99902 11.25L13.499 6.75"
-                                            stroke="#979797"
-                                            strokeWidth="1.66667"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                </div>
-                            </div>
-                            <div className="flex flex-1 flex-col gap-1.5">
-                                <label className="text-grey-h3 text-xs font-medium">
-                                    Category
-                                </label>
-                                <div className="bg-grey-extraLight border-stroke-hard flex items-center rounded-lg border px-3 py-2.5">
-                                    <span className="text-grey-muted flex-1 text-xs font-medium">
-                                        Follow Up
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Row 2: Assignee (with avatar) and Priority */}
-                        <div className="flex flex-col gap-4 md:flex-row md:gap-6">
-                            <div className="flex flex-1 flex-col gap-1.5">
-                                <label className="text-grey-h3 text-xs font-medium">
-                                    Assignee
-                                </label>
-                                <div className="bg-grey-extraLight border-stroke-hard flex items-center gap-2 rounded-lg border px-3 py-2.5">
-                                    <div className="h-6 w-6 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400"></div>
-                                    <span className="text-grey-h2 flex-1 text-xs font-medium">
-                                        Raja Swarnakar
-                                    </span>
-                                    <svg
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 18 18"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M4.49902 6.75L8.99902 11.25L13.499 6.75"
-                                            stroke="#979797"
-                                            strokeWidth="1.66667"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                </div>
-                            </div>
-                            <div className="flex flex-1 flex-col gap-1.5">
-                                <label className="text-grey-h3 text-xs font-medium">
-                                    Priority
-                                </label>
-                                <div className="bg-grey-extraLight border-stroke-hard flex items-center justify-between rounded-lg border px-3 py-2">
-                                    <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-yellow-400 px-2 py-0.5 text-xs font-medium text-yellow-600">
-                                        <svg
-                                            width="8"
-                                            height="8"
-                                            viewBox="0 0 8 8"
-                                            fill="none"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                        >
-                                            <circle
-                                                cx="4"
-                                                cy="4"
-                                                r="3"
-                                                fill="#F8A332"
-                                            />
-                                        </svg>
-                                        High
-                                    </span>
-                                    <svg
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 18 18"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M4.49902 6.75L8.99902 11.25L13.499 6.75"
-                                            stroke="#979797"
-                                            strokeWidth="1.66667"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Row 3: Due Date and Time */}
-                        <div className="flex flex-col gap-4 md:flex-row md:gap-6">
-                            <div className="flex flex-1 flex-col gap-1.5">
-                                <label className="text-grey-h3 text-xs font-medium">
-                                    Due Date
-                                </label>
-                                <div className="bg-grey-extraLight border-stroke-hard flex items-center gap-2 rounded-lg border px-3 py-2.5">
-                                    <svg
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 18 18"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M15.75 7.5H2.25M12 1.5V4.5M6 1.5V4.5M5.85 16.5H12.15C13.4101 16.5 14.0402 16.5 14.5215 16.2548C14.9448 16.039 15.289 15.6948 15.5048 15.2715C15.75 14.7902 15.75 14.1601 15.75 12.9V6.6C15.75 5.33988 15.75 4.70982 15.5048 4.22852C15.289 3.80516 14.9448 3.46095 14.5215 3.24524C14.0402 3 13.4101 3 12.15 3H5.85C4.58988 3 3.95982 3 3.47852 3.24524C3.05516 3.46095 2.71095 3.80516 2.49524 4.22852C2.25 4.70982 2.25 5.33988 2.25 6.6V12.9C2.25 14.1601 2.25 14.7902 2.49524 15.2715C2.71095 15.6948 3.05516 16.039 3.47852 16.2548C3.95982 16.5 4.58988 16.5 5.85 16.5Z"
-                                            stroke="#979797"
-                                            strokeWidth="1.8"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                    <span className="text-grey-h1 flex-1 text-xs">
-                                        2024-02-12
-                                    </span>
-                                </div>
-                                <p className="text-grey-muted text-xs">
-                                    Date must be in YYYY-MM-DD (2024-02-12)
-                                    format.
-                                </p>
-                            </div>
-                            <div className="flex flex-1 flex-col gap-1.5">
-                                <label className="text-grey-h3 text-xs font-medium">
-                                    Time
-                                </label>
-                                <div className="bg-grey-extraLight border-stroke-hard flex items-center gap-2 rounded-lg border px-3 py-2.5">
-                                    <svg
-                                        width="18"
-                                        height="18"
-                                        viewBox="0 0 18 18"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M16.5 9C16.5 13.14 13.14 16.5 9 16.5C4.86 16.5 1.5 13.14 1.5 9C1.5 4.86 4.86 1.5 9 1.5C13.14 1.5 16.5 4.86 16.5 9Z"
-                                            stroke="#979797"
-                                            strokeWidth="1.5"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                        <path
-                                            d="M11.7827 11.3853L9.45766 9.99781C9.05266 9.75781 8.72266 9.18031 8.72266 8.70781V5.63281"
-                                            stroke="#979797"
-                                            strokeWidth="1.5"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                    <span className="text-grey-h1 flex-1 text-xs">
-                                        08:00 AM
-                                    </span>
-                                    <svg
-                                        width="16"
-                                        height="16"
-                                        viewBox="0 0 16 16"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                    >
-                                        <path
-                                            d="M4.66699 10.0003L8.00033 13.3337L11.3337 10.0003M4.66699 6.00033L8.00033 2.66699L11.3337 6.00033"
-                                            stroke="#979797"
-                                            strokeWidth="1.33"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Reminder Section */}
-                        <div className="flex flex-col gap-4">
-                            <div className="flex flex-col items-start gap-2.5 md:flex-row md:items-center">
-                                <div className="flex w-full flex-1 flex-col gap-4 md:flex-row md:gap-6">
-                                    <div className="flex flex-1 flex-col gap-1.5">
-                                        <label className="text-grey-h3 text-xs font-medium">
-                                            Assignee
-                                        </label>
-                                        <div className="bg-grey-extraLight border-stroke-hard flex items-center rounded-lg border px-3 py-2.5">
-                                            <span className="text-grey-h2 flex-1 text-xs font-medium">
-                                                Email
-                                            </span>
-                                            <svg
-                                                width="18"
-                                                height="18"
-                                                viewBox="0 0 18 18"
-                                                fill="none"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                            >
-                                                <path
-                                                    d="M4.49902 6.75L8.99902 11.25L13.499 6.75"
-                                                    stroke="#979797"
-                                                    strokeWidth="1.66667"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </svg>
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-1 flex-col gap-1.5">
-                                        <label className="text-grey-h3 text-xs font-medium">
-                                            Before
-                                        </label>
-                                        <div className="bg-grey-extraLight border-stroke-hard flex items-center overflow-hidden rounded-lg border">
-                                            <input
-                                                type="text"
-                                                value="2"
-                                                className="text-grey-h1 flex-1 bg-transparent px-3 py-2 text-xs outline-none"
-                                            />
-                                            <div className="border-stroke-hard flex items-center gap-1 border-l px-3 py-2.5">
-                                                <span className="text-grey-h2 text-xs font-medium">
-                                                    Hrs
-                                                </span>
-                                                <svg
-                                                    width="18"
-                                                    height="18"
-                                                    viewBox="0 0 18 18"
-                                                    fill="none"
-                                                    xmlns="http://www.w3.org/2000/svg"
-                                                >
-                                                    <path
-                                                        d="M4.49902 6.75L8.99902 11.25L13.499 6.75"
-                                                        stroke="#979797"
-                                                        strokeWidth="1.5"
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                    />
-                                                </svg>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="pt-0 md:pt-6">
-                                    <button className="p-1.5">
-                                        <Trash2 className="text-grey-muted h-6 w-6" />
-                                    </button>
-                                </div>
-                            </div>
-                            <button className="text-brand-blue flex items-center gap-2 text-xs font-medium">
-                                <Plus className="h-5 w-5" />
-                                Add Reminder
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Divider */}
-                    <div className="border-stroke-light my-6 border-t"></div>
-
-                    {/* Description and Followers Section */}
-                    <div className="flex flex-col gap-4 px-4 md:px-6">
-                        <div className="flex flex-col gap-1.5">
-                            <label className="text-grey-h3 text-xs font-medium">
-                                Description
-                            </label>
-                            <textarea
-                                className="bg-grey-extraLight border-stroke-hard text-grey-h1 resize-none rounded-lg border px-3.5 py-3 text-xs outline-none"
-                                rows={3}
-                                defaultValue="Lorem ipsum dolor sit amet consectetur. Viverra faucibus placerat sit nulla. Diam et quis aenean."
-                            />
-                            <p className="text-grey-muted text-xs">
-                                This is a hint text to help user.
-                            </p>
-                        </div>
-
-                        <div className="flex flex-col gap-1.5">
-                            <label className="text-grey-h3 text-xs font-medium">
-                                Followers
-                            </label>
-                            <div className="bg-grey-extraLight border-stroke-hard flex items-center gap-2 rounded-lg border px-3 py-2.5">
-                                <div className="h-6 w-6 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400"></div>
-                                <span className="text-grey-h2 flex-1 text-xs font-medium">
-                                    Raja Swarnakar
-                                </span>
-                                <svg
-                                    width="18"
-                                    height="18"
-                                    viewBox="0 0 18 18"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                >
-                                    <path
-                                        d="M4.49902 6.75L8.99902 11.25L13.499 6.75"
-                                        stroke="#979797"
-                                        strokeWidth="1.66667"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Divider */}
-                    <div className="border-stroke-light my-6 border-t"></div>
-
-                    {/* Upload Attachments Section */}
-                    <div className="flex flex-col gap-2.5 px-4 md:px-6">
+            {/* Drawer */}
+            <div
+                className={cn(
+                    "absolute top-2 bottom-2 right-2 z-50 h-[calc(100vh-16px)] w-full max-w-160 bg-crm-main-fill-bg p-4 shadow-2xl flex flex-col rounded-lg transform transition-all duration-300 ease-in-out",
+                    open ? "translate-x-0 opacity-100" : "translate-x-[calc(100%+16px)] opacity-0"
+                )}>
+                <div className="bg-white rounded-lg h-full flex flex-col overflow-hidden">
+                    {/* Header */}
+                    <div className="flex items-center justify-between px-5 py-4 border-b border-crm-stroke-light">
                         <div className="flex items-center gap-2">
-                            <label className="text-grey-h3 text-xs font-medium">
-                                Upload Attachments
-                            </label>
-                            <svg
-                                width="18"
-                                height="18"
-                                viewBox="0 0 18 18"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <path
-                                    fillRule="evenodd"
-                                    clipRule="evenodd"
-                                    d="M5.45739 2.91957C8.11221 0.276809 12.4155 0.276809 15.0703 2.91957C17.7266 5.56375 17.7266 9.85187 15.0703 12.496L12.3143 15.2395C10.8772 16.6702 8.54814 16.6702 7.11099 15.2395C5.67243 13.8075 5.67243 11.4847 7.11099 10.0526L9.31581 7.85786C9.53598 7.63869 9.89213 7.6395 10.1113 7.85967C10.3305 8.07984 10.3297 8.43599 10.1095 8.65516L7.90468 10.85C6.90787 11.8422 6.90787 13.45 7.90468 14.4422C8.9029 15.4359 10.5224 15.4359 11.5206 14.4422L14.2766 11.6987C16.4911 9.49432 16.4911 5.9213 14.2766 3.71688C12.0607 1.51104 8.46697 1.51104 6.25107 3.71688L3.49505 6.46037C1.58498 8.36176 1.58498 11.4434 3.49505 13.3448C3.71522 13.564 3.71603 13.9202 3.49686 14.1403C3.27769 14.3605 2.92154 14.3613 2.70137 14.1421C0.349544 11.801 0.349543 8.0042 2.70137 5.66306L5.45739 2.91957Z"
-                                    fill="#979797"
-                                />
-                            </svg>
+                            <h2 className="text-sm font-semibold text-crm-grey-h1">Task Details</h2>
                         </div>
-
-                        {/* File Previews */}
-                        <div className="flex flex-col gap-4 md:flex-row">
-                            {/* PDF File */}
-                            <div className="border-stroke-light flex flex-1 items-start gap-3 rounded-xl border bg-white p-4">
-                                <div className="relative h-10 w-10 flex-shrink-0">
-                                    <svg
-                                        width="32"
-                                        height="40"
-                                        viewBox="0 0 32 40"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="absolute top-0 left-1"
-                                    >
-                                        <path
-                                            d="M0 4C0 1.79086 1.79086 0 4 0H20L32 12V36C32 38.2091 30.2091 40 28 40H4C1.79086 40 0 38.2091 0 36V4Z"
-                                            fill="#D53A25"
-                                        />
-                                        <path
-                                            opacity="0.3"
-                                            d="M20 0L32 12H24C21.7909 12 20 10.2091 20 8V0Z"
-                                            fill="white"
-                                        />
-                                    </svg>
-                                    <div className="absolute top-[23px] left-1 w-8 text-center text-[9px] font-bold text-white">
-                                        PDF
-                                    </div>
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-grey-h1 truncate text-xs font-medium">
-                                        Tech design requirements.pdf
-                                    </p>
-                                    <p className="text-grey-h3 text-xs font-medium">
-                                        200 KB
-                                    </p>
-                                </div>
-                                <button>
-                                    <Trash2 className="text-grey-muted h-5 w-5" />
-                                </button>
-                            </div>
-
-                            {/* JPG File */}
-                            <div className="border-stroke-light flex flex-1 items-start gap-3 rounded-xl border bg-white p-4">
-                                <div className="relative h-10 w-10 flex-shrink-0">
-                                    <svg
-                                        width="32"
-                                        height="40"
-                                        viewBox="0 0 32 40"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="absolute top-0 left-1"
-                                    >
-                                        <path
-                                            d="M0 4C0 1.79086 1.79086 0 4 0H20L32 12V36C32 38.2091 30.2091 40 28 40H4C1.79086 40 0 38.2091 0 36V4Z"
-                                            fill="#6363AE"
-                                        />
-                                        <path
-                                            opacity="0.3"
-                                            d="M20 0L32 12H24C21.7909 12 20 10.2091 20 8V0Z"
-                                            fill="white"
-                                        />
-                                    </svg>
-                                    <div className="absolute top-[23px] left-1 w-8 text-center text-[9px] font-bold text-white">
-                                        JPG
-                                    </div>
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-grey-h1 truncate text-xs font-medium">
-                                        Tech design requirements.pdf
-                                    </p>
-                                    <p className="text-grey-h3 text-xs font-medium">
-                                        200 KB
-                                    </p>
-                                </div>
-                                <button>
-                                    <Trash2 className="text-grey-muted h-5 w-5" />
-                                </button>
-                            </div>
-                        </div>
+                        <button type="button" onClick={onClose} className="flex h-7 w-7 items-center justify-center rounded-full text-crm-grey-h4 hover:bg-crm-main-fill-bg transition-colors cursor-pointer" aria-label="Close">
+                            <IconAssets name="close-outline" />
+                        </button>
                     </div>
 
-                    {/* Comment Section */}
-                    <div className="mt-6 mb-0 flex flex-col gap-1.5 px-4 md:px-6">
-                        <label className="text-grey-h3 text-xs font-medium">
-                            Comment
-                        </label>
-                        <textarea
-                            className="bg-grey-extraLight border-brand-primary resize-none rounded-lg border px-3.5 py-3 text-xs shadow-sm outline-none"
-                            rows={4}
-                            defaultValue="Hi @Bisham, @Sanil_Dai , We should discuss the tagging features for the comment section related to the task. This feature was proposed to the client, and they have also emphasized its importance."
+                    {/* Body */}
+                    <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-5 space-y-6">
+                        {/* Task Summary Header Section */}
+                        <div className="rounded-xl border border-crm-primary-normal/10 bg-crm-main-fill-bg/30 p-4 space-y-3">
+                            <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-semibold text-crm-grey-h4 uppercase tracking-wider">Client Info</span>
+                                <div className="flex items-center gap-2">
+                                    {task?.client_avatar ? (
+                                        <img src={task.client_avatar} className="h-5 w-5 rounded-full object-cover" />
+                                    ) : (
+                                        <div className="h-5 w-5 rounded-full bg-linear-to-br from-orange-400 to-red-400 flex items-center justify-center text-[8px] text-white font-bold">
+                                            {task?.client_name?.charAt(0) || 'N'}
+                                        </div>
+                                    )}
+                                    <span className="text-xs font-bold text-crm-grey-h1">{task?.client_name || 'N/A'}</span>
+                                </div>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-crm-stroke-light/50 pt-2">
+                                <span className="text-[10px] font-medium text-crm-grey-h4 italic">Product:</span>
+                                <span className="text-xs font-medium text-crm-grey-h1">{task?.product_name || 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-[10px] font-medium text-crm-grey-h4 italic">Stage:</span>
+                                <span className="text-xs font-medium text-crm-grey-h1">{task?.stage_title || 'N/A'}</span>
+                            </div>
+                            <div className="flex items-center justify-between border-t border-crm-stroke-light/50 pt-2 text-nowrap">
+                                <span className="text-[10px] font-medium text-crm-grey-h4 italic">Added By:</span>
+                                <div className="flex items-center gap-2">
+                                    {task?.creator_avatar ? (
+                                        <img src={task.creator_avatar} className="h-5 w-5 rounded-full object-cover" />
+                                    ) : (
+                                        <div className="h-5 w-5 rounded-full bg-linear-to-br from-indigo-400 to-purple-400 flex items-center justify-center text-[8px] text-white font-bold">
+                                            {task?.creator_name?.charAt(0) || 'R'}
+                                        </div>
+                                    )}
+                                    <span className="text-xs font-medium text-crm-grey-h1">{task?.creator_name || 'System'}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Title */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium text-crm-grey-h2">Title</Label>
+                            <Input
+                                type="text"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                placeholder="Task title"
+                            />
+                        </div>
+
+                        {/* Status & Priority */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">Status</Label>
+                                <Select value={status} onValueChange={setStatus}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="to_do">To Do</SelectItem>
+                                        <SelectItem value="in_progress">In Progress</SelectItem>
+                                        <SelectItem value="in_review">In Review</SelectItem>
+                                        <SelectItem value="completed">Completed</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">Priority</Label>
+                                <Select value={priority} onValueChange={setPriority}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Low">Low</SelectItem>
+                                        <SelectItem value="Medium">Medium</SelectItem>
+                                        <SelectItem value="High">High</SelectItem>
+                                        <SelectItem value="Urgent">Urgent</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        {/* Assignee & Category */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">Assignee</Label>
+                                <Select value={assigneeId} onValueChange={setAssigneeId}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="unassigned">Unassigned</SelectItem>
+                                        {users.map((user) => (
+                                            <SelectItem key={user.id} value={user.id.toString()}>
+                                                {user.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">Category</Label>
+                                <Select value={category} onValueChange={setCategory}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="General">General</SelectItem>
+                                        <SelectItem value="Meeting">Meeting</SelectItem>
+                                        <SelectItem value="Document">Document</SelectItem>
+                                        <SelectItem value="Follow Up">Follow Up</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        {/* Due Date & Time */}
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">Due Date</Label>
+                                <Input
+                                    type="date"
+                                    value={dueDate}
+                                    onChange={(e) => setDueDate(e.target.value)}
+                                />
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                <Label className="text-xs font-medium text-crm-grey-h2">Time</Label>
+                                <Input
+                                    type="text"
+                                    value={time}
+                                    onChange={(e) => setTime(e.target.value)}
+                                    placeholder="08:00 AM"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Description */}
+                        <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium text-crm-grey-h2">Description</Label>
+                            <RichTextEditor
+                                key={editorKey}
+                                value={description}
+                                onChange={setDescription}
+                            />
+                        </div>
+
+                        {/* Followers */}
+                        <FollowerSelector
+                            users={users}
+                            selectedFollowers={selectedFollowers}
+                            onAddFollower={addFollower}
+                            onRemoveFollower={removeFollower}
                         />
-                        <p className="text-grey-muted text-xs">
-                            This is a hint text to help user.
-                        </p>
                     </div>
 
                     {/* Footer */}
-                    <div className="border-stroke-light mt-6 flex flex-col items-stretch justify-between gap-4 border-t bg-white px-4 py-3.5 shadow-[0_-2px_5px_0_rgba(0,0,0,0.01)] md:flex-row md:items-center md:px-6">
-                        <button className="border-danger-primary text-danger-primary rounded-lg border bg-white px-3.5 py-2.5 text-xs font-medium shadow-sm">
-                            Delete Task
-                        </button>
-                        <div className="flex items-center justify-end gap-4">
-                            <button className="text-brand-blue text-xs font-medium">
-                                Cancel
-                            </button>
-                            <button className="bg-brand-primary rounded-lg px-3.5 py-2.5 text-xs font-medium text-white shadow-sm">
-                                Update
-                            </button>
+                    <div className="flex items-center justify-between border-t border-crm-stroke-light px-5 py-4">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={handleDelete}
+                            disabled={deleting}
+                            className="text-crm-danger-400 hover:text-crm-danger-500 hover:bg-crm-danger-50 disabled:opacity-50"
+                        >
+                            {deleting ? 'Deleting...' : 'Delete Task'}
+                        </Button>
+                        <div className="flex items-center gap-3">
+                            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+                            <Button
+                                type="submit"
+                                onClick={handleSubmit}
+                                disabled={loading}
+                                className="px-8"
+                            >
+                                {loading ? 'Updating...' : 'Update Task'}
+                            </Button>
                         </div>
                     </div>
                 </div>

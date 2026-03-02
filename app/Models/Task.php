@@ -9,6 +9,15 @@ class Task extends Model
     protected $table = 'tasks';
     protected $primaryKey = 'task_id';
 
+    /**
+     * Tell Laravel to resolve {task} route parameter by task_id.
+     * Without this, route model binding defaults to 'id' which does not exist.
+     */
+    public function getRouteKeyName(): string
+    {
+        return 'task_id';
+    }
+
     protected $fillable = [
         'application_id',
         'stage_id',

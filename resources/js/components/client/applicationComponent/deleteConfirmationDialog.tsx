@@ -1,72 +1,75 @@
-import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { AlertTriangle } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 
 interface DeleteConfirmationDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onConfirm: () => void;
+    isDeleting?: boolean;
     title?: string;
     description?: string;
-    isDeleting?: boolean;
 }
 
 export default function DeleteConfirmationDialog({
     open,
     onOpenChange,
     onConfirm,
+    isDeleting = false,
     title = 'Delete Application',
     description = 'Are you sure you want to delete this application? This action cannot be undone.',
-    isDeleting = false,
 }: DeleteConfirmationDialogProps) {
-    return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md gap-0 overflow-hidden rounded-2xl border-0 bg-white p-0 shadow-2xl">
-                {/* Header */}
-                <DialogHeader className="border-b border-gray-100 bg-gradient-to-r from-red-600 to-rose-600 px-6 py-5">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm">
-                            <AlertTriangle className="h-5 w-5 text-white" />
-                        </div>
-                        <div>
-                            <DialogTitle className="text-xl font-semibold text-white">
-                                {title}
-                            </DialogTitle>
-                        </div>
-                    </div>
-                </DialogHeader>
+    if (!open) return null;
 
-                {/* Content */}
-                <div className="p-6">
-                    <p className="text-sm text-gray-600">{description}</p>
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            {/* Backdrop */}
+            <div
+                className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
+                onClick={() => !isDeleting && onOpenChange(false)}
+            />
+
+            {/* Dialog */}
+            <div className="relative z-10 w-full max-w-md mx-4 bg-white rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+                {/* Header */}
+                <div className="flex items-center gap-4 p-6 border-b border-gray-100">
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-50 shrink-0">
+                        <Trash2 size={22} className="text-red-500" />
+                    </div>
+                    <div>
+                        <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+                        <p className="text-sm text-gray-500 mt-0.5">{description}</p>
+                    </div>
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end gap-3 border-t border-gray-100 bg-gray-50/50 px-6 py-4">
-                    <Button
+                <div className="flex items-center justify-end gap-3 px-6 py-4 bg-gray-50">
+                    <button
                         type="button"
-                        variant="outline"
                         onClick={() => onOpenChange(false)}
                         disabled={isDeleting}
-                        className="h-10 rounded-lg border-gray-200 px-5 font-medium text-gray-700 hover:bg-gray-100"
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Cancel
-                    </Button>
-                    <Button
+                    </button>
+                    <button
                         type="button"
                         onClick={onConfirm}
                         disabled={isDeleting}
-                        className="h-10 rounded-lg bg-red-600 px-5 font-medium shadow-sm hover:bg-red-700"
+                        className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                        {isDeleting ? 'Deleting...' : 'Delete'}
-                    </Button>
+                        {isDeleting ? (
+                            <>
+                                <Loader2 size={16} className="animate-spin" />
+                                Deleting...
+                            </>
+                        ) : (
+                            <>
+                                <Trash2 size={16} />
+                                Delete
+                            </>
+                        )}
+                    </button>
                 </div>
-            </DialogContent>
-        </Dialog>
+            </div>
+        </div>
     );
 }
