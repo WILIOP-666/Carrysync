@@ -26,9 +26,11 @@ class ClientController extends Controller
             'applications.workflow',
             'applications.partner',
             'applications.product',
+            'applications.currentStage.stage',
             'assignee',
             'branch'
-        ])->get();
+        ])->latest()->get();
+
 
         return Inertia::render('clients/index', [
             'clients' => $clients->map(function ($client) {
@@ -45,7 +47,7 @@ class ClientController extends Controller
                     'clientPortal' => ucfirst($client->client_portal ?? 'Deactivated'),
                     'assignee' => [
                         'name' => $client->assignee->name ?? 'Unassigned',
-                        'company' => $client->assignee->company ?? '',
+                        'email' => $client->assignee->email ?? '',
                         'avatar' => $client->assignee->avatar ?? null,
                     ],
                     'branch' => $client->branch ? [
@@ -59,9 +61,10 @@ class ClientController extends Controller
                     'status' => [
                         'colors' => $this->getStatusColors($client->applications),
                         'count' => $client->applications->count(),
+                        'summary' => $this->getStatusSummary($client->applications),
                     ],
                     'application' => $client->applications->count(),
-                    'lastUpdated' => $client->updated_at ? $client->updated_at->format('d-m-Y') : '',
+                    'lastUpdated' => $client->updated_at,
                     'avatar' => $client->avatar ?? null,
                     'applications' => $this->mapApplications($client->applications),
                     'assignee_id' => $client->assignee_id,
@@ -95,19 +98,20 @@ class ClientController extends Controller
      */
     private function mapApplications($applications)
     {
-        return $applications->map(function ($app) {
+        return $applications->sortByDesc('created_at')->values()->map(function ($app) {
             return [
                 'id' => (string) $app->application_id,
                 'name' => $app->product->name ?? '',
                 'workflow' => $app->workflow->workflow_name ?? '',
-                'currentState' => $app->workflow->current_state ?? '',
+                'currentState' => $app->currentStage?->stage?->stage_name ?? '-',
                 'product' => $app->product->name ?? '',
                 'partner' => $app->partner->partner_name ?? '',
                 'partnerSubtext' => $app->partner->subtext ?? $app->partner->description ?? '',
                 'salesForecast' => $app->sales_forecast ? number_format($app->sales_forecast, 2) . 'AUD' : '0.00AUD',
                 'status' => $this->formatStatus($app->status),
-                'startedDate' => $app->started_date ? $app->started_date->format('d-m-Y') : '',
-                'lastUpdated' => $app->updated_at ? $app->updated_at->format('d-m-Y') : '',
+                'startedDate' => $app->started_date,
+                'createdAt' => $app->created_at ?? '',
+                'lastUpdated' => $app->updated_at ?? '',
 
                 // Add these for editing (raw values from database)
                 'workflow_id' => $app->workflow_id,
@@ -119,6 +123,37 @@ class ClientController extends Controller
                 'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '',
             ];
         });
+    }
+
+    /**
+     * Get status summary with counts
+     */
+    private function getStatusSummary($applications)
+    {
+        $statusMap = [
+            'at_halt' => ['color' => 'red', 'label' => 'At halt'],
+            'in_progress' => ['color' => 'orange', 'label' => 'In Progress'],
+            'discontinued' => ['color' => 'gray', 'label' => 'Discontinued'],
+            'completed' => ['color' => 'green', 'label' => 'Completed'],
+            'pending' => ['color' => 'yellow', 'label' => 'Pending'],
+            'active' => ['color' => 'blue', 'label' => 'Active'],
+        ];
+
+        $summary = [];
+        foreach ($applications as $app) {
+            $status = $app->status;
+            if (!isset($summary[$status])) {
+                $info = $statusMap[$status] ?? ['color' => 'gray', 'label' => ucfirst(str_replace('_', ' ', $status))];
+                $summary[$status] = [
+                    'color' => $info['color'],
+                    'label' => $info['label'],
+                    'count' => 0
+                ];
+            }
+            $summary[$status]['count']++;
+        }
+
+        return array_values($summary);
     }
 
     /**
@@ -491,7 +526,7 @@ class ClientController extends Controller
                 // Include assignee info if needed
                 'assignee' => $client->assignee ? [
                     'name' => $client->assignee->name,
-                    'company' => $client->assignee->company ?? 'N/A',
+                    'email' => $client->assignee->email ?? '',
                     'avatar' => $client->assignee->avatar,
                 ] : null,
             ],

@@ -1,4 +1,5 @@
 import { Activity } from '@/pages/clients/applicationTab/applicationDetail/types';
+import { formatUTCDate } from '@/lib/utils/date';
 
 export function StageMoveActivity({ activity }: { activity: Activity }) {
     return (
@@ -11,7 +12,7 @@ export function StageMoveActivity({ activity }: { activity: Activity }) {
                         <span className="text-sm text-gray-500"> moved the stage</span>
                     </div>
                 </div>
-                <span className="text-xs text-gray-500">{activity.created_at}</span>
+                <span className="text-xs text-gray-500">{formatUTCDate(activity.created_at)}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none">

@@ -113,6 +113,12 @@ class ClientActivityController extends Controller
                 auth()->id()
             );
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Successfully moved to next stage',
                 'current_stage' => [
@@ -174,6 +180,12 @@ class ClientActivityController extends Controller
                 auth()->id()
             );
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Successfully moved to previous stage',
                 'current_stage' => [
@@ -232,6 +244,12 @@ class ClientActivityController extends Controller
                 ]),
             ]);
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Note created successfully',
                 'activity' => [
@@ -280,6 +298,12 @@ class ClientActivityController extends Controller
                 }
             }
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Note updated successfully',
             ]);
@@ -305,6 +329,12 @@ class ClientActivityController extends Controller
 
             $activity->delete();
 
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
+            ]);
+
             return response()->json([
                 'message' => 'Note deleted successfully',
             ]);
@@ -319,6 +349,8 @@ class ClientActivityController extends Controller
         $request->validate([
             'documents' => 'required|array',
             'documents.*' => 'required|file|max:10240',
+            'checklist_items' => 'nullable|array',
+            'checklist_items.*' => 'nullable|string|max:255',
         ]);
 
         return DB::transaction(function () use ($request, $applicationId) {
@@ -333,9 +365,14 @@ class ClientActivityController extends Controller
             $activityAttachments = [];
 
             // Store each file and create Attachment record
-            foreach ($request->file('documents') as $file) {
+            foreach ($request->file('documents') as $index => $file) {
                 $path = $file->store("applications/{$applicationId}/documents", 'public');
                 
+                $checklistItem = null;
+                if ($request->has('checklist_items') && isset($request->checklist_items[$index])) {
+                    $checklistItem = $request->checklist_items[$index];
+                }
+
                 // Create attachment record in attachments table
                 $attachment = Attachment::create([
                     'application_id' => $applicationId,
@@ -346,6 +383,7 @@ class ClientActivityController extends Controller
                     'file_size' => $file->getSize(),
                     'mime_type' => $file->getMimeType(),
                     'users_id' => auth()->id(),
+                    'checklist_item' => $checklistItem,
                 ]);
 
                 $files[] = [
@@ -355,6 +393,7 @@ class ClientActivityController extends Controller
                     'type' => $file->getClientOriginalExtension(),
                     'mime' => $file->getMimeType(),
                     'attachment_id' => $attachment->attachment_id,
+                    'checklist_item' => $checklistItem,
                 ];
             }
 
@@ -365,10 +404,12 @@ class ClientActivityController extends Controller
                 'user_id' => auth()->id(),
                 'activity_type' => 'document',
                 'title' => count($files) . ' document(s) uploaded',
-                'description' => 'Documents: ' . implode(', ', array_column($files, 'name')),
-                'metadata' => json_encode([
+                'description' => 'Documents: ' . implode(', ', array_map(function($f) {
+                    return $f['name'] . ($f['checklist_item'] ? " ({$f['checklist_item']})" : "");
+                }, $files)),
+                'metadata' => [
                     'attachment_ids' => array_column($files, 'attachment_id'),
-                ]),
+                ],
             ]);
 
             // Create activity attachments (links to activity_attachments table)
@@ -394,6 +435,12 @@ class ClientActivityController extends Controller
                 'application_id' => $applicationId,
                 'attachments_created' => count($files),
                 'attachment_ids' => array_column($files, 'attachment_id'),
+            ]);
+
+            // Create Update for application updated_at
+            Application::where('application_id', $applicationId)->update([
+                'updated_at' => now(),
+                'status' => 'in_progress',
             ]);
 
             return response()->json([
@@ -595,7 +642,5 @@ class ClientActivityController extends Controller
                 throw new \Exception('Required documents are missing for this stage.');
             }
         }
-
-        // Add more validation rules as needed
     }
 }

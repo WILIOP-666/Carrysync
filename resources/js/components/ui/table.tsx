@@ -10,8 +10,8 @@ function SortIcon({ direction }: { direction: SortDirection }) {
   // Default   : both arrows #CECED3 (grey)
   // Ascending : bottom arrow #5555B6 (purple), top grey
   // Descending: top arrow   #5555B6 (purple), bottom grey
-  const topColor    = direction === 'desc' ? '#5555B6' : '#CECED3'
-  const bottomColor = direction === 'asc'  ? '#5555B6' : '#CECED3'
+  const topColor = direction === 'desc' ? '#5555B6' : '#CECED3'
+  const bottomColor = direction === 'asc' ? '#5555B6' : '#CECED3'
 
   return (
     <svg
