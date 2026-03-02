@@ -7,6 +7,8 @@ use App\Models\Workflow;
 use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use App\Models\PartnerBranch;
+use App\Models\Application;
+use App\Models\Product;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
@@ -163,10 +165,228 @@ class PartnersController extends Controller
 
     /**
      * Display the specified resource.
+     * Loads the partner with all related data needed for the detail page.
      */
     public function show(string $id)
     {
-        return Inertia::render('partners/detail',[]);
+        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+            ->findOrFail($id);
+
+        // -------------------------------------------------------------------
+        // Applications / clients linked to this partner
+        // Adjust the query below to match your actual DB schema.
+        //
+        // Assumptions:
+        //   - There is an `applications` table with at least:
+        //       client_id / client name (via a clients relationship)
+        //       assignee_id / assignee name (via a user/staff relationship)
+        //       product_name (string or via product relationship)
+        //       current_stage (string)
+        //       status_in_progress, status_completed, status_discontinued (int counts)
+        //       partner_id (foreign key back to this partner)
+        //       created_at, updated_at
+        //   - Applications belong to a `client` and optionally have `workflows`
+        //
+        // Replace/extend the eager-loads and field mappings as needed.
+        // -------------------------------------------------------------------
+
+        // Group by client — each row is a client, status dots = one per application they have with this partner
+        $applications = Application::with([
+                'client',
+                'client.assignee',
+                'product',
+                'workflow',
+                'currentStage.stage',
+                'applicationStages' => fn($q) => $q->with('stage')->orderByDesc('started_at'),
+            ])
+            ->where('partner_id', $id)
+            ->get()
+            ->groupBy('client_id')
+            ->map(function ($clientApps) {
+                $firstApp = $clientApps->first();
+                $client   = $firstApp->client;
+
+                // Most recent stage across all this client's applications
+                $stageName = $firstApp->currentStage?->stage?->stages_name
+                    ?? $firstApp->applicationStages->first()?->stage?->stages_name
+                    ?? 'N/A';
+
+                // One workflow pill per unique workflow across all their applications
+                $workflows = $clientApps
+                    ->filter(fn($app) => $app->workflow)
+                    ->map(fn($app) => $app->workflow->workflow_name)
+                    ->unique()
+                    ->values()
+                    ->toArray();
+
+                // One status dot per application — preserves the multi-circle UI
+                $statuses = $clientApps
+                    ->sortBy('created_at')
+                    ->pluck('status')
+                    ->map(fn($s) => $s ?? 'N/A')
+                    ->values()
+                    ->toArray();
+
+                return [
+                    'id'              => $client?->client_id ?? $firstApp->application_id,
+                    'name'            => $client?->name ?? 'N/A',
+                    'assignee'        => $client?->assignee?->name ?? 'Unassigned',
+                    'assignee_avatar' => $client?->assignee?->avatar
+                                            ? asset('storage/' . $client->assignee->avatar)
+                                            : null,
+                    'product'         => $firstApp->product?->name ?? 'N/A',
+                    'workflow'        => $workflows,
+                    'currentStage'    => $stageName,
+                    'status'          => $statuses,   // array of status strings, one per application
+                    'addedOn'         => $firstApp->created_at->format('m-d-Y'),
+                    'lastUpdate'      => $clientApps->max('updated_at')?->format('m-d-Y') ?? 'N/A',
+                ];
+            })
+            ->values();
+
+
+        // ── DEBUG: uncomment this block if fields still show N/A, then remove after ──
+        // $sample = $applications->first();
+        // dd([
+        //     'name'          => $sample['name'],
+        //     'product'       => $sample['product'],
+        //     'currentStage'  => $sample['currentStage'],
+        //     'status'        => $sample['status'],
+        //     'raw_currentStage'      => Application::with(['currentStage.stage'])->where('partner_id', $id)->first()?->currentStage,
+        //     'raw_applicationStages' => Application::with(['applicationStages'])->where('partner_id', $id)->first()?->applicationStages,
+        // ]);
+        // ─────────────────────────────────────────────────────────────────────────────
+
+
+        // Stats — count by Application.status directly (status field is on Application, not ApplicationStage)
+        $statsCounts = Application::where('partner_id', $id)
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
+        $stats = [
+            'in_progress'  => (int) ($statsCounts->get('in_progress')  ?? 0),
+            'completed'    => (int) ($statsCounts->get('completed')     ?? 0),
+            'discontinued' => (int) ($statsCounts->get('discontinued')  ?? 0),
+            'enrolled'     => (int) ($statsCounts->get('enrolled')      ?? 0),
+        ];
+
+        // Yearly chart — group Application.status by month (using started_date or created_at)
+        $currentYear = now()->year;
+        $yearlyRaw = Application::where('partner_id', $id)
+            ->whereYear('created_at', $currentYear)
+            ->selectRaw('MONTH(created_at) as month, status, COUNT(*) as count')
+            ->groupBy('month', 'status')
+            ->get()
+            ->groupBy('month');
+
+        $chartData = collect(range(1, 12))->map(function ($month) use ($yearlyRaw) {
+            $monthData = $yearlyRaw->get($month) ?? collect();
+            $byStatus  = $monthData->keyBy('status');
+            return [
+                'month'        => date('M', mktime(0, 0, 0, $month, 1)),
+                'inProgress'   => (int) ($byStatus->get('in_progress')?->count  ?? 0),
+                'enrolled'     => (int) ($byStatus->get('enrolled')?->count     ?? 0),
+                'completed'    => (int) ($byStatus->get('completed')?->count    ?? 0),
+                'discontinued' => (int) ($byStatus->get('discontinued')?->count ?? 0),
+            ];
+        });
+
+        return Inertia::render('partners/detail', [
+            'partner'      => [
+                'partner_id'   => $partner->partner_id,
+                'partner_name' => $partner->partner_name,
+                'email'        => $partner->email,
+                'phone'        => $partner->phone,
+                'website'      => $partner->website,
+                'url'          => $partner->url ? Storage::url($partner->url) : null,
+                'workflows'    => $partner->workflows->pluck('workflow_name')->toArray(),
+            ],
+            'applications' => $applications,
+            'stats'        => $stats,
+            'chartData'    => $chartData,
+            'products'     => $this->getProducts($id),
+            'productStats' => $this->getProductStats($id),
+        ]);
+    }
+
+    /**
+     * Parse and format intake_month — handles JSON arrays, comma strings, or plain strings.
+     * e.g. '["january","february","march"]' → "January, February, March"
+     */
+    private function formatIntakeMonth(?string $value): string
+    {
+        if (empty($value)) return '—';
+
+        // Try to decode as JSON array first
+        $decoded = json_decode($value, true);
+
+        if (is_array($decoded)) {
+            return collect($decoded)
+                ->map(fn($m) => ucfirst(strtolower(trim($m))))
+                ->join(', ');
+        }
+
+        // Fallback: treat as comma-separated plain string
+        return collect(explode(',', $value))
+            ->map(fn($m) => ucfirst(strtolower(trim($m))))
+            ->filter()
+            ->join(', ') ?: '—';
+    }
+
+    /**
+     * Get products for a partner, formatted for the frontend.
+     */
+    private function getProducts(string $partnerId): array
+    {
+        $products = Product::with(['productType', 'branches'])
+            ->where('partner_id', $partnerId)
+            ->get();
+
+        // Count real application statuses per product in one query
+        $appCounts = Application::where('partner_id', $partnerId)
+            ->whereIn('product_id', $products->pluck('product_id'))
+            ->selectRaw('product_id, status, COUNT(*) as count')
+            ->groupBy('product_id', 'status')
+            ->get()
+            ->groupBy('product_id')
+            ->map(fn($rows) => $rows->keyBy('status'));
+
+        return $products->map(function ($product) use ($appCounts) {
+            $counts = $appCounts->get($product->product_id) ?? collect();
+
+            return [
+                'id'           => $product->product_id,
+                'name'         => $product->name,
+                'product_type' => $product->productType?->type ?? 'N/A',
+                'revenue_type' => $product->revenue_type ?? 'N/A',
+                'duration'     => $product->duration ?? '—',
+                'intake_month' => $this->formatIntakeMonth($product->intake_month),
+                'enrolled'     => (int) ($counts->get('enrolled')?->count    ?? 0),
+                'in_progress'  => (int) ($counts->get('in_progress')?->count ?? 0),
+                'branches'     => $product->branches->pluck('branch_name')->toArray(),
+            ];
+        })->toArray();
+    }
+
+    /**
+     * Get product stat card totals for a partner.
+     */
+    private function getProductStats(string $partnerId): array
+    {
+        $products = Product::where('partner_id', $partnerId)->get();
+
+        $appCounts = Application::where('partner_id', $partnerId)
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
+        return [
+            'total'       => $products->count(),
+            'enrolled'    => (int) ($appCounts->get('enrolled')    ?? 0),
+            'in_progress' => (int) ($appCounts->get('in_progress') ?? 0),
+            'types'       => $products->pluck('product_type_id')->unique()->filter()->count(),
+        ];
     }
 
     /**
