@@ -16,8 +16,8 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 
-import { Button } from "@/components/ui/button";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CountrySelectProps {
   value: string;
@@ -36,49 +36,50 @@ export default function CountrySelect({ value, onChange }: CountrySelectProps) {
     };
   });
 
-  // Find by name instead of code
   const selectedCountry = countryList.find((c) => c.name === value);
 
   return (
     <div className="w-full">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
-            variant="outline"
+          <button
             role="combobox"
-            className="w-full justify-between"
+            aria-expanded={open}
+            className={cn(
+              "border-input data-[placeholder]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50",
+              "flex h-9 w-full items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs",
+              "transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+              !selectedCountry && "text-muted-foreground"
+            )}
           >
             <div className="flex items-center gap-2">
               {selectedCountry?.Flag && (
-                <selectedCountry.Flag className="w-5 h-5 rounded-sm" />
+                <selectedCountry.Flag className="w-5 h-3.5 rounded-sm" />
               )}
-              {selectedCountry
-                ? selectedCountry.name
-                : "Choose a Country"}
+              {selectedCountry ? selectedCountry.name : "Select country"}
             </div>
-            <ChevronsUpDown className="opacity-50 w-4 h-4" />
-          </Button>
+            <ChevronDownIcon className="size-4 opacity-50 shrink-0" />
+          </button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-full p-0">
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
           <Command>
             <CommandInput placeholder="Search country..." />
             <CommandList>
               <CommandEmpty>No country found.</CommandEmpty>
-
               <CommandGroup>
                 {countryList.map((country) => (
                   <CommandItem
                     key={country.code}
-                    value={country.name} // Changed to name for search
+                    value={country.name}
                     onSelect={() => {
-                      onChange(country.name); // Pass name instead of code
+                      onChange(country.name);
                       setOpen(false);
                     }}
                   >
                     <div className="flex items-center gap-2">
                       {country.Flag && (
-                        <country.Flag className="w-5 h-5 rounded-sm" />
+                        <country.Flag className="w-5 h-3.5 rounded-sm" />
                       )}
                       {country.name}
                     </div>

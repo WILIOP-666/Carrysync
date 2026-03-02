@@ -10,6 +10,7 @@ import {
   type SortDirection,
 } from "@/components/ui/table";
 import Pagination from "@/components/ui/pagination";
+import { ClientTableFilter, type ClientActiveFilter } from "./ClientTableFilter";
 
 export interface ApplicationRow {
   id: string | number;
@@ -19,7 +20,7 @@ export interface ApplicationRow {
   product: string;
   workflow: string[];
   currentStage: string;
-  status: string[]; // one per application: 'in_progress' | 'completed' | 'discontinued' | 'enrolled'
+  status: string[]; 
   addedOn: string;
   lastUpdate: string;
 }
@@ -73,6 +74,17 @@ export function ClientTable({ applications }: ClientTableProps) {
   const [sortDir, setSortDir] = useState<SortDirection>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilters, setActiveFilters] = useState<ClientActiveFilter[]>([]);
+
+  // ── Derive unique filter options from data ────────────────────────────────
+  const filterOptions = useMemo(() => {
+    const products = [...new Set(applications.map(a => a.product).filter(Boolean))].sort();
+    const workflows = [...new Set(applications.flatMap(a => a.workflow).filter(Boolean))].sort();
+    const stages = [...new Set(applications.map(a => a.currentStage).filter(Boolean))].sort();
+    const assignees = [...new Set(applications.map(a => a.assignee).filter(Boolean))].sort();
+    return { products, workflows, stages, assignees };
+  }, [applications]);
 
   // ── Sorting ──────────────────────────────────────────────────────────────────
   function handleSort(key: SortKey) {
@@ -92,30 +104,70 @@ export function ClientTable({ applications }: ClientTableProps) {
     return sortKey === key ? sortDir : null;
   }
 
-  const sorted = useMemo(() => {
-    if (!sortKey || !sortDir) return [...applications];
-    return [...applications].sort((a, b) => {
-      const av = getValue(a, sortKey).toLowerCase();
-      const bv = getValue(b, sortKey).toLowerCase();
-      if (av < bv) return sortDir === "asc" ? -1 : 1;
-      if (av > bv) return sortDir === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [applications, sortKey, sortDir]);
+  // ── Filter + Sort ─────────────────────────────────────────────────────────
+  const filtered = useMemo(() => {
+    let result = [...applications];
+
+    // Global search
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      result = result.filter(r =>
+        r.name.toLowerCase().includes(q) ||
+        r.assignee.toLowerCase().includes(q) ||
+        r.product.toLowerCase().includes(q) ||
+        r.currentStage.toLowerCase().includes(q)
+      );
+    }
+
+    // Active filters (AND across fields, OR within values)
+    for (const filter of activeFilters) {
+      if (filter.values.length === 0) continue;
+      result = result.filter(r => {
+        switch (filter.field) {
+          case "product":
+            return filter.values.includes(r.product ?? "");
+          case "workflow":
+            return r.workflow.some(w => filter.values.includes(w));
+          case "currentStage":
+            return filter.values.includes(r.currentStage ?? "");
+          case "status":
+            return r.status.some(s => filter.values.includes(s));
+          case "assignee":
+            return filter.values.includes(r.assignee ?? "");
+          default:
+            return true;
+        }
+      });
+    }
+
+    // Sort
+    if (sortKey && sortDir) {
+      result.sort((a, b) => {
+        const av = getValue(a, sortKey).toLowerCase();
+        const bv = getValue(b, sortKey).toLowerCase();
+        if (av < bv) return sortDir === "asc" ? -1 : 1;
+        if (av > bv) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+    }
+
+    return result;
+  }, [applications, searchQuery, activeFilters, sortKey, sortDir]);
 
   // ── Pagination ────────────────────────────────────────────────────────────────
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const from = sorted.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const to = Math.min(safePage * pageSize, sorted.length);
-  const paginated = sorted.slice(from - 1, to);
+  const from = filtered.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const to = Math.min(safePage * pageSize, filtered.length);
+  const paginated = filtered.slice(from - 1, to);
 
-  function handlePageChange(p: number) {
-    setPage(p);
+  function handleFiltersChange(filters: ClientActiveFilter[]) {
+    setActiveFilters(filters);
+    setPage(1);
   }
 
-  function handleItemsPerPageChange(items: number) {
-    setPageSize(items);
+  function handleSearchChange(q: string) {
+    setSearchQuery(q);
     setPage(1);
   }
 
@@ -135,9 +187,20 @@ export function ClientTable({ applications }: ClientTableProps) {
 
   return (
     <div className="bg-white rounded-lg border border-crm-stroke-light overflow-hidden">
-      {/* Title */}
-      <div className="px-4 py-3 border-b border-crm-stroke-light">
-        <h3 className="text-sm font-semibold text-crm-grey-h1">Client List</h3>
+      {/* Title + Filter bar */}
+      <div className="px-4 border-b border-crm-stroke-light">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-crm-grey-h1 py-3">Client List</h3>
+        </div>
+        <ClientTableFilter
+          searchQuery={searchQuery}
+          setSearchQuery={handleSearchChange}
+          onFiltersChange={handleFiltersChange}
+          products={filterOptions.products}
+          workflows={filterOptions.workflows}
+          stages={filterOptions.stages}
+          assignees={filterOptions.assignees}
+        />
       </div>
 
       {/* Table */}
@@ -156,66 +219,74 @@ export function ClientTable({ applications }: ClientTableProps) {
         </TableHeader>
 
         <TableBody>
-          {paginated.map((row) => (
-            <TableRow key={row.id}>
-              {/* Client Name */}
-              <TableCell className="font-medium text-crm-grey-h1">
-                {row.name}
+          {paginated.length > 0 ? (
+            paginated.map((row) => (
+              <TableRow key={row.id}>
+                {/* Client Name */}
+                <TableCell className="font-medium text-crm-grey-h1">
+                  {row.name}
+                </TableCell>
+
+                {/* Assignee */}
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    {row.assignee_avatar ? (
+                      <img
+                        src={row.assignee_avatar}
+                        alt={row.assignee}
+                        className="w-7 h-7 rounded-full object-cover flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-[10px] font-semibold flex-shrink-0">
+                        {row.assignee.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-crm-grey-h1 text-xs">{row.assignee}</span>
+                  </div>
+                </TableCell>
+
+                {/* Product */}
+                <TableCell>{row.product}</TableCell>
+
+                {/* Workflow pills */}
+                <TableCell>
+                  <div className="flex gap-1 flex-wrap max-w-[200px]">
+                    {row.workflow.slice(0, 2).map((w, i) => (
+                      <span
+                        key={i}
+                        className="inline-flex items-center px-2 py-0.5 rounded border border-crm-stroke-light bg-white text-xs text-crm-grey-h2 whitespace-nowrap"
+                      >
+                        {w}
+                      </span>
+                    ))}
+                    {row.workflow.length > 2 && (
+                      <span className="text-xs text-crm-grey-h3 self-center">
+                        +{row.workflow.length - 2}
+                      </span>
+                    )}
+                  </div>
+                </TableCell>
+
+                {/* Current Stage */}
+                <TableCell>{row.currentStage}</TableCell>
+
+                {/* Status dots */}
+                <TableCell>
+                  <StatusDots statuses={row.status} />
+                </TableCell>
+
+                {/* Dates */}
+                <TableCell className="text-center">{row.addedOn}</TableCell>
+                <TableCell className="text-center">{row.lastUpdate}</TableCell>
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={8} className="h-24 text-center text-gray-500 text-sm">
+                No clients match your filters.
               </TableCell>
-
-              {/* Assignee */}
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  {row.assignee_avatar ? (
-                    <img
-                      src={row.assignee_avatar}
-                      alt={row.assignee}
-                      className="w-7 h-7 rounded-full object-cover flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-[10px] font-semibold flex-shrink-0">
-                      {row.assignee.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <span className="text-crm-grey-h1 text-xs">{row.assignee}</span>
-                </div>
-              </TableCell>
-
-              {/* Product */}
-              <TableCell>{row.product}</TableCell>
-
-              {/* Workflow pills */}
-              <TableCell>
-                <div className="flex gap-1 flex-wrap max-w-[200px]">
-                  {row.workflow.slice(0, 2).map((w, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center px-2 py-0.5 rounded border border-crm-stroke-light bg-white text-xs text-crm-grey-h2 whitespace-nowrap"
-                    >
-                      {w}
-                    </span>
-                  ))}
-                  {row.workflow.length > 2 && (
-                    <span className="text-xs text-crm-grey-h3 self-center">
-                      +{row.workflow.length - 2}
-                    </span>
-                  )}
-                </div>
-              </TableCell>
-
-              {/* Current Stage */}
-              <TableCell>{row.currentStage}</TableCell>
-
-              {/* Status dots */}
-              <TableCell>
-                <StatusDots statuses={row.status} />
-              </TableCell>
-
-              {/* Dates */}
-              <TableCell className="text-center">{row.addedOn}</TableCell>
-              <TableCell className="text-center">{row.lastUpdate}</TableCell>
             </TableRow>
-          ))}
+          )}
         </TableBody>
       </Table>
 
@@ -232,13 +303,13 @@ export function ClientTable({ applications }: ClientTableProps) {
         ))}
       </div>
 
-      {/* Shared Pagination component */}
+      {/* Pagination */}
       <Pagination
         currentPage={safePage}
         totalPages={totalPages}
         itemsPerPage={pageSize}
-        onPageChange={handlePageChange}
-        onItemsPerPageChange={handleItemsPerPageChange}
+        onPageChange={setPage}
+        onItemsPerPageChange={(items) => { setPageSize(items); setPage(1); }}
       />
     </div>
   );

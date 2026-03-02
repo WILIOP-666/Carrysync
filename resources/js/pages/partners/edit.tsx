@@ -71,7 +71,6 @@ interface CountryOption extends SelectOption {
     flag: string;
 }
 
-// Custom option component with flag
 const CountryOptionComponent = (props: any) => (
     <components.Option {...props}>
         <div className="flex items-center gap-2">
@@ -81,7 +80,6 @@ const CountryOptionComponent = (props: any) => (
     </components.Option>
 );
 
-// Custom single value component with flag
 const CountrySingleValue = (props: any) => (
     <components.SingleValue {...props}>
         <div className="flex items-center gap-2">
@@ -113,10 +111,8 @@ export default function Edit({
         master_category_id: partner.master_category_id?.toString() || '',
         partner_type_id: partner.partner_type_id?.toString() || '',
         partner_name: partner.partner_name || '',
-        workflows:
-            partner.workflows?.map((w) => w.workflow_id.toString()) || [],
-        bussiness_registration_number:
-            partner.bussiness_registration_number || '',
+        workflows: partner.workflows?.map((w) => w.workflow_id.toString()) || [],
+        bussiness_registration_number: partner.bussiness_registration_number || '',
         commission_report: partner.commission_report || false,
         street: partner.street || '',
         zip: partner.zip || '',
@@ -131,18 +127,17 @@ export default function Edit({
             state: b.state || '',
             city: b.city,
         })) || [
-            {
-                partner_branch_id: undefined,
-                branch_name: '',
-                email: '',
-                country: '',
-                state: '',
-                city: '',
-            },
-        ],
+                {
+                    partner_branch_id: undefined,
+                    branch_name: '',
+                    email: '',
+                    country: '',
+                    state: '',
+                    city: '',
+                },
+            ],
     });
 
-    // Memoize country options with flags
     const countryOptions = useMemo<CountryOption[]>(
         () =>
             Country.getAllCountries().map((country) => ({
@@ -153,7 +148,6 @@ export default function Edit({
         [],
     );
 
-    // Memoize state options for main address
     const stateOptions = useMemo<SelectOption[]>(() => {
         if (!data.country) return [];
         return State.getStatesOfCountry(data.country).map((state) => ({
@@ -162,7 +156,6 @@ export default function Edit({
         }));
     }, [data.country]);
 
-    // Memoize city options for main address
     const cityOptions = useMemo<SelectOption[]>(() => {
         if (!data.country || !data.state) return [];
         return City.getCitiesOfState(data.country, data.state).map((city) => ({
@@ -171,7 +164,6 @@ export default function Edit({
         }));
     }, [data.country, data.state]);
 
-    // Get state options for a specific branch
     const getBranchStateOptions = (countryCode: string): SelectOption[] => {
         if (!countryCode) return [];
         return State.getStatesOfCountry(countryCode).map((state) => ({
@@ -180,11 +172,7 @@ export default function Edit({
         }));
     };
 
-    // Get city options for a specific branch
-    const getBranchCityOptions = (
-        countryCode: string,
-        stateCode: string,
-    ): SelectOption[] => {
+    const getBranchCityOptions = (countryCode: string, stateCode: string): SelectOption[] => {
         if (!countryCode || !stateCode) return [];
         return City.getCitiesOfState(countryCode, stateCode).map((city) => ({
             value: city.name,
@@ -192,32 +180,51 @@ export default function Edit({
         }));
     };
 
-    // Custom styles for react-select to match shadcn
+    // Unified select styles matching Master Category / Partner Type design
     const selectStyles = {
         control: (base: any, state: any) => ({
             ...base,
-            minHeight: '40px',
-            borderColor: state.isFocused ? '#000' : '#e5e7eb',
-            boxShadow: state.isFocused ? '0 0 0 1px #000' : 'none',
-            '&:hover': {
-                borderColor: '#000',
-            },
+            minHeight: '36px',
+            height: '36px',
+            borderColor: '#e5e7eb',
+            borderRadius: '6px',
+            boxShadow: state.isFocused ? '0 0 0 3px rgba(0,0,0,0.1)' : 'none',
+            backgroundColor: 'transparent',
+            '&:hover': { borderColor: '#e5e7eb' },
         }),
-        menu: (base: any) => ({
+        valueContainer: (base: any) => ({
             ...base,
-            zIndex: 50,
+            padding: '0 12px',
+            fontSize: '14px',
         }),
+        indicatorSeparator: () => ({ display: 'none' }), // removes the vertical divider line
+        dropdownIndicator: (base: any) => ({
+            ...base,
+            padding: '0 8px',
+            color: '#9ca3af',
+            '& svg': { width: '16px', height: '16px', opacity: 0.5 },
+        }),
+        clearIndicator: (base: any) => ({
+            ...base,
+            padding: '0 4px',
+            color: '#9ca3af',
+        }),
+        menu: (base: any) => ({ ...base, zIndex: 50 }),
         option: (base: any, state: any) => ({
             ...base,
-            backgroundColor: state.isSelected
-                ? '#000'
-                : state.isFocused
-                  ? '#f3f4f6'
-                  : 'white',
+            fontSize: '14px',
+            backgroundColor: state.isSelected ? '#000' : state.isFocused ? '#f3f4f6' : 'white',
             color: state.isSelected ? 'white' : '#000',
-            '&:active': {
-                backgroundColor: '#000',
-            },
+            '&:active': { backgroundColor: '#000' },
+        }),
+        placeholder: (base: any) => ({
+            ...base,
+            fontSize: '14px',
+            color: '#9ca3af',
+        }),
+        singleValue: (base: any) => ({
+            ...base,
+            fontSize: '14px',
         }),
     };
 
@@ -242,7 +249,6 @@ export default function Edit({
     const updateBranch = (index: number, field: keyof Branch, value: string | number) => {
         const newBranches = [...data.branches];
         (newBranches[index] as any)[field] = value;
-
         if (field === 'country') {
             newBranches[index].state = '';
             newBranches[index].city = '';
@@ -250,16 +256,13 @@ export default function Edit({
         if (field === 'state') {
             newBranches[index].city = '';
         }
-
         setData('branches', newBranches);
     };
 
-    // Handle country change for main address
     const handleCountryChange = (option: CountryOption | null) => {
         setData({ ...data, country: option?.value || '', state: '', city: '' });
     };
 
-    // Handle state change for main address
     const handleStateChange = (option: SelectOption | null) => {
         setData({ ...data, state: option?.value || '', city: '' });
     };
@@ -271,9 +274,7 @@ export default function Edit({
             <div className="bg-white">
                 <div className="mx-auto max-w-5xl px-6 py-8">
                     <div className="mb-6">
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Edit Partner
-                        </h1>
+                        <h1 className="text-2xl font-bold text-gray-900">Edit Partner</h1>
                         <p className="mt-1 text-sm text-gray-500">
                             Update the information below to modify the partner details.
                         </p>
@@ -282,9 +283,7 @@ export default function Edit({
                     <form onSubmit={submit} className="space-y-8">
                         {/* Primary Information Section */}
                         <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Primary Information
-                            </h2>
+                            <h2 className="text-lg font-semibold text-gray-900">Primary Information</h2>
 
                             {/* Profile Pic */}
                             <div>
@@ -296,9 +295,7 @@ export default function Edit({
                                             alt="Current profile"
                                             className="h-20 w-20 rounded-lg object-cover"
                                         />
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            Current image
-                                        </p>
+                                        <p className="mt-1 text-xs text-gray-500">Current image</p>
                                     </div>
                                 )}
                                 <Dropzone onChange={(files) => setData('files', files)} />
@@ -394,9 +391,7 @@ export default function Edit({
                                     <Label>Bussiness Registration Number</Label>
                                     <Input
                                         value={data.bussiness_registration_number}
-                                        onChange={(e) =>
-                                            setData('bussiness_registration_number', e.target.value)
-                                        }
+                                        onChange={(e) => setData('bussiness_registration_number', e.target.value)}
                                     />
                                 </div>
 
@@ -421,12 +416,11 @@ export default function Edit({
                                 Address and Contact Details
                             </h2>
 
-                            {/* ADDRESS — cascading Country / State / City */}
+                            {/* ADDRESS */}
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                                <div>
-                                    <Label htmlFor="country">Country</Label>
+                                <div className="flex flex-col">
+                                    <Label className="mb-1">Country</Label>
                                     <ReactSelect
-                                        id="country"
                                         options={countryOptions}
                                         value={countryOptions.find((opt) => opt.value === data.country) ?? null}
                                         onChange={handleCountryChange}
@@ -444,10 +438,9 @@ export default function Edit({
                                     )}
                                 </div>
 
-                                <div>
-                                    <Label htmlFor="state">State</Label>
+                                <div className="flex flex-col">
+                                    <Label className="mb-1">State</Label>
                                     <ReactSelect
-                                        id="state"
                                         options={stateOptions}
                                         value={stateOptions.find((opt) => opt.value === data.state) ?? null}
                                         onChange={handleStateChange}
@@ -462,10 +455,9 @@ export default function Edit({
                                     )}
                                 </div>
 
-                                <div>
-                                    <Label htmlFor="city">City</Label>
+                                <div className="flex flex-col">
+                                    <Label className="mb-1">City</Label>
                                     <ReactSelect
-                                        id="city"
                                         options={cityOptions}
                                         value={cityOptions.find((opt) => opt.value === data.city) ?? null}
                                         onChange={(option) => setData('city', option?.value || '')}
@@ -509,9 +501,22 @@ export default function Edit({
                                         country={'au'}
                                         value={data.phone}
                                         onChange={(val) => setData('phone', val)}
-                                        inputStyle={{ width: '100%' }}
                                         enableSearch={true}
                                         searchPlaceholder="Search country..."
+                                        inputStyle={{
+                                            width: '100%',
+                                            height: '36px',
+                                            fontSize: '14px',
+                                            borderColor: '#e5e7eb',
+                                            borderRadius: '6px',
+                                            backgroundColor: 'transparent',
+                                        }}
+                                        buttonStyle={{
+                                            borderColor: '#e5e7eb',
+                                            borderRight: 'none',
+                                            borderRadius: '6px 0 0 6px',
+                                            backgroundColor: 'transparent',
+                                        }}
                                         searchStyle={{
                                             width: '100%',
                                             padding: '8px',
@@ -554,9 +559,7 @@ export default function Edit({
 
                         {/* Branch Section */}
                         <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Branch Information
-                            </h2>
+                            <h2 className="text-lg font-semibold text-gray-900">Branch Information</h2>
 
                             {data.branches.map((branch, index) => {
                                 const branchStateOptions = getBranchStateOptions(branch.country);
@@ -589,48 +592,37 @@ export default function Edit({
                                             <div>
                                                 <Label htmlFor={`branch_name_${index}`}>
                                                     Name{' '}
-                                                    {index === 0 && (
-                                                        <span className="text-red-500">*</span>
-                                                    )}
+                                                    {index === 0 && <span className="text-red-500">*</span>}
                                                 </Label>
                                                 <Input
                                                     id={`branch_name_${index}`}
                                                     value={branch.branch_name}
-                                                    onChange={(e) =>
-                                                        updateBranch(index, 'branch_name', e.target.value)
-                                                    }
+                                                    onChange={(e) => updateBranch(index, 'branch_name', e.target.value)}
                                                 />
                                             </div>
 
                                             <div>
                                                 <Label htmlFor={`branch_email_${index}`}>
                                                     Email Address{' '}
-                                                    {index === 0 && (
-                                                        <span className="text-red-500">*</span>
-                                                    )}
+                                                    {index === 0 && <span className="text-red-500">*</span>}
                                                 </Label>
                                                 <Input
                                                     id={`branch_email_${index}`}
                                                     type="email"
                                                     placeholder="Enter Email Address"
                                                     value={branch.email}
-                                                    onChange={(e) =>
-                                                        updateBranch(index, 'email', e.target.value)
-                                                    }
+                                                    onChange={(e) => updateBranch(index, 'email', e.target.value)}
                                                 />
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                                            <div>
-                                                <Label htmlFor={`branch_country_${index}`}>Country</Label>
+                                            <div className="flex flex-col">
+                                                <Label className="mb-1">Country</Label>
                                                 <ReactSelect
-                                                    id={`branch_country_${index}`}
                                                     options={countryOptions}
                                                     value={countryOptions.find((opt) => opt.value === branch.country) ?? null}
-                                                    onChange={(option) =>
-                                                        updateBranch(index, 'country', option?.value || '')
-                                                    }
+                                                    onChange={(option) => updateBranch(index, 'country', option?.value || '')}
                                                     placeholder="Select country"
                                                     styles={selectStyles}
                                                     components={{
@@ -642,15 +634,12 @@ export default function Edit({
                                                 />
                                             </div>
 
-                                            <div>
-                                                <Label htmlFor={`branch_state_${index}`}>State</Label>
+                                            <div className="flex flex-col">
+                                                <Label className="mb-1">State</Label>
                                                 <ReactSelect
-                                                    id={`branch_state_${index}`}
                                                     options={branchStateOptions}
                                                     value={branchStateOptions.find((opt) => opt.value === branch.state) ?? null}
-                                                    onChange={(option) =>
-                                                        updateBranch(index, 'state', option?.value || '')
-                                                    }
+                                                    onChange={(option) => updateBranch(index, 'state', option?.value || '')}
                                                     placeholder={branch.country ? 'Select state' : 'Select country first'}
                                                     styles={selectStyles}
                                                     isClearable
@@ -659,15 +648,12 @@ export default function Edit({
                                                 />
                                             </div>
 
-                                            <div>
-                                                <Label htmlFor={`branch_city_${index}`}>City</Label>
+                                            <div className="flex flex-col">
+                                                <Label className="mb-1">City</Label>
                                                 <ReactSelect
-                                                    id={`branch_city_${index}`}
                                                     options={branchCityOptions}
                                                     value={branchCityOptions.find((opt) => opt.value === branch.city) ?? null}
-                                                    onChange={(option) =>
-                                                        updateBranch(index, 'city', option?.value || '')
-                                                    }
+                                                    onChange={(option) => updateBranch(index, 'city', option?.value || '')}
                                                     placeholder={branch.state ? 'Select city' : 'Select state first'}
                                                     styles={selectStyles}
                                                     isClearable

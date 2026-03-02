@@ -16,8 +16,8 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 
-import { Button } from "@/components/ui/button";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface CurrencySelectProps {
   value: string;
@@ -50,29 +50,33 @@ export default function CurrencySelect({ value, onChange }: CurrencySelectProps)
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
-            variant="outline"
+          <button
             role="combobox"
-            className="w-full justify-between"
+            aria-expanded={open}
+            className={cn(
+              "border-input focus-visible:border-ring focus-visible:ring-ring/50",
+              "flex h-9 w-full items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs",
+              "transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+              !selectedCurrency && "text-muted-foreground"
+            )}
           >
             <div className="flex items-center gap-2">
               {selectedCurrency?.Flag && (
-                <selectedCurrency.Flag className="w-5 h-5 rounded-sm" />
+                <selectedCurrency.Flag className="w-5 h-3.5 rounded-sm" />
               )}
               {selectedCurrency
                 ? `${selectedCurrency.code} - ${selectedCurrency.name}`
                 : "Select currency"}
             </div>
-            <ChevronsUpDown className="opacity-50 w-4 h-4" />
-          </Button>
+            <ChevronDownIcon className="size-4 opacity-50 shrink-0" />
+          </button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-full p-0">
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
           <Command>
             <CommandInput placeholder="Search currency..." />
             <CommandList>
               <CommandEmpty>No currency found.</CommandEmpty>
-
               <CommandGroup>
                 {currencies.map((cur) => (
                   <CommandItem
@@ -85,7 +89,7 @@ export default function CurrencySelect({ value, onChange }: CurrencySelectProps)
                   >
                     <div className="flex items-center gap-2">
                       {cur.Flag && (
-                        <cur.Flag className="w-5 h-5 rounded-sm" />
+                        <cur.Flag className="w-5 h-3.5 rounded-sm" />
                       )}
                       {cur.code} - {cur.name}
                     </div>

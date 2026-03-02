@@ -163,28 +163,47 @@ export default function Create({
     const selectStyles = {
         control: (base: any, state: any) => ({
             ...base,
-            minHeight: '40px',
-            borderColor: state.isFocused ? '#000' : '#e5e7eb',
-            boxShadow: state.isFocused ? '0 0 0 1px #000' : 'none',
-            '&:hover': {
-                borderColor: '#000',
-            },
+            minHeight: '36px',
+            height: '36px',
+            borderColor: '#e5e7eb',
+            borderRadius: '6px',
+            boxShadow: state.isFocused ? '0 0 0 3px rgba(0,0,0,0.1)' : 'none',
+            backgroundColor: 'transparent',
+            '&:hover': { borderColor: '#e5e7eb' },
         }),
-        menu: (base: any) => ({
+        valueContainer: (base: any) => ({
             ...base,
-            zIndex: 50,
+            padding: '0 12px',
+            fontSize: '14px',
         }),
+        indicatorSeparator: () => ({ display: 'none' }), // removes the vertical divider line
+        dropdownIndicator: (base: any) => ({
+            ...base,
+            padding: '0 8px',
+            color: '#9ca3af',
+            '& svg': { width: '16px', height: '16px', opacity: 0.5 },
+        }),
+        clearIndicator: (base: any) => ({
+            ...base,
+            padding: '0 4px',
+            color: '#9ca3af',
+        }),
+        menu: (base: any) => ({ ...base, zIndex: 50 }),
         option: (base: any, state: any) => ({
             ...base,
-            backgroundColor: state.isSelected
-                ? '#000'
-                : state.isFocused
-                  ? '#f3f4f6'
-                  : 'white',
+            fontSize: '14px',
+            backgroundColor: state.isSelected ? '#000' : state.isFocused ? '#f3f4f6' : 'white',
             color: state.isSelected ? 'white' : '#000',
-            '&:active': {
-                backgroundColor: '#000',
-            },
+            '&:active': { backgroundColor: '#000' },
+        }),
+        placeholder: (base: any) => ({
+            ...base,
+            fontSize: '14px',
+            color: '#9ca3af',
+        }),
+        singleValue: (base: any) => ({
+            ...base,
+            fontSize: '14px',
         }),
     };
 
@@ -462,7 +481,7 @@ export default function Create({
                             {/* ADDRESS */}
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                 <div>
-                                    <Label htmlFor="country">Country</Label>
+                                    <Label>Country</Label>
                                     <Select
                                         id="country"
                                         options={countryOptions}
@@ -487,7 +506,7 @@ export default function Create({
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="state">State</Label>
+                                    <Label>State</Label>
                                     <Select
                                         id="state"
                                         options={stateOptions}
@@ -513,7 +532,7 @@ export default function Create({
                                 </div>
 
                                 <div>
-                                    <Label htmlFor="city">City</Label>
+                                    <Label>City</Label>
                                     <Select
                                         id="city"
                                         options={cityOptions}
@@ -572,12 +591,23 @@ export default function Create({
                                     <PhoneInput
                                         country={'au'}
                                         value={data.phone}
-                                        onChange={(val) =>
-                                            setData('phone', val)
-                                        }
-                                        inputStyle={{ width: '100%' }}
+                                        onChange={(val) => setData('phone', val)}
                                         enableSearch={true}
                                         searchPlaceholder="Search country..."
+                                        inputStyle={{
+                                            width: '100%',
+                                            height: '36px',
+                                            fontSize: '14px',
+                                            borderColor: '#e5e7eb',
+                                            borderRadius: '6px',
+                                            backgroundColor: 'transparent',
+                                        }}
+                                        buttonStyle={{
+                                            borderColor: '#e5e7eb',
+                                            borderRight: 'none',
+                                            borderRadius: '6px 0 0 6px',
+                                            backgroundColor: 'transparent',
+                                        }}
                                         searchStyle={{
                                             width: '100%',
                                             padding: '8px',

@@ -19,7 +19,6 @@ import {
     Calendar,
     ChevronDown,
     Edit,
-    Eye,
     Mail,
     MessageSquare,
     MoreHorizontal,
@@ -238,8 +237,13 @@ export default function Index({
                                         <TableCell>
                                             <Checkbox />
                                         </TableCell>
-                                        <TableCell className="font-medium text-gray-900">
-                                            {partner.partner_name}
+                                        <TableCell className="font-medium">
+                                            <Link
+                                                href={`/partners/${partner.partner_id}/detail`}
+                                                className="text-blue-600 hover:text-blue-800 hover:underline"
+                                            >
+                                                {partner.partner_name}
+                                            </Link>
                                         </TableCell>
                                         <TableCell>
                                             <a
@@ -279,12 +283,6 @@ export default function Index({
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="w-48">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link href={`/partners/${partner.partner_id}/detail`} className="flex items-center gap-2">
-                                                            <Eye className="h-4 w-4" />
-                                                            Detail
-                                                        </Link>
-                                                    </DropdownMenuItem>
                                                     <DropdownMenuItem asChild>
                                                         <Link href={`/partners/${partner.partner_id}/edit`} className="flex items-center gap-2">
                                                             <Edit className="h-4 w-4" />
