@@ -66,7 +66,7 @@ class ClientTaskController extends Controller
                 // Get tasks for this stage
                 $tasks = Task::where('application_id', $application->getKey())
                     ->where('stage_id', $stage->workflow_stage_id)
-                    ->with(['assignee', 'followers', 'attachments'])
+                    ->with(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy'])
                     ->orderBy('created_at', 'desc')
                     ->get()
                     ->map(function ($task) {
@@ -175,7 +175,7 @@ class ClientTaskController extends Controller
             }
 
             // Load relationships for response
-            $task->load(['assignee', 'followers', 'attachments']);
+            $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
 
             return response()->json([
                 'message' => 'Task created successfully',
@@ -224,7 +224,7 @@ class ClientTaskController extends Controller
                 $task->followers()->sync($validated['followers']);
             }
 
-            $task->load(['assignee', 'followers', 'attachments']);
+            $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
 
             return response()->json([
                 'message' => 'Task updated successfully',
@@ -243,18 +243,34 @@ class ClientTaskController extends Controller
             return response()->json(['error' => 'Task not found'], 404);
         }
 
-        // Delete attachments from storage
-        foreach ($task->attachments as $attachment) {
-            if (Storage::disk('public')->exists($attachment->url)) {
-                Storage::disk('public')->delete($attachment->url);
-            }
+        try {
+            DB::transaction(function () use ($task) {
+                // 1. Delete attachment files from storage AND their DB records
+                foreach ($task->attachments as $attachment) {
+                    if (Storage::disk('public')->exists($attachment->url)) {
+                        Storage::disk('public')->delete($attachment->url);
+                    }
+                    $attachment->delete();
+                }
+
+                // 2. Detach followers from pivot table to avoid FK constraint
+                $task->followers()->detach();
+
+                // 3. Now safe to delete the task itself
+                $task->delete();
+            });
+
+            return response()->json([
+                'message' => 'Task deleted successfully',
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Task delete error: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Failed to delete task',
+                'message' => $e->getMessage(),
+            ], 500);
         }
-
-        $task->delete();
-
-        return response()->json([
-            'message' => 'Task deleted successfully',
-        ]);
     }
 
     /**
@@ -342,17 +358,25 @@ class ClientTaskController extends Controller
             'id' => $task->task_id,
             'title' => $task->title,
             'category' => $task->category,
+            'assignee_id' => $task->assignee_id,
             'assignee' => $task->assignee ? [
                 'name' => $task->assignee->name,
                 'avatar' => $task->assignee->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($task->assignee->name),
             ] : null,
             'priority' => $task->priority,
             'status' => $task->status,
-            'duedate' => $task->formatted_due_date,
-            'duetime' => $task->formatted_due_time,
+            'duedate' => $task->duedate ? $task->duedate->format('Y-m-d') : null,
+            'formatted_duedate' => $task->formatted_due_date,
+            'time' => $task->formatted_due_time,
             'description' => $task->description,
             'sendVia' => $task->send_via,
             'before' => $task->before,
+            'client_name' => $task->application->client->name ?? 'N/A',
+            'client_avatar' => $task->application->client->avatar ?? null,
+            'product_name' => $task->application->product->name ?? 'N/A',
+            'stage_title' => $task->stage->stages_name ?? 'N/A',
+            'creator_name' => $task->createdBy->name ?? 'System',
+            'creator_avatar' => $task->createdBy->avatar ?? null,
             'followers' => $task->followers->map(function ($follower) {
                 return [
                     'id' => $follower->id,

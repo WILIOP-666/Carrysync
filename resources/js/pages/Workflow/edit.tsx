@@ -290,7 +290,7 @@ export default function Edit({
         },
     ];
 
-    const { data, setData, put, processing, errors } = useForm<{
+    const { data, setData, processing, errors } = useForm<{
         workflow_name: string;
         accessible_to: 'all_offices' | 'selected_offices';
         selected_offices: number[];
@@ -480,7 +480,7 @@ export default function Edit({
                 : documentForm.document_type_id;
 
         if (editingDocument) {
-            // Update existing document
+            // Update existing document — also carry the new File if one was chosen
             setData(
                 'stages',
                 data.stages.map((stage) =>
@@ -499,6 +499,8 @@ export default function Edit({
                                             allow_client:
                                                 documentForm.allow_client,
                                             mandatory: documentForm.mandatory,
+                                            // Carry the new file if one was chosen
+                                            file: documentForm.file ?? doc.file,
                                         }
                                       : doc,
                               ),
@@ -507,7 +509,7 @@ export default function Edit({
                 ),
             );
         } else {
-            // Add new document
+            // Add new document — keep the File reference so it can be sent on submit
             const newDoc: DocumentChecklist = {
                 stages_document_id: null,
                 document_type_id: finalDocTypeId,
@@ -515,9 +517,8 @@ export default function Edit({
                 description: documentForm.description,
                 allow_client: documentForm.allow_client,
                 mandatory: documentForm.mandatory,
-                url: documentForm.file
-                    ? URL.createObjectURL(documentForm.file)
-                    : null,
+                file: documentForm.file ?? null,
+                url: null,
             };
 
             setData(
@@ -585,34 +586,95 @@ export default function Edit({
         );
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = (e: React.MouseEvent | React.FormEvent) => {
         e.preventDefault();
+        console.log('[handleSubmit] Submitting workflow with FormData...', data.stages);
 
-        // Update the form data with properly formatted stages
-        const updatedStages = data.stages.map((stage, index) => ({
-            workflow_stage_id:
+        // Laravel does not support files via PUT/PATCH natively, so we POST
+        // with _method=PUT (method-spoofing) to satisfy the resource route.
+        const formData = new FormData();
+        formData.append('_method', 'PUT');
+        formData.append('workflow_name', data.workflow_name);
+        formData.append('accessible_to', data.accessible_to);
+
+        data.selected_offices.forEach((id, i) => {
+            formData.append(`selected_offices[${i}]`, String(id));
+        });
+
+        data.stages.forEach((stage, stageIndex) => {
+            // Use null for new stages so Laravel creates them
+            const stageId =
                 typeof stage.workflow_stage_id === 'string' &&
                 stage.workflow_stage_id.startsWith('new-')
-                    ? null
-                    : stage.workflow_stage_id,
-            stages_name: stage.stages_name,
-            is_active: stage.is_active,
-            is_win_stage: stage.is_win_stage,
-            order: index,
-            documents: (stage.documents || []).map((doc) => ({
-                stages_document_id: doc.stages_document_id,
-                document_type_id: doc.document_type_id,
-                document_type: doc.document_type,
-                description: doc.description || '',
-                allow_client: doc.allow_client,
-                mandatory: doc.mandatory,
-            })),
-        }));
+                    ? ''
+                    : String(stage.workflow_stage_id);
 
-        setData('stages', updatedStages as any);
+            if (stageId) {
+                formData.append(`stages[${stageIndex}][workflow_stage_id]`, stageId);
+            }
+            formData.append(`stages[${stageIndex}][stages_name]`, stage.stages_name);
+            formData.append(`stages[${stageIndex}][order]`, String(stageIndex));
+            formData.append(`stages[${stageIndex}][is_active]`, stage.is_active ? '1' : '0');
+            formData.append(`stages[${stageIndex}][is_win_stage]`, stage.is_win_stage ? '1' : '0');
 
-        put(workflows.update(workflow.workflow_id).url, {
+            (stage.documents || []).forEach((doc, docIndex) => {
+                if (doc.stages_document_id) {
+                    formData.append(
+                        `stages[${stageIndex}][documents][${docIndex}][stages_document_id]`,
+                        String(doc.stages_document_id),
+                    );
+                }
+                formData.append(
+                    `stages[${stageIndex}][documents][${docIndex}][document_type]`,
+                    doc.document_type,
+                );
+                if (doc.document_type_id !== null && doc.document_type_id !== undefined) {
+                    formData.append(
+                        `stages[${stageIndex}][documents][${docIndex}][document_type_id]`,
+                        String(doc.document_type_id),
+                    );
+                }
+                formData.append(
+                    `stages[${stageIndex}][documents][${docIndex}][description]`,
+                    doc.description || '',
+                );
+                formData.append(
+                    `stages[${stageIndex}][documents][${docIndex}][allow_client]`,
+                    doc.allow_client ? '1' : '0',
+                );
+                formData.append(
+                    `stages[${stageIndex}][documents][${docIndex}][mandatory]`,
+                    doc.mandatory ? '1' : '0',
+                );
+
+                // Attach the File object if one was chosen
+                if (doc.file instanceof File) {
+                    formData.append(
+                        `stages[${stageIndex}][documents][${docIndex}][file]`,
+                        doc.file,
+                    );
+                }
+            });
+        });
+
+        console.log('[handleSubmit] Sending FormData:', Object.fromEntries(formData.entries()));
+
+        router.post(workflows.update(workflow.workflow_id).url, formData, {
             preserveScroll: true,
+            forceFormData: true,
+            onStart: () => {
+                console.log('Submission started...');
+            },
+            onSuccess: () => {
+                alert('Workflow updated successfully!');
+            },
+            onError: (errors) => {
+                console.error('Submission errors:', errors);
+                alert('Error updating workflow: ' + JSON.stringify(errors));
+            },
+            onFinish: () => {
+                console.log('Submission finished.');
+            }
         });
     };
 
@@ -620,7 +682,8 @@ export default function Edit({
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Workflow" />
 
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+            <form onSubmit={handleSubmit} className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+
                 <div className="mb-4 flex items-center justify-between">
                     <h1 className="text-base font-semibold text-gray-900">
                         Edit Workflow & Its Stages
@@ -867,8 +930,9 @@ export default function Edit({
                             </DndContext>
                         </div>
                     </div>
+                </div>
 
-                    <div className="border-t"></div>
+                <div className="border-t"></div>
 
                     {/* Footer Actions */}
                     <div className="flex justify-end space-x-3 border-t bg-gray-50 px-6 py-4">
@@ -881,14 +945,14 @@ export default function Edit({
                             Cancel
                         </Button>
                         <Button
-                            type="button"
+                            type="submit"
                             disabled={processing}
-                            onClick={handleSubmit}
                         >
                             {processing ? 'Updating...' : 'Update'}
                         </Button>
                     </div>
-                </div>
+                </form>
+
 
                 {/* Document Modal */}
                 <Dialog
@@ -1325,7 +1389,6 @@ export default function Edit({
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
-            </div>
         </AppLayout>
     );
 }

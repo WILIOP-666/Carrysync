@@ -1,26 +1,17 @@
 import React, { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, 
 } from '@/components/ui/table';
 import type { SortDirection } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from '@/components/ui/dropdown-menu';
 import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import Pagination from '@/components/ui/pagination';
 import CustomFilter from '@/components/client/applicationComponent/customFilter';
 import type { ActiveFilter } from '@/components/client/applicationComponent/customFilter';
+import { formatUTCDate } from '@/lib/utils/date';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -29,12 +20,14 @@ interface Application {
     workflow: string;
     product: string;
     partner: string;
-    partnerSubtext: string;
-    salesForecast: string;
+    partnerSubtext?: string;
+    salesForecast?: string;
     status: 'In Progress' | 'At halt' | 'Discontinued' | 'Completed';
     startedDate: string;
     lastUpdated?: string;
-
+    createdAt: string;
+    updatedAt: string;
+    partnerClientId?: string;
     workflow_id?: number;
     partner_id?: number;
     product_id?: number;
@@ -80,6 +73,18 @@ export default function ApplicationsTable({
     // ── Search & filter state ─────────────────────────────────────────────────
     const [searchQuery, setSearchQuery] = React.useState('');
     const [activeFilters, setActiveFilters] = React.useState<ActiveFilter[]>([]);
+
+    // ── Delete confirmation state ─────────────────────────────────────────────
+    const [deleteTarget, setDeleteTarget] = React.useState<Application | null>(null);
+
+    const handleDeleteClick = (app: Application) => setDeleteTarget(app);
+
+    const handleDeleteConfirm = () => {
+        if (deleteTarget && onDeleteApplication) {
+            onDeleteApplication(deleteTarget.id);
+        }
+        setDeleteTarget(null);
+    };
 
     // ── Sort state ────────────────────────────────────────────────────────────
     const [sortColumn, setSortColumn] = React.useState<string | null>(null);
@@ -179,7 +184,8 @@ export default function ApplicationsTable({
 
     // ── Render ────────────────────────────────────────────────────────────────
     return (
-        <div className="flex flex-col h-full pl-6">
+        <>
+        <div className="flex flex-col h-full px-6">
             {/* Filters and Actions */}
             <CustomFilter
                 searchQuery={searchQuery}
@@ -282,14 +288,14 @@ export default function ApplicationsTable({
                                     {/* Started Date */}
                                     <TableCell>
                                         <div className="text-xs">
-                                            {formatDate(app.startedDate)}
+                                            {formatUTCDate(app.createdAt)}
                                         </div>
                                     </TableCell>
 
                                     {/* Last Updated */}
                                     <TableCell>
                                         <div className="text-xs">
-                                            {formatDate(app.lastUpdated ?? app.startedDate)}
+                                            {formatUTCDate(app.updatedAt ?? app.createdAt)}
                                         </div>
                                     </TableCell>
 
@@ -315,9 +321,7 @@ export default function ApplicationsTable({
                                                 )}
                                                 {onDeleteApplication && (
                                                     <DropdownMenuItem
-                                                        onClick={() =>
-                                                            onDeleteApplication(app.id)
-                                                        }
+                                                        onClick={() => handleDeleteClick(app)}
                                                         className="cursor-pointer text-red-600 focus:text-red-600"
                                                     >
                                                         <Trash2 className="mr-2 h-4 w-4" />
@@ -351,5 +355,23 @@ export default function ApplicationsTable({
                 />
             </div>
         </div>
+
+        <ConfirmationDialog
+            open={!!deleteTarget}
+            onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+            title="Delete Application"
+            description={
+                <>
+                    Are you sure you want to delete{' '}
+                    <span className="font-semibold text-gray-900">"{deleteTarget?.workflow}"</span>?
+                    <br />
+                    <span className="text-sm text-gray-500">This action cannot be undone.</span>
+                </>
+            }
+            confirmText="Delete"
+            variant="destructive"
+            onConfirm={handleDeleteConfirm}
+        />
+        </>
     );
 }

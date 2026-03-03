@@ -12,7 +12,7 @@ import {
     Type,
     Underline,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import {
     INSERT_ORDERED_LIST_COMMAND,
@@ -37,7 +37,7 @@ import {
     FORMAT_TEXT_COMMAND,
 } from 'lexical';
 
-import { $generateNodesFromDOM } from '@lexical/html';
+import { $generateNodesFromDOM, $generateHtmlFromNodes } from '@lexical/html';
 
 // Toolbar Component
 function ToolbarPlugin() {
@@ -168,13 +168,31 @@ function ToolbarPlugin() {
 
 function OnChangePlugin({ onChange }: { onChange?: (value: string) => void }) {
     const [editor] = useLexicalComposerContext();
+    const skipFirstFlag = useRef(true);
 
     useEffect(() => {
-        return editor.registerUpdateListener(({ editorState }) => {
+        return editor.registerUpdateListener((payload) => {
+            const { editorState, dirtyElements } = payload;
+            
+            // Skip updates that don't change elements (like initialization)
+            // Safely check if dirtyElements exists
+            const hasChanges = dirtyElements ? dirtyElements.size > 0 : true;
+            
+            if (!hasChanges && skipFirstFlag.current) {
+                skipFirstFlag.current = false;
+                return;
+            }
+            
             editorState.read(() => {
+                const htmlString = $generateHtmlFromNodes(editor, null);
                 const root = $getRoot();
-                const textContent = root.getTextContent();
-                onChange?.(textContent);
+                
+                // Only call onChange if there's actually a meaningful change or we've initialized
+                if (root.getTextContentSize() === 0 && root.getChildrenSize() <= 1) {
+                    onChange?.('');
+                } else {
+                    onChange?.(htmlString);
+                }
             });
         });
     }, [editor, onChange]);
@@ -184,20 +202,22 @@ function OnChangePlugin({ onChange }: { onChange?: (value: string) => void }) {
 
 function InitialValuePlugin({ value }: { value?: string }) {
     const [editor] = useLexicalComposerContext();
+    const initialized = useRef(false);
 
     useEffect(() => {
-        if (!value) return;
+        if (!value || initialized.current) return;
 
         editor.update(() => {
             const parser = new DOMParser();
             const dom = parser.parseFromString(value, 'text/html');
-
             const nodes = $generateNodesFromDOM(editor, dom);
 
             const root = $getRoot();
             root.clear();
             root.append(...nodes);
         });
+        
+        initialized.current = true;
     }, [value, editor]);
 
     return null;

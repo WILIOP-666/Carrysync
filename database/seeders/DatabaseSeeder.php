@@ -174,6 +174,7 @@ class DatabaseSeeder extends Seeder
             ApplicationSeeder::class,
             ClientSeeder::class,
             TaskSeeder::class,
+            StagesDocumentSeeder::class,
         ]);
     }
 }

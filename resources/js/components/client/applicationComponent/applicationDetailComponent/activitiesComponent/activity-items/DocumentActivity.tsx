@@ -1,6 +1,7 @@
 import { Activity } from '@/pages/clients/applicationTab/applicationDetail/types';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { IconAssets } from '@/components/icon-assets';
+import { formatUTCDate } from '@/lib/utils/date';
 
 export function DocumentActivity({ activity }: { activity: Activity }) {
     return (
@@ -16,7 +17,9 @@ export function DocumentActivity({ activity }: { activity: Activity }) {
                         <span className="text-xs text-gray-500"> Added Documents</span>
                     </div>
                 </div>
-                <span className="text-xs text-gray-500">{activity.created_at}</span>
+                <span className="text-xs text-gray-500">
+                    {formatUTCDate(activity.created_at)}
+                </span>
             </div>
             <hr className="w-full"/>
             <div className="py-4">

@@ -70,7 +70,7 @@ class ClientApplicationController extends Controller
 
         $application = Application::create($validated);
 
-        return redirect()->route('clients.show', $validated['client_id'])
+        return redirect()->to(route('clients.show', $validated['client_id']) . '?tab=Applications')
             ->with('success', 'Application created successfully.');
     }
 
@@ -148,7 +148,7 @@ class ClientApplicationController extends Controller
 
         $application->update($validated);
 
-        return redirect()->route('clients.show', $application->client_id)
+        return redirect()->to(route('clients.show', $application->client_id) . '?tab=Applications')
             ->with('success', 'Application updated successfully.');
     }
 
@@ -168,16 +168,21 @@ class ClientApplicationController extends Controller
     /**
      * Update the status of the specified application.
      */
-    public function updateStatus(Request $request, string $id)
+    public function updateStatus(Request $request, Application $application)
     {
         $validated = $request->validate([
-            'status' => 'required|in:Active,Completed,Pending,Rejected,On Hold',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
         ]);
 
-        // $application = Application::findOrFail($id);
-        // $application->update(['status' => $validated['status']]);
+        $application->update([
+            'status' => $validated['status'],
+            'updated_at' => now(),
+        ]);
 
-        return back()->with('success', 'Status updated successfully.');
+        return response()->json([
+            'message' => 'Application status updated successfully',
+            'status' => $application->status,
+        ]);
     }
 
     /**

@@ -28,6 +28,9 @@ interface Application {
     raw_status?: string;
     startedDate: string;
     lastUpdated?: string;
+    createdAt: string;
+    updatedAt: string;
+    partnerClientId?: string;
     client?: ClientInfo;
     currentStage?: any;
 }
@@ -38,6 +41,8 @@ interface ApplicationDetailPageProps {
     activeAppTab?: string;
     /** Called when user switches sub-tabs so the parent can sync the URL */
     onAppTabChange?: (tabId: string) => void;
+    /** Increment this to force all tabs to re-fetch their data (e.g. after a stage change) */
+    refreshTrigger?: number;
 }
 
 const TABS = [
@@ -54,6 +59,7 @@ export default function ApplicationDetailPage({
     application,
     activeAppTab,
     onAppTabChange,
+    refreshTrigger = 0,
 }: ApplicationDetailPageProps) {
     const [showNoteModal,   setShowNoteModal]   = useState(false);
     const [showUploadModal, setShowUploadModal] = useState(false);
@@ -90,8 +96,8 @@ export default function ApplicationDetailPage({
         <div className="">
             <div className="mx-auto">
                 <div className="flex gap-6">
-                    {/* Main Content */}
-                    <div className={showTimeline ? 'flex-1' : 'w-full'}>
+                    {/* Main Content — min-w-0 is critical: without it flex children can't shrink below their content size */}
+                    <div className={`min-w-0 ${showTimeline ? 'flex-1' : 'w-full'}`}>
                         {/* Tab Navigation */}
                         <div className="rounded-t-lg border border-b-0 border-gray-200 bg-white px-4 py-3">
                             <div className="flex gap-1">
@@ -111,11 +117,11 @@ export default function ApplicationDetailPage({
                         </div>
 
                         {/* Tab Content */}
-                        <div className="rounded-b-lg border border-gray-200 bg-white shadow-sm">
+                        <div className="rounded-b-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
                             {activeTab === 'activities' && (
                                 <div className="p-6">
                                     <Activities
-                                        key={refreshKey}
+                                        key={`activities-${refreshKey}-${refreshTrigger}`}
                                         applicationId={appId}
                                         onAddNote={() => setShowNoteModal(true)}
                                         onUpload={() => setShowUploadModal(true)}
@@ -126,19 +132,19 @@ export default function ApplicationDetailPage({
 
                             {activeTab === 'documents' && (
                                 <div className="p-0">
-                                    <Documents applicationId={appId} />
+                                    <Documents key={`documents-${refreshTrigger}`} applicationId={appId} />
                                 </div>
                             )}
 
                             {activeTab === 'task' && (
                                 <div className="p-0">
-                                    <Tasks applicationId={appId} />
+                                    <Tasks key={`tasks-${refreshTrigger}`} applicationId={appId} />
                                 </div>
                             )}
 
                             {activeTab === 'notes' && (
                                 <div className="p-6 text-gray-600">
-                                    <Notes applicationId={appId} />
+                                    <Notes key={`notes-${refreshTrigger}`} applicationId={appId} />
                                 </div>
                             )}
 
