@@ -23,6 +23,7 @@ import Educate from '@/components/client/applicationComponent/applicationDetailC
 import StageNavigation from '../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/stageNavigation';
 import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
+import UploadDocument from '../../components/client/documentComponent/uploadDocument';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -90,6 +91,7 @@ interface Props {
     master_english_tests: any[]; 
     master_other_tests: any[];
     appointments: any[];
+    documents: any[];
 }
 
 export default function Detail({
@@ -108,6 +110,7 @@ export default function Detail({
     master_english_tests= [],
     master_other_tests= [],
     appointments= [],
+    documents = [],
     
 }: Props) {
     const { url } = usePage();
@@ -132,6 +135,7 @@ export default function Detail({
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const [isUploadDocumentModalOpen, setIsUploadDocumentModalOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
     const [applicationToDelete, setApplicationToDelete] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -346,7 +350,17 @@ export default function Detail({
             case 'Interested Services':
                 return <InterestedServices services={[]} />;
             case 'Documents':
-                return <DocumentsTab />;
+                return (
+                    <DocumentsTab 
+                        documents={documents} 
+                        onAddDocument={() => setIsUploadDocumentModalOpen(true)}
+                        onDeleteDocument={(id) => {
+                            router.delete(`/clients/${client.id}/documents/${id}`, {
+                                preserveScroll: true,
+                            });
+                        }}
+                    />
+                );
             case 'Appointments':
                 return (
                 <AppointmentTable
@@ -465,6 +479,16 @@ export default function Detail({
                 onOpenChange={setIsDeleteDialogOpen}
                 onConfirm={handleConfirmDelete}
                 isDeleting={isDeleting}
+            />
+
+            <UploadDocument
+                clientId={client.id.toString()}
+                isOpen={isUploadDocumentModalOpen}
+                onClose={() => setIsUploadDocumentModalOpen(false)}
+                onSuccess={() => {
+                    setIsUploadDocumentModalOpen(false);
+                    router.reload({ only: ['documents'] });
+                }}
             />
         </AppLayout>
     );

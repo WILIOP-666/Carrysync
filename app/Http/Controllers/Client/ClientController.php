@@ -13,6 +13,7 @@ use App\Models\MasterEnglishTest;
 use App\Models\MasterOtherTest;
 use App\Models\EnglishTestScore;
 use App\Models\OtherTestScore;
+use App\Models\Document;
 use Illuminate\Support\Facades\DB;
 
 class ClientController extends Controller
@@ -343,7 +344,8 @@ class ClientController extends Controller
         'educations.institution', 
         'educations.subjectArea', 
         'englishScores.masterTest',
-        'otherScores.masterTest'
+        'otherScores.masterTest',
+        'documents.uploadedBy'
     ])->findOrFail($id);
 
     return Inertia::render('clients/detail', [
@@ -385,6 +387,15 @@ class ClientController extends Controller
         // Data tabel Scores
         'english_scores' => $client->englishScores,
         'other_scores' => $client->otherScores,
+        'documents' => $client->documents->map(function ($doc) {
+            return [
+                'id' => (string)$doc->id,
+                'document_name' => $doc->document_name,
+                'file' => $doc->file ? asset('storage/' . $doc->file) : null,
+                'uploaded_by' => $doc->uploadedBy ? $doc->uploadedBy->name : 'N/A',
+                'created_at' => $doc->created_at,
+            ];
+        }),
         'master_english_tests' => MasterEnglishTest::all(), 
         'master_other_tests'   => MasterOtherTest::all(),
 

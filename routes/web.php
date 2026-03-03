@@ -105,6 +105,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{client}/edit', 'edit')->name('edit');
         Route::put('/{client}', 'update')->name('update');
         Route::delete('/{client}', 'destroy')->name('destroy');
+
+        // Client Documents
+        Route::get('/{client}/documents', [ClientDocumentController::class, 'getClientDocuments'])->name('documents.index');
+        Route::post('/{client}/documents', [ClientDocumentController::class, 'storeClientDocument'])->name('documents.store');
+        Route::delete('/{client}/documents/{document}', [ClientDocumentController::class, 'destroyClientDocument'])->name('documents.destroy');
     });
 
     Route::prefix('client-applications')->group(function () {

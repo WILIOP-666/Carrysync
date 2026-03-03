@@ -12,6 +12,7 @@ use App\Models\OtherTestScore;
 use App\Models\Application;
 use App\Models\OfficeBranch;
 use App\Models\User;
+use App\Models\Document;
 
 
 class Client extends Model
@@ -59,6 +60,14 @@ class Client extends Model
     public function englishScores(): HasMany
     {
         return $this->hasMany(EnglishTestScore::class, 'client_id', 'client_id');
+    }
+
+    /**
+     * Relasi ke Documents
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class, 'client_id', 'client_id');
     }
 
     /**
