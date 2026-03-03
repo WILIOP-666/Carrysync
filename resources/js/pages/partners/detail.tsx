@@ -9,7 +9,9 @@ import { ProductTable } from "@/components/partner/ProductTable";
 import { ComingSoon } from "@/components/partner/ComingSoon";
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
-import { Head, usePage } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
+import { ChevronLeft } from 'lucide-react';
+
 import {
   ProgressIcon,
   CompletedIcon,
@@ -95,10 +97,10 @@ function ApplicationsTab({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={<ProgressIcon />}    label="In Progress"  value={String(stats.in_progress)}  iconBgColor="#FAB55B" />
-        <StatCard icon={<CompletedIcon />}   label="Completed"    value={String(stats.completed)}    iconBgColor="#75E0A7" />
+        <StatCard icon={<ProgressIcon />} label="In Progress" value={String(stats.in_progress)} iconBgColor="#FAB55B" />
+        <StatCard icon={<CompletedIcon />} label="Completed" value={String(stats.completed)} iconBgColor="#75E0A7" />
         <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
-        <StatCard icon={<EnrolledIcon />}    label="Enrolled"     value={String(stats.enrolled)}     iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.enrolled)} iconBgColor="#E6DA3D" />
       </div>
       <YearlyChart data={chartData} />
       <div className="max-h-[600px] overflow-y-auto">
@@ -130,8 +132,8 @@ function ProductsTab({
           value={String(productStats.total)}
           iconBgColor="#818CF8"
         />
-        <StatCard icon={<EnrolledIcon />}    label="Total Enrolled"    value={String(productStats.enrolled)}    iconBgColor="#E6DA3D" />
-        <StatCard icon={<ProgressIcon />}    label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
+        <StatCard icon={<EnrolledIcon />} label="Total Enrolled" value={String(productStats.enrolled)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<ProgressIcon />} label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard
           icon={
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth={2}>
@@ -185,6 +187,15 @@ export default function show() {
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title={partner.partner_name} />
       <div className="min-h-screen bg-white">
+        <div className="border-b border-gray-100 px-4 sm:px-6 lg:px-8 py-2">
+          <Link
+            href="/partners"
+            className="inline-flex items-center gap-1.5 text-sm text-crm-grey-h3 hover:text-crm-primary-normal transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Back to Partners
+          </Link>
+        </div>
         <OrgHeader
           name={partner.partner_name}
           email={partner.email}

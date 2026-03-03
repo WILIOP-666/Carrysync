@@ -25,18 +25,31 @@ class PartnersController extends Controller
             ->get()
             ->map(function ($partner) {
                 return [
-                    'partner_id' => $partner->partner_id,
-                    'partner_name' => $partner->partner_name,
-                    'email' => $partner->email,
-                    'sync' => 'Auto Synced',
-                    'workflows' => $partner->workflows,
-                    'partner_type' => $partner->partnerType->type ?? 'N/A',
-                    'country' => $partner->country,
-                    'city' => $partner->city,
-                    'products' => 0,
-                    'enrolled' => 0,
-                    'in_progress' => 0,
-                    'added_from' => $partner->created_at->format('Y-m-d'),
+                    'partner_id'                      => $partner->partner_id,
+                    'partner_name'                    => $partner->partner_name,
+                    'email'                           => $partner->email,
+                    'phone'                           => $partner->phone,
+                    'currency'                        => $partner->currency,
+                    'country'                         => $partner->country,
+                    'state'                           => $partner->state,
+                    'city'                            => $partner->city,
+                    'street'                          => $partner->street,
+                    'zip'                             => $partner->zip,
+                    'fax'                             => $partner->fax,
+                    'website'                         => $partner->website,
+                    'master_category_id'              => (string) $partner->master_category_id,
+                    'partner_type_id'                 => (string) $partner->partner_type_id,
+                    'partner_type'                    => $partner->partnerType?->type,
+                    'bussiness_registration_number'   => $partner->bussiness_registration_number,
+                    'commission_report'               => (bool) $partner->commission_report,
+                    'url'                             => $partner->url,
+                    'sync'                            => $partner->sync,
+                    'workflows'                       => $partner->workflows,
+                    'partner_branches'                => $partner->partnerBranches,
+                    'products'                        => $partner->products()->count() ?? 0,
+                    'enrolled'                        => $partner->enrolled ?? 0,
+                    'in_progress'                     => $partner->in_progress ?? 0,
+                    'added_from'                      => $partner->added_from,
                 ];
             });
 
@@ -46,9 +59,21 @@ class PartnersController extends Controller
                 'value' => (string) $w->workflow_id,
                 'label' => $w->workflow_name,
             ]);
+
+        $masterCategories = MasterCategory::all()->map(fn($c) => [
+            'value' => (string) $c->master_category_id,
+            'label' => $c->category,
+        ]);
+
+        $partnerTypes = PartnerType::all()->map(fn($t) => [
+            'value' => (string) $t->partner_type_id,
+            'label' => $t->type,
+        ]);
         return Inertia::render('partners/index', [
             'partnersData' => $partners,
             'workflows' => $workflows,
+            'masterCategories' => $masterCategories,
+            'partnerTypes'     => $partnerTypes,
         ]);
     }
 
@@ -121,6 +146,7 @@ class PartnersController extends Controller
             'branches.*.branch_name' => 'required|string|max:255',
             'branches.*.email' => 'required|email|max:255',
             'branches.*.country' => 'required|string|max:255',
+            'branches.*.state' => 'required|string|max:255',
             'branches.*.city' => 'required|string|max:255',
             
         ]);

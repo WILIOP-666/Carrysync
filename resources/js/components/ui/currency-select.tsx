@@ -44,9 +44,9 @@ export default function CurrencySelect({ value, onChange }: CurrencySelectProps)
 
   return (
     <div className="w-full">
-      <label className="block mb-1 font-medium">
+      {/* <label className="block mb-1 font-medium">
         Currency <span className="text-red-500">*</span>
-      </label>
+      </label> */}
 
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
