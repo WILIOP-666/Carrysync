@@ -40,6 +40,12 @@ Route::controller(AcceptInvitationController::class)->group(function () {
     Route::post('/invitation/{user}', 'store')->name('invitation.store');
 });
 
+// Microsoft Auth Routes
+Route::prefix('auth/microsoft')->name('auth.microsoft.')->group(function () {
+    Route::get('/redirect', [\App\Http\Controllers\Auth\MicrosoftAuthController::class, 'redirect'])->name('redirect');
+    Route::get('/callback', [\App\Http\Controllers\Auth\MicrosoftAuthController::class, 'callback'])->name('callback');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
