@@ -4,7 +4,7 @@ import {
     Layers, GitBranch, Database, Route, Code2, Component,
     Puzzle, Palette, BookOpen, ArrowRight, Globe, Users,
     Shield, BarChart3, FileText, Workflow, CheckCircle2,
-    Folders, GitPullRequest, ClipboardCheck,
+    Folders, GitPullRequest, ClipboardCheck, Box, Tag, Building2,
 } from 'lucide-react';
 
 const toc: TocItem[] = [
@@ -13,6 +13,9 @@ const toc: TocItem[] = [
     { id: 'features', label: 'Key Features' },
     { id: 'tech-stack', label: 'Tech Stack' },
     { id: 'quick-links', label: 'Quick Links' },
+    { id: 'application-management', label: 'Application Management' },
+    { id: 'social-auth', label: 'Social Authentication' },
+    { id: 'feature-guides', label: 'Feature Guides' },
     { id: 'contributing', label: 'Contributing' },
 ];
 
@@ -71,9 +74,16 @@ const quickLinks = [
     { title: 'UI Library', desc: 'Buttons, Inputs, Badges, Dialogs.', href: '/documentation/ui-library', icon: Puzzle, color: 'text-pink-600', bg: 'bg-pink-50' },
     { title: 'Style Guide', desc: 'Color palette, typography, spacing, shadows.', href: '/documentation/style-guide', icon: Palette, color: 'text-orange-600', bg: 'bg-orange-50' },
     { title: 'Workflow System', desc: 'Stage lifecycle, validation, progress.', href: '/documentation/workflow-system', icon: BookOpen, color: 'text-amber-600', bg: 'bg-amber-50' },
+    { title: 'Application Management', desc: 'Activity tracking, notes, tasks, docs.', href: '/documentation/application-management', icon: Box, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { title: 'Social Auth', desc: 'Microsoft Login, Azure AD, OAuth flow.', href: '/documentation/social-auth', icon: Shield, color: 'text-[#6363AE]', bg: 'bg-[#6363AE]/5' },
     { title: 'Branch Guideline', desc: 'Git flow, naming, and deployment rules.', href: '/documentation/branch-guideline', icon: GitBranch, color: 'text-indigo-600', bg: 'bg-indigo-50' },
     { title: 'PR Guideline', desc: 'Requirements, reviews, and PR templates.', href: '/documentation/pr-guideline', icon: GitPullRequest, color: 'text-violet-600', bg: 'bg-violet-50' },
     { title: 'QA Guideline', desc: 'Process flow, checklists, and bug reporting.', href: '/documentation/qa-guideline', icon: ClipboardCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { title: 'Client Management', desc: 'Client tabs — activities, applications, docs, tasks.', href: '/documentation/client-management', icon: Users, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { title: 'Partners', desc: 'Partner profiles, products, and application stats.', href: '/documentation/partners', icon: Globe, color: 'text-cyan-600', bg: 'bg-cyan-50' },
+    { title: 'Team & Permissions', desc: 'Users, roles, RBAC permission matrix.', href: '/documentation/team-permissions', icon: Shield, color: 'text-violet-600', bg: 'bg-violet-50' },
+    { title: 'Company & Branch', desc: 'Office branches — identity, address, contacts.', href: '/documentation/company-branch', icon: Building2, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+    { title: 'Manage Tags', desc: 'Tag groups and items for client classification.', href: '/documentation/manage-tags', icon: Tag, color: 'text-orange-600', bg: 'bg-orange-50' },
 ];
 
 export default function DocIndex() {
@@ -255,6 +265,32 @@ export default function DocIndex() {
                         <p className="mb-4 text-sm text-gray-600">Jump to any section of the documentation:</p>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {quickLinks.map((item) => (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    className="group flex items-start gap-3 rounded-lg border border-gray-200/80 bg-white p-3 transition-all hover:border-[#6363AE]/30 hover:shadow-sm"
+                                >
+                                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.bg}`}>
+                                        <item.icon className={`h-3.5 w-3.5 ${item.color}`} />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <h3 className="text-xs font-semibold text-gray-800 group-hover:text-[#6363AE] transition-colors">
+                                            {item.title}
+                                        </h3>
+                                        <p className="mt-0.5 text-[10px] text-gray-400 leading-relaxed">{item.desc}</p>
+                                    </div>
+                                    <ArrowRight className="mt-0.5 h-3 w-3 shrink-0 text-gray-300 group-hover:text-[#6363AE] transition-colors" />
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* ── Feature Guides ── */}
+                    <section id="feature-guides">
+                        <h2 className="mb-4 text-lg font-semibold text-gray-800 border-b border-gray-100 pb-2">Feature Guides</h2>
+                        <p className="mb-4 text-sm text-gray-600">In-depth documentation for each CRM module:</p>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {quickLinks.slice(-5).map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}

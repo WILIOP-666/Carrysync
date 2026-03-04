@@ -1,5 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface InlineEditProps {
     value: string;
@@ -66,15 +72,23 @@ export default function InlineEdit({
     }
 
     return (
-        <span
-            onClick={(e) => {
-                e.stopPropagation(); // Prevent parent trigger (like collapse)
-                setIsEditing(true);
-            }}
-            className={`cursor-text hover:bg-gray-100 hover:text-gray-900 rounded px-1 -ml-1 transition-colors duration-200 border border-transparent hover:border-gray-200 ${className}`}
-            title="Click to edit"
-        >
-            {value}
-        </span>
+        <TooltipProvider>
+            <Tooltip delayDuration={300}>
+                <TooltipTrigger asChild>
+                    <span
+                        onClick={(e) => {
+                            e.stopPropagation(); // Prevent parent trigger (like collapse)
+                            setIsEditing(true);
+                        }}
+                        className={`cursor-text hover:bg-gray-100 hover:text-gray-900 rounded px-1 -ml-1 transition-colors duration-200 border border-transparent hover:border-gray-200 ${className}`}
+                    >
+                        {value}
+                    </span>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Click to edit</p>
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
     );
 }

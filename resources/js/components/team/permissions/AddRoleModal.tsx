@@ -35,7 +35,7 @@ interface AddRoleModalProps {
     onModuleAdded?: (msg: string) => void;
 }
 
-const CHECKBOX = 'h-4 w-4 accent-[#6363AE] cursor-pointer';
+const CHECKBOX = 'h-4 w-4 accent-crm-primary-normal cursor-pointer';
 
 
 
@@ -325,34 +325,34 @@ export default function AddRoleModal({
             <div className="relative w-[96%] max-w-7xl overflow-hidden rounded-lg bg-white shadow-lg">
                 {/* HEADER */}
                 <div className="flex items-center justify-between border-b bg-white px-6 py-4">
-                    <h2 className="text-lg font-bold text-gray-800">
+                    <h2 className="text-lg font-bold text-crm-grey-h1">
                         Define Roles & Permissions
                     </h2>
                     <button onClick={handleClose} disabled={isSubmitting}>
                         <IconAssets
                             name="Round close"
-                            className="h-5 w-5 text-gray-500 hover:text-gray-700"
+                            className="h-5 w-5 text-crm-grey-muted-text hover:text-crm-grey-h2"
                         />
                     </button>
                 </div>
 
                 {errors.permissions && (
-                    <div className="px-6 pt-4 text-sm text-red-500">
+                    <div className="px-6 pt-4 text-sm text-crm-danger-500">
                         {errors.permissions}
                     </div>
                 )}
 
                 {/* BODY */}
                 <form onSubmit={handleSubmit}>
-                    <div className="max-h-[80vh] overflow-y-auto p-6 bg-[#F8F9FC]">
+                    <div className="max-h-[80vh] overflow-y-auto p-6 bg-crm-main-fill-bg">
                         {/* FORM SECTION */}
-                        <div className="mb-6 space-y-4 bg-white p-6 rounded-lg border border-gray-100">
+                        <div className="mb-6 space-y-4 bg-white p-6 rounded-lg border border-crm-stroke-light">
                             <div>
-                                <h3 className="text-base font-semibold text-gray-800 mb-4">Select a role</h3>
+                                <h3 className="text-base font-semibold text-crm-grey-h1 mb-4">Select a role</h3>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
-                                            Role Name <span className="text-red-500">*</span>
+                                        <label className="block text-sm font-medium text-crm-grey-h2 mb-1">
+                                            Role Name <span className="text-crm-danger-500">*</span>
                                         </label>
                                         <input
                                             value={formData.role_name}
@@ -362,18 +362,18 @@ export default function AddRoleModal({
                                                     role_name: e.target.value,
                                                 })
                                             }
-                                            className={`w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border ${errors.role_name ? 'border-red-500' : ''}`}
+                                            className={`w-full rounded-md border-crm-stroke-hard bg-crm-grey-input shadow-sm focus:border-crm-primary-normal focus:outline-none focus:ring-1 focus:ring-crm-primary-normal sm:text-sm px-3 py-2 border ${errors.role_name ? 'border-crm-danger-500' : ''}`}
                                             required
                                             disabled={isSubmitting}
                                         />
                                         {errors.role_name && (
-                                            <p className="mt-1 text-xs text-red-500">
+                                            <p className="mt-1 text-xs text-crm-danger-500">
                                                 {errors.role_name}
                                             </p>
                                         )}
                                     </div>
                                     <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        <label className="block text-sm font-medium text-crm-grey-h2 mb-1">
                                             Copy Permission from
                                         </label>
                                         <Select
@@ -397,7 +397,7 @@ export default function AddRoleModal({
                                     </div>
 
                                     <div className="col-span-1 md:col-span-2">
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                                        <label className="block text-sm font-medium text-crm-grey-h2 mb-1">
                                             Permission Description
                                         </label>
                                         <input
@@ -409,11 +409,11 @@ export default function AddRoleModal({
                                                 })
                                             }
                                             placeholder="Enter a description"
-                                            className="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2 border"
+                                            className="w-full rounded-md border-crm-stroke-hard bg-crm-grey-input shadow-sm focus:border-crm-primary-normal focus:outline-none focus:ring-1 focus:ring-crm-primary-normal sm:text-sm px-3 py-2 border"
                                             maxLength={300}
                                             disabled={isSubmitting}
                                         />
-                                        <p className="mt-1 text-xs text-gray-400">
+                                        <p className="mt-1 text-xs text-crm-grey-muted-text">
                                             * Max 300 Characters
                                         </p>
                                     </div>
@@ -423,8 +423,8 @@ export default function AddRoleModal({
 
                         {/* ADD NEW PERMISSION COMPONENT (Legacy/Functional logic for form) */}
                         {showAddNewPermission && (
-                            <div className="mb-6 rounded-lg border-2 border-green-500 bg-green-50 p-4 transition-all">
-                                <h4 className="mb-3 font-medium text-green-900 border-b border-green-200 pb-2">
+                            <div className="mb-6 rounded-lg border-2 border-crm-success-500 bg-crm-success-50 p-4 transition-all">
+                                <h4 className="mb-3 font-medium text-crm-success-800 border-b border-crm-success-200 pb-2">
                                     Create New Permission Module
                                 </h4>
                                 <div className="grid grid-cols-2 gap-4">
@@ -437,7 +437,7 @@ export default function AddRoleModal({
                                                 ...newPermTemp,
                                                 permission_name: sanitizePermissionName(e.target.value),
                                             })}
-                                            className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
+                                            className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                             placeholder="e.g., task_management"
                                         />
                                     </div>
@@ -455,7 +455,7 @@ export default function AddRoleModal({
                                                             setNewPermTemp({ ...newPermTemp, resource: e.target.value });
                                                         }
                                                     }}
-                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
+                                                    className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                                 >
                                                     <option value="">-- Select or Create New --</option>
                                                     <option value="__new__">+ Create New Resource</option>
@@ -472,7 +472,7 @@ export default function AddRoleModal({
                                                     value={newPermTemp.resource}
                                                     placeholder="Enter new resource name"
                                                     onChange={(e) => setNewPermTemp({ ...newPermTemp, resource: e.target.value })}
-                                                    className="mt-1 w-full rounded-md border px-3 py-2 text-sm bg-white"
+                                                    className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                                     autoFocus
                                                 />
                                                 <button
@@ -481,7 +481,7 @@ export default function AddRoleModal({
                                                         setIsCreatingNewResource(false);
                                                         setNewPermTemp({ ...newPermTemp, resource: '' });
                                                     }}
-                                                    className="mt-1 text-xs text-blue-600 hover:underline"
+                                                    className="mt-1 text-xs text-crm-blue-normal hover:underline"
                                                 >
                                                     Cancel
                                                 </button>
@@ -506,14 +506,14 @@ export default function AddRoleModal({
                                     <button
                                         type="button"
                                         onClick={() => setShowAddNewPermission(false)}
-                                        className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-800"
+                                        className="px-3 py-1.5 text-sm text-crm-grey-h2 hover:text-crm-grey-h1"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="button"
                                         onClick={handleAddNewPermission}
-                                        className="px-4 py-1.5 text-sm bg-green-600 text-white rounded hover:bg-green-700 shadow-sm"
+                                        className="px-4 py-1.5 text-sm bg-crm-success-600 text-white rounded hover:bg-crm-success-700 shadow-sm"
                                     >
                                         Add to List
                                     </button>
@@ -530,7 +530,7 @@ export default function AddRoleModal({
                                 <button
                                     type="button"
                                     onClick={() => setShowAddNewPermission(!showAddNewPermission)}
-                                    className={`flex items-center gap-2 text-sm font-medium transition-colors ${showAddNewPermission ? 'text-gray-500' : 'text-[#6363AE] hover:text-[#525296]'}`}
+                                    className={`flex items-center gap-2 text-sm font-medium transition-colors ${showAddNewPermission ? 'text-crm-grey-muted-text' : 'text-crm-primary-normal hover:text-crm-primary-dark-hover'}`}
                                 >
                                     <IconAssets
                                         name="dashboard-square-add"
@@ -548,7 +548,7 @@ export default function AddRoleModal({
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="text-sm font-medium text-blue-600 hover:text-blue-800"
+                            className="px-6 py-2 rounded-md border border-crm-stroke-hard bg-white text-crm-grey-h2 text-sm font-medium hover:bg-crm-grey-backdrop shadow-sm transition-colors"
                             disabled={isSubmitting}
                         >
                             Cancel
@@ -556,7 +556,7 @@ export default function AddRoleModal({
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="bg-[#6363AE] hover:bg-[#525296] text-white px-6 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
+                            className="bg-crm-primary-normal hover:bg-crm-primary-dark-hover text-white px-6 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
                         >
                             {isSubmitting ? 'Saving...' : 'Save'}
                         </button>

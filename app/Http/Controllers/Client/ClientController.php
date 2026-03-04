@@ -13,6 +13,7 @@ use App\Models\MasterEnglishTest;
 use App\Models\MasterOtherTest;
 use App\Models\EnglishTestScore;
 use App\Models\OtherTestScore;
+use App\Models\Document;
 use Illuminate\Support\Facades\DB;
 
 class ClientController extends Controller
@@ -29,7 +30,7 @@ class ClientController extends Controller
             'applications.currentStage.stage',
             'assignee',
             'branch'
-        ])->get();
+        ])->latest()->get();
 
 
         return Inertia::render('clients/index', [
@@ -47,7 +48,7 @@ class ClientController extends Controller
                     'clientPortal' => ucfirst($client->client_portal ?? 'Deactivated'),
                     'assignee' => [
                         'name' => $client->assignee->name ?? 'Unassigned',
-                        'company' => $client->assignee->company ?? '',
+                        'email' => $client->assignee->email ?? '',
                         'avatar' => $client->assignee->avatar ?? null,
                     ],
                     'branch' => $client->branch ? [
@@ -61,6 +62,7 @@ class ClientController extends Controller
                     'status' => [
                         'colors' => $this->getStatusColors($client->applications),
                         'count' => $client->applications->count(),
+                        'summary' => $this->getStatusSummary($client->applications),
                     ],
                     'application' => $client->applications->count(),
                     'lastUpdated' => $client->updated_at,
@@ -97,7 +99,7 @@ class ClientController extends Controller
      */
     private function mapApplications($applications)
     {
-        return $applications->map(function ($app) {
+        return $applications->sortByDesc('created_at')->values()->map(function ($app) {
             return [
                 'id' => (string) $app->application_id,
                 'name' => $app->product->name ?? '',
@@ -122,6 +124,37 @@ class ClientController extends Controller
                 'raw_started_date' => $app->started_date ? $app->started_date->format('Y-m-d') : '',
             ];
         });
+    }
+
+    /**
+     * Get status summary with counts
+     */
+    private function getStatusSummary($applications)
+    {
+        $statusMap = [
+            'at_halt' => ['color' => 'red', 'label' => 'At halt'],
+            'in_progress' => ['color' => 'orange', 'label' => 'In Progress'],
+            'discontinued' => ['color' => 'gray', 'label' => 'Discontinued'],
+            'completed' => ['color' => 'green', 'label' => 'Completed'],
+            'pending' => ['color' => 'yellow', 'label' => 'Pending'],
+            'active' => ['color' => 'blue', 'label' => 'Active'],
+        ];
+
+        $summary = [];
+        foreach ($applications as $app) {
+            $status = $app->status;
+            if (!isset($summary[$status])) {
+                $info = $statusMap[$status] ?? ['color' => 'gray', 'label' => ucfirst(str_replace('_', ' ', $status))];
+                $summary[$status] = [
+                    'color' => $info['color'],
+                    'label' => $info['label'],
+                    'count' => 0
+                ];
+            }
+            $summary[$status]['count']++;
+        }
+
+        return array_values($summary);
     }
 
     /**
@@ -246,53 +279,53 @@ class ClientController extends Controller
     /**
  * Store a newly created education background in storage.
  */
-public function storeEducation(Request $request, $id)
-{
-    $validated = $request->validate([
-        'degree_title'    => 'required|string|max:255',
-        'degree_level_id' => 'required|exists:degree_levels,id', // Relasi ke tabel degree_levels
-        'institution_id'  => 'required|exists:institutions,id',   // Relasi ke tabel institutions
-        'subject_area_id' => 'required|exists:subject_areas,id', // Relasi ke tabel subject_areas
-        'course_start'    => 'required|date',
-        'course_end'      => 'required|date',
-        'academic_score'  => 'required|numeric',
-    ]);
+// public function storeEducation(Request $request, $id)
+// {
+//     $validated = $request->validate([
+//         'degree_title'    => 'required|string|max:255',
+//         'degree_level_id' => 'required|exists:degree_levels,id', // Relasi ke tabel degree_levels
+//         'institution_id'  => 'required|exists:institutions,id',   // Relasi ke tabel institutions
+//         'subject_area_id' => 'required|exists:subject_areas,id', // Relasi ke tabel subject_areas
+//         'course_start'    => 'required|date',
+//         'course_end'      => 'required|date',
+//         'academic_score'  => 'required|numeric',
+//     ]);
 
-    // 2. Hubungkan dengan ID Client
-    $validated['client_id'] = $id;
+//     // 2. Hubungkan dengan ID Client
+//     $validated['client_id'] = $id;
 
 
-    \App\Models\EducationBackground::create($validated);
+//     \App\Models\EducationBackground::create($validated);
 
-    // 4. Redirect Back (Inertia akan otomatis memperbarui props 'educations' di frontend)
-    return redirect()->back()->with('message', 'Education Background berhasil ditambahkan!');
-}
+//     // 4. Redirect Back (Inertia akan otomatis memperbarui props 'educations' di frontend)
+//     return redirect()->back()->with('message', 'Education Background berhasil ditambahkan!');
+// }
 
-public function updateEducation(Request $request, $id)
-{
-    $validated = $request->validate([
-        'degree_title'    => 'required|string|max:255',
-        'degree_level_id' => 'required|exists:degree_levels,id',
-        'institution_id'  => 'required|exists:institutions,id',
-        'subject_area_id' => 'required|exists:subject_areas,id',
-        'course_start'    => 'required|date',
-        'course_end'      => 'required|date',
-        'academic_score'  => 'required|numeric',
-    ]);
+// public function updateEducation(Request $request, $id)
+// {
+//     $validated = $request->validate([
+//         'degree_title'    => 'required|string|max:255',
+//         'degree_level_id' => 'required|exists:degree_levels,id',
+//         'institution_id'  => 'required|exists:institutions,id',
+//         'subject_area_id' => 'required|exists:subject_areas,id',
+//         'course_start'    => 'required|date',
+//         'course_end'      => 'required|date',
+//         'academic_score'  => 'required|numeric',
+//     ]);
 
-    $education = \App\Models\EducationBackground::findOrFail($id);
-    $education->update($validated);
+//     $education = \App\Models\EducationBackground::findOrFail($id);
+//     $education->update($validated);
 
-    return redirect()->back()->with('message', 'Data berhasil diperbarui!');
-}
+//     return redirect()->back()->with('message', 'Data berhasil diperbarui!');
+// }
 
-public function destroyEducation($id)
-{
-    $education = \App\Models\EducationBackground::findOrFail($id);
-    $education->delete();
+// public function destroyEducation($id)
+// {
+//     $education = \App\Models\EducationBackground::findOrFail($id);
+//     $education->delete();
 
-    return redirect()->back()->with('message', 'Data berhasil dihapus!');
-}
+//     return redirect()->back()->with('message', 'Data berhasil dihapus!');
+// }
 
     /**
      * Display the specified resource.
@@ -311,7 +344,8 @@ public function destroyEducation($id)
         'educations.institution', 
         'educations.subjectArea', 
         'englishScores.masterTest',
-        'otherScores.masterTest'
+        'otherScores.masterTest',
+        'documents.uploadedBy'
     ])->findOrFail($id);
 
     return Inertia::render('clients/detail', [
@@ -322,6 +356,28 @@ public function destroyEducation($id)
             'phone' => $client->phone ?? null,
             'dob' => $client->dob ? $client->dob->format('d-m-Y') : '-',
         ],
+
+        'appointments' => [
+            [
+                'id' => 1,
+                'title' => 'Initial Counseling',
+                'day' => '22 Wed',
+                'time' => '09:00 AM',
+                'date' => '22 Feb 2026',
+                'description' => 'Dummy data: Discussion about university options.',
+                'status' => 'scheduled'
+            ],
+            [
+                'id' => 2,
+                'title' => 'Document Verification',
+                'day' => '25 Sat',
+                'time' => '11:30 AM',
+                'date' => '25 Feb 2026',
+                'description' => 'Dummy data: Checking IELTS and Passport.',
+                'status' => 'scheduled'
+            ]
+        ],
+        
         // Data tabel Education yang baru
         'educations' => $client->educations()
                 ->with(['degreeLevel', 'institution', 'subjectArea'])
@@ -331,6 +387,15 @@ public function destroyEducation($id)
         // Data tabel Scores
         'english_scores' => $client->englishScores,
         'other_scores' => $client->otherScores,
+        'documents' => $client->documents->map(function ($doc) {
+            return [
+                'id' => (string)$doc->id,
+                'document_name' => $doc->document_name,
+                'file' => $doc->file ? asset('storage/' . $doc->file) : null,
+                'uploaded_by' => $doc->uploadedBy ? $doc->uploadedBy->name : 'N/A',
+                'created_at' => $doc->created_at,
+            ];
+        }),
         'master_english_tests' => MasterEnglishTest::all(), 
         'master_other_tests'   => MasterOtherTest::all(),
 
@@ -355,71 +420,71 @@ public function destroyEducation($id)
         
 }
 
-public function updateEnglishScore(Request $request)
-{
-    $request->validate([
-        'client_id' => 'required|exists:clients,client_id', 
-        'scores' => 'required|array',
-    ]);
+// public function updateEnglishScore(Request $request)
+// {
+//     $request->validate([
+//         'client_id' => 'required|exists:clients,client_id', 
+//         'scores' => 'required|array',
+//     ]);
 
-    foreach ($request->scores as $score) {
-        // Ambil hanya kolom nilai
-        $scoreValues = collect($score)->only([
-            'listening', 'reading', 'writing', 'speaking', 'overall_score'
+//     foreach ($request->scores as $score) {
+//         // Ambil hanya kolom nilai
+//         $scoreValues = collect($score)->only([
+//             'listening', 'reading', 'writing', 'speaking', 'overall_score'
 
-        ]);
+//         ]);
 
-        // Cek apakah ada minimal satu kolom yang diisi user
-        $hasAnyValue = $scoreValues->filter(fn($val) => $val !== '' && !is_null($val))->isNotEmpty();
+//         // Cek apakah ada minimal satu kolom yang diisi user
+//         $hasAnyValue = $scoreValues->filter(fn($val) => $val !== '' && !is_null($val))->isNotEmpty();
 
-        if ($hasAnyValue) {
-            \App\Models\EnglishTestScore::updateOrCreate(
-                [
-                    'client_id' => $request->client_id,
-                    'english_test_id' => $score['english_test_id'], 
-                ],
-                [
-                    // Jika kosong, simpan sebagai null (agar muncul "-" di tabel nantinya)
-                    'listening'     => $score['listening'] ?: null,
-                    'reading'       => $score['reading'] ?: null,
-                    'writing'       => $score['writing'] ?: null,
-                    'speaking'      => $score['speaking'] ?: null,
-                    'overall_score' => $score['overall_score'] ?: null,
-                ]
-            );
-        }
-    }
-    return back();
-}
+//         if ($hasAnyValue) {
+//             \App\Models\EnglishTestScore::updateOrCreate(
+//                 [
+//                     'client_id' => $request->client_id,
+//                     'english_test_id' => $score['english_test_id'], 
+//                 ],
+//                 [
+//                     // Jika kosong, simpan sebagai null (agar muncul "-" di tabel nantinya)
+//                     'listening'     => $score['listening'] ?: null,
+//                     'reading'       => $score['reading'] ?: null,
+//                     'writing'       => $score['writing'] ?: null,
+//                     'speaking'      => $score['speaking'] ?: null,
+//                     'overall_score' => $score['overall_score'] ?: null,
+//                 ]
+//             );
+//         }
+//     }
+//     return back();
+// }
 
-public function updateOtherScore(Request $request)
-{
-    $request->validate([
-        'client_id' => 'required|exists:clients,client_id', 
-        'scores' => 'required|array',
-    ]);
+// public function updateOtherScore(Request $request)
+// {
+//     $request->validate([
+//         'client_id' => 'required|exists:clients,client_id', 
+//         'scores' => 'required|array',
+//     ]);
 
-    foreach ($request->scores as $score) {
-        // LOGIKA UTAMA: Jika score dikosongkan ('' atau null), hapus dari database
-        if ($score['score'] === '' || $score['score'] === null) {
-            \App\Models\OtherTestScore::where('client_id', $request->client_id)
-                ->where('other_test_id', $score['other_test_id'])
-                ->delete();
-        } else {
-            // Jika ada isinya, update atau buat baru
-            \App\Models\OtherTestScore::updateOrCreate(
-                [
-                    'client_id' => $request->client_id,
-                    'other_test_id' => $score['other_test_id'], 
-                ],
-                [
-                    'score' => $score['score']
-                ]
-            );
-        }
-    }
-    return back();
-}
+//     foreach ($request->scores as $score) {
+//         // LOGIKA UTAMA: Jika score dikosongkan ('' atau null), hapus dari database
+//         if ($score['score'] === '' || $score['score'] === null) {
+//             \App\Models\OtherTestScore::where('client_id', $request->client_id)
+//                 ->where('other_test_id', $score['other_test_id'])
+//                 ->delete();
+//         } else {
+//             // Jika ada isinya, update atau buat baru
+//             \App\Models\OtherTestScore::updateOrCreate(
+//                 [
+//                     'client_id' => $request->client_id,
+//                     'other_test_id' => $score['other_test_id'], 
+//                 ],
+//                 [
+//                     'score' => $score['score']
+//                 ]
+//             );
+//         }
+//     }
+//     return back();
+// }
     /**
      * Format status from database enum to display format
      */
@@ -472,7 +537,7 @@ public function updateOtherScore(Request $request)
                 // Include assignee info if needed
                 'assignee' => $client->assignee ? [
                     'name' => $client->assignee->name,
-                    'company' => $client->assignee->company ?? 'N/A',
+                    'email' => $client->assignee->email ?? '',
                     'avatar' => $client->assignee->avatar,
                 ] : null,
             ],
@@ -544,17 +609,17 @@ public function updateOtherScore(Request $request)
         }
     }
 
-  public function destroyEnglishScore($id)
-{
-    try {
-        $score = \App\Models\EnglishTestScore::findOrFail($id);
-        $score->delete();
+//   public function destroyEnglishScore($id)
+// {
+//     try {
+//         $score = \App\Models\EnglishTestScore::findOrFail($id);
+//         $score->delete();
 
-        return back()->with('success', 'Score deleted successfully');
-    } catch (\Exception $e) {
-        return back()->with('error', 'Failed to delete score');
-    }
-}
+//         return back()->with('success', 'Score deleted successfully');
+//     } catch (\Exception $e) {
+//         return back()->with('error', 'Failed to delete score');
+//     }
+// }
 
 
 }

@@ -98,7 +98,7 @@ export default function EducationCreate({
                         </select>
                     </div>
 
-                    {/* Academic Score dengan Radio Button */}
+                    {/* Academic Score With Radio Button */}
                     <div className="pt-1">
                         <label className="block text-[10px] font-bold text-gray-400 uppercase mb-2">Academic Score</label>
                         <div className="flex items-center gap-4">
@@ -121,19 +121,18 @@ export default function EducationCreate({
                         </div>
                     </div>
 
-                    {/* Footer Button - Tidak lebar-lebar, diposisikan di kanan */}
                     <div className="flex left-end gap-2 pt-4">
                         <button 
                             type="submit" 
                             disabled={processing}
-                            className="px-8 py-2 bg-indigo-600 text-white rounded-lg font-bold text-[11px] uppercase tracking-wider hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50"
+                            className="px-8 py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm uppercase tracking-wider hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50"
                         >
                             {processing ? 'Saving...' : 'Save'}
                         </button>
                         <button 
                             type="button" 
                             onClick={onClose}
-                            className="px-5 py-2 text-gray-500 rounded-lg font-bold text-[11px] uppercase hover:bg-gray-50 transition-all"
+                            className="px-5 py-2 text-gray-500 rounded-lg font-bold text-sm uppercase hover:bg-gray-50 transition-all"
                         >
                             Cancel
                         </button>

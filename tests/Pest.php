@@ -13,6 +13,12 @@
 
 pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    ->beforeEach(function () {
+        \Illuminate\Support\Facades\DB::table('roles')->insert([
+            ['role_id' => 1, 'role_name' => 'Admin', 'created_at' => now(), 'updated_at' => now()],
+            ['role_id' => 6, 'role_name' => 'Staff', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+    })
     ->in('Feature');
 
 /*

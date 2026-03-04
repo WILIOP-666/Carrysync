@@ -11,6 +11,7 @@ import { Link } from '@inertiajs/react';
 import type { SortDirection } from '@/components/ui/table';
 import Pagination from '../ui/pagination';
 import { formatUTCDate } from '@/lib/utils/date';
+import { AppTooltip } from '@/components/ui/app-tooltip';
 
 export interface Application {
     id: string;
@@ -38,7 +39,7 @@ export interface Client {
     clientPortal: 'Deactivated' | 'Active';
     assignee: {
         name: string;
-        company: string;
+        email: string;
         avatar?: string;
     };
     followers: {
@@ -48,6 +49,11 @@ export interface Client {
     status: {
         colors: string[];
         count: number;
+        summary?: {
+            color: string;
+            count: number;
+            label: string;
+        }[];
     };
     application: number;
     lastUpdated: string;
@@ -64,12 +70,12 @@ interface TableClientProps {
 }
 
 
-export default function TableClient({ 
-    clients, 
-    searchQuery = '', 
-    onView, 
-    onEdit, 
-    onDelete 
+export default function TableClient({
+    clients,
+    searchQuery = '',
+    onView,
+    onEdit,
+    onDelete
 }: TableClientProps) {
     const [expandedClientId, setExpandedClientId] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
@@ -180,14 +186,13 @@ export default function TableClient({
                                     <div className="flex items-center gap-2 overflow-hidden">
                                         {client.applications && client.applications.length > 0 && (
                                             <ChevronDown
-                                                className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${
-                                                    expandedClientId === client.id ? 'rotate-180' : ''
-                                                }`}
+                                                className={`h-3 w-3 shrink-0 text-gray-400 transition-transform ${expandedClientId === client.id ? 'rotate-180' : ''
+                                                    }`}
                                             />
                                         )}
                                         <Avatar className="h-6 w-6 shrink-0">
                                             <AvatarImage src={client.avatar} />
-                                            <AvatarFallback className="bg-orange-100 text-[10px] text-orange-600">
+                                            <AvatarFallback>
                                                 {client.name.charAt(0).toUpperCase()}
                                             </AvatarFallback>
                                         </Avatar>
@@ -213,16 +218,24 @@ export default function TableClient({
                                     {client.addedFrom}
                                 </TableCell>
                                 <TableCell>
-                                    <div className="flex items-center gap-1">
-                                        {client.tags?.slice(0, 2).map((tag, index) => (
-                                            <Badge key={index} variant="secondary" className="bg-gray-100 text-[10px] text-gray-700">
-                                                {tag} ×
-                                            </Badge>
-                                        ))}
+                                    <div className="flex items-center gap-1.5">
+                                        {client.tags?.slice(0, 2).map((tag, index) => {
+                                            const variants: ("info" | "success" | "warning" | "purple")[] = ["info", "success", "warning", "purple"];
+                                            const variant = variants[index % variants.length];
+                                            return (
+                                                <Badge 
+                                                    key={index} 
+                                                    variant={variant}
+                                                    className="px-2 py-0.5 font-medium"
+                                                >
+                                                    {tag}
+                                                </Badge>
+                                            );
+                                        })}
                                         {client.tags?.length > 2 && (
-                                            <Button variant="ghost" size="sm" className="h-5 px-1 text-[10px]">
+                                            <Badge variant="secondary" className="px-1.5 py-0.5">
                                                 +{client.tags.length - 2}
-                                            </Button>
+                                            </Badge>
                                         )}
                                     </div>
                                 </TableCell>
@@ -231,30 +244,24 @@ export default function TableClient({
                                 <TableCell>{client.phoneNo}</TableCell>
                                 <TableCell>
                                     <Badge
-                                        variant={client.clientPortal === 'Deactivated' ? 'secondary' : 'default'}
-                                        className={`text-[10px] ${
-                                            client.clientPortal === 'Deactivated'
-                                                ? 'bg-gray-100 text-gray-700'
-                                                : 'bg-green-100 text-green-700'
-                                        }`}
-                                    >
+                                        variant={client.clientPortal === 'Active' ? 'success' : 'secondary'}
+                                        className="font-semibold">
                                         {client.clientPortal}
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="max-w-40">
                                     <div className="flex items-center gap-2 overflow-hidden">
-                                        <Avatar className="h-5 w-5 shrink-0">
-                                            {client.assignee.avatar && <AvatarImage src={client.assignee.avatar} />}
-                                            <AvatarFallback className="bg-blue-100 text-[10px] text-blue-600">
+                                        <Avatar>
+                                            <AvatarFallback>
                                                 {client.assignee.name.charAt(0)}
                                             </AvatarFallback>
                                         </Avatar>
                                         <div className="flex min-w-0 flex-col">
-                                            <span className="truncate text-[10px] font-medium" title={client.assignee.name}>
+                                            <span className="truncate text-xs font-medium" title={client.assignee.name}>
                                                 {client.assignee.name}
                                             </span>
-                                            <span className="truncate text-[9px] text-gray-500" title={client.assignee.company}>
-                                                {client.assignee.company}
+                                            <span className="truncate text-xs text-gray-500" title={client.assignee.email}>
+                                                {client.assignee.email}
                                             </span>
                                         </div>
                                     </div>
@@ -271,29 +278,36 @@ export default function TableClient({
                                             ))}
                                         </div>
                                         {client.followers.count > 3 && (
-                                            <span className="text-[10px] text-gray-500">+{client.followers.count - 3}</span>
+                                            <span className="text-xs text-gray-500">+{client.followers.count - 3}</span>
                                         )}
                                     </div>
                                 </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center gap-1">
-                                        {client.status.colors.map((color, index) => (
-                                            <div
-                                                key={index}
-                                                className={`h-2 w-2 shrink-0 rounded-full ${
-                                                    color === 'green'
-                                                        ? 'bg-green-500'
-                                                        : color === 'orange'
-                                                        ? 'bg-orange-500'
-                                                        : color === 'red'
-                                                        ? 'bg-red-500'
-                                                        : color === 'yellow'
-                                                        ? 'bg-yellow-500'
-                                                        : 'bg-gray-500'
-                                                }`}
-                                            />
-                                        ))}
-                                        <span className="ml-1 text-[#101828]">{client.status.count}</span>
+                                <TableCell onClick={(e) => e.stopPropagation()}>
+                                    <div className="flex items-center -space-x-1.5 overflow-visible">
+                                        {client.status.summary && client.status.summary.length > 0 ? (
+                                            client.status.summary.map((status, index) => (
+                                                <AppTooltip key={index} message={status.label}>
+                                                    <div
+                                                        className={cn(
+                                                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white text-sm text-white shadow-sm ring-1 ring-black/5 transition-transform hover:scale-110",
+                                                            status.color === 'green'
+                                                                ? 'bg-[#12B76A]'
+                                                                : status.color === 'orange'
+                                                                ? 'bg-[#F79009]'
+                                                                : status.color === 'red'
+                                                                ? 'bg-[#F04438]'
+                                                                : status.color === 'yellow'
+                                                                ? 'bg-[#EAAA08]'
+                                                                : 'bg-gray-500'
+                                                        )}
+                                                    >
+                                                        {status.count}
+                                                    </div>
+                                                </AppTooltip>
+                                            ))
+                                        ) : (
+                                            <span className="text-gray-400 text-xs">-</span>
+                                        )}
                                     </div>
                                 </TableCell>
                                 <TableCell>{client.application}</TableCell>
@@ -407,12 +421,12 @@ export default function TableClient({
                                                                     app.status === 'In Progress'
                                                                         ? 'bg-purple-100'
                                                                         : app.status === 'At halt'
-                                                                        ? 'bg-crm-warning-100'
-                                                                        : app.status === 'Discontinued'
-                                                                        ? 'bg-crm-danger-100'
-                                                                        : app.status === 'Completed'
-                                                                        ? 'bg-crm-success-100'
-                                                                        : ''
+                                                                            ? 'bg-crm-warning-100'
+                                                                            : app.status === 'Discontinued'
+                                                                                ? 'bg-crm-danger-100'
+                                                                                : app.status === 'Completed'
+                                                                                    ? 'bg-crm-success-100'
+                                                                                    : ''
                                                                 )}>
                                                                 {app.status}
                                                             </TableCell>

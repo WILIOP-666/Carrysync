@@ -7,11 +7,11 @@ interface ConfirmationOptions {
     confirmText?: string;
     cancelText?: string;
     variant?: 'default' | 'destructive';
-    onConfirm: () => void;
+    onConfirm?: () => void;
 }
 
 interface ConfirmationContextType {
-    confirm: (options: ConfirmationOptions) => void;
+    confirm: (titleOrOptions: string | ConfirmationOptions, description?: ReactNode) => Promise<boolean>;
 }
 
 const ConfirmationContext = createContext<ConfirmationContextType | undefined>(undefined);
@@ -19,16 +19,38 @@ const ConfirmationContext = createContext<ConfirmationContextType | undefined>(u
 export const ConfirmationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [open, setOpen] = useState(false);
     const [options, setOptions] = useState<ConfirmationOptions | null>(null);
+    const [resolveRef, setResolveRef] = useState<((value: boolean) => void) | null>(null);
 
-    const confirm = (newOptions: ConfirmationOptions) => {
-        setOptions(newOptions);
+    const confirm = (titleOrOptions: string | ConfirmationOptions, description?: ReactNode): Promise<boolean> => {
+        let mergedOptions: ConfirmationOptions;
+
+        if (typeof titleOrOptions === 'string') {
+            mergedOptions = {
+                title: titleOrOptions,
+                description: description || '',
+            };
+        } else {
+            mergedOptions = titleOrOptions;
+        }
+
+        setOptions(mergedOptions);
         setOpen(true);
+
+        return new Promise<boolean>((resolve) => {
+            setResolveRef(() => resolve);
+        });
     };
 
     const handleConfirm = () => {
         if (options?.onConfirm) {
             options.onConfirm();
         }
+        if (resolveRef) resolveRef(true);
+        setOpen(false);
+    };
+
+    const handleCancel = () => {
+        if (resolveRef) resolveRef(false);
         setOpen(false);
     };
 
@@ -38,7 +60,10 @@ export const ConfirmationProvider: React.FC<{ children: ReactNode }> = ({ childr
             {options && (
                 <ConfirmationDialog
                     open={open}
-                    onOpenChange={setOpen}
+                    onOpenChange={(isOpen) => {
+                        if (!isOpen) handleCancel();
+                        setOpen(isOpen);
+                    }}
                     title={options.title}
                     description={options.description}
                     onConfirm={handleConfirm}

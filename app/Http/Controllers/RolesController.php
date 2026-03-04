@@ -18,7 +18,7 @@ class RolesController extends Controller
     {
         $roles = Role::withCount('permissions')
             ->with('permissions:id,permission_name,resource,action,display_name')
-            ->orderBy('role_id', 'asc') // Default sort by ID (Oldest first)
+            ->orderBy('created_at', 'desc') // Sort by newest created role first
             ->get()
             ->map(function ($role) {
                 return [
@@ -26,6 +26,7 @@ class RolesController extends Controller
                     'name' => $role->role_name,
                     'desc' => $role->description,
                     'count' => $role->permissions_count,
+                    'created_at' => $role->created_at,
                     'permissions' => $role->permissions->map(fn($p) => [
                         'id' => $p->id,
                         'name' => $p->permission_name,
@@ -45,9 +46,12 @@ class RolesController extends Controller
             'display_name' => $p->display_name,
         ]);
 
+        $branches = \App\Models\OfficeBranch::all();
+
         return Inertia::render('team/role/index', [
             'roles' => $roles,
             'allPermissions' => $allPermissions,
+            'branches' => $branches,
         ]);
     }
 

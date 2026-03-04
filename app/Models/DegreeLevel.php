@@ -17,18 +17,64 @@ class DegreeLevel extends Model
     {
         return Attribute::make(
             get: fn () => match (strtolower($this->name)) {
-                'school'            => 'bg-slate-50 text-slate-600 border-slate-200',
-                'high school'       => 'bg-red-50 text-red-600 border-red-200',
-                'certificate'       => 'bg-orange-50 text-orange-600 border-orange-200',
-                'diploma'           => 'bg-emerald-50 text-emerald-600 border-emerald-200',
-                'advance diploma'   => 'bg-indigo-50 text-indigo-600 border-indigo-200',
-                'graduate diploma'  => 'bg-purple-50 text-purple-600 border-purple-200',
-                'bachelor'          => 'bg-rose-50 text-rose-600 border-rose-200',
-                'master'            => 'bg-lime-50 text-lime-700 border-lime-200',
-                'master research'   => 'bg-orange-50 text-orange-700 border-orange-300',
-                'phd'               => 'bg-orange-100 text-orange-800 border-orange-400',
-                'non aqf award'     => 'bg-cyan-50 text-cyan-600 border-cyan-200',
-                default             => 'bg-gray-100 text-gray-700 border-gray-200',
+                 
+                'school' =>
+                    'bg-[var(--crm-grey-backdrop)] 
+                    text-[var(--crm-grey-h4)] 
+                    border-[var(--crm-stroke-light)]',
+
+                'high school' =>
+                    'bg-[var(--crm-danger-25)] 
+                    text-[var(--crm-danger-500)] 
+                    border-[var(--crm-danger-100)]',
+
+                'certificate' =>
+                    'bg-[var(--crm-warning-25)] 
+                    text-[var(--crm-warning-500)] 
+                    border-[var(--crm-warning-100)]',
+
+                'diploma' =>
+                    'bg-[var(--crm-success-25)] 
+                    text-[var(--crm-success-600)] 
+                    border-[var(--crm-success-100)]',
+
+                'advance diploma' =>
+                    'bg-[var(--crm-primary-normal)]/10 
+                    text-[var(--crm-primary-normal)] 
+                    border-[var(--crm-primary-normal)]/20',
+
+                'graduate diploma' =>
+                    'bg-[var(--crm-primary-purple)]/10 
+                    text-[var(--crm-primary-purple)] 
+                    border-[var(--crm-primary-purple)]/20',
+
+                'bachelor' =>
+                    'bg-[var(--crm-morning-light)] 
+                    text-[var(--crm-primary-orange)] 
+                    border-[var(--crm-primary-orange)]/20',
+
+                'master' =>
+                    'bg-[var(--crm-success-50)] 
+                    text-[var(--crm-success-700)] 
+                    border-[var(--crm-success-200)]',
+
+                'master research' =>
+                    'bg-[var(--crm-warning-50)] 
+                    text-[var(--crm-warning-600)] 
+                    border-[var(--crm-warning-200)]',
+
+                'phd' =>
+                    'bg-[var(--crm-warning-100)] 
+                    text-[var(--crm-warning-700)] 
+                    border-[var(--crm-warning-300)]',
+
+                'non aqf award' =>
+                    'bg-[var(--crm-primary-sky)]/10 
+                    text-[var(--crm-primary-sky)] 
+                    border-[var(--crm-primary-sky)]/20',
+
+                default =>
+                    'bg-muted text-muted-foreground border-border',
             },
         );
     }

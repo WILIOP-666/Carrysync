@@ -1,6 +1,6 @@
 import React from 'react';
 import { useForm } from '@inertiajs/react';
-import { Trash2 } from 'lucide-react'; // Pastikan lucide-react sudah terinstall
+import { Trash2 } from 'lucide-react';
 
 interface ScoreEntry {
     other_test_id: number; 
@@ -59,7 +59,7 @@ export default function OtherScoreEdit({ clientId, master_other_tests, existing_
         >
             <div 
                 className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200"
-                onClick={(e) => e.stopPropagation()} // Mencegah modal tutup saat klik area putih
+                onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
                     <h2 className="font-bold text-gray-800 text-lg">Edit Other Test Scores</h2>
@@ -70,7 +70,7 @@ export default function OtherScoreEdit({ clientId, master_other_tests, existing_
                     <div className="max-h-[50vh] overflow-y-auto space-y-4 pr-2 custom-scrollbar">
                         {data.scores.map((score, index) => (
                             <div key={score.other_test_id} className="space-y-1.5">
-                                <label className="text-[11px] font-bold text-gray-600 uppercase tracking-wider block">
+                                <label className="text-sm font-bold text-gray-600 uppercase tracking-wider block">
                                     {score.test_name}
                                 </label>
                                 
@@ -97,14 +97,14 @@ export default function OtherScoreEdit({ clientId, master_other_tests, existing_
                         <button 
                             type="button" 
                             onClick={onClose} 
-                            className="px-6 py-2 rounded-lg border border-gray-200 text-gray-600 font-bold text-[11px] uppercase hover:bg-gray-50 transition-colors"
+                            className="px-6 py-2 rounded-lg border border-gray-200 text-gray-600 font-bold text-sm uppercase hover:bg-gray-50 transition-colors"
                         >
                             Cancel
                         </button>
                         <button 
                             type="submit" 
                             disabled={processing}
-                            className="px-6 py-2 rounded-lg bg-indigo-600 text-white font-bold text-[11px] uppercase hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-100 transition-all"
+                            className="px-6 py-2 rounded-lg bg-indigo-600 text-white font-bold text-sm uppercase hover:bg-indigo-700 disabled:opacity-50 shadow-md shadow-indigo-100 transition-all"
                         >
                             {processing ? 'Saving...' : 'Save'}
                         </button>

@@ -1,118 +1,210 @@
+// pages/partner/detail.tsx
 import { useState } from "react";
 import { Navigation } from "@/components/partner/Navigation";
 import { OrgHeader } from "@/components/partner/OrgHeader";
 import { StatCard } from "@/components/partner/StatCard";
 import { YearlyChart } from "@/components/partner/YearlyChart";
 import { ClientTable } from "@/components/partner/ClientTable";
-import { Button } from '@/components/ui/button';
-import AppLayout from '@/layouts/app-layout';
-import  clients  from '@/routes/clients';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
-import partners from '@/routes/partners';
+import { ProductTable } from "@/components/partner/ProductTable";
+import { ComingSoon } from "@/components/partner/ComingSoon";
+import AppLayout from "@/layouts/app-layout";
+import { type BreadcrumbItem } from "@/types";
+import { Head, usePage } from "@inertiajs/react";
 import {
   ProgressIcon,
   CompletedIcon,
   DiscontinuedIcon,
   EnrolledIcon,
 } from "@/components/partner/Icons";
+import type { ProductRow } from "@/components/partner/ProductTable";
 
-interface Branch {
-    partner_branch_id?: number;
-    name: string;
-    email: string;
-    country: string;
-    city: string;
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+export interface ApplicationRow {
+  id: string | number;
+  name: string;
+  assignee: string;
+  assignee_avatar?: string | null;
+  product: string;
+  workflow: string[];
+  currentStage: string;
+  status: string[];
+  addedOn: string;
+  lastUpdate: string;
 }
 
-interface Partner {
-    partner_id: number;
-    partner_name: string;
-    master_category_id: string;
-    partner_type_id: string;
-    phone: string;
-    currency: string;
-    country: string;
-    bussiness_registration_number: string;
-    commission_report: boolean;
-    street: string;
-    city: string;
-    state: string;
-    zip: string;
-    email: string;
-    fax: string;
-    website: string;
-    url?: string;
-    workflows: Array<{ workflow_id: string }>;
-    partner_branches: Branch[];
+export interface PartnerStats {
+  in_progress: number;
+  completed: number;
+  discontinued: number;
+  enrolled: number;
 }
+
+export interface ProductStats {
+  total: number;
+  enrolled: number;
+  in_progress: number;
+  types: number;
+}
+
+export interface ChartPoint {
+  month: string;
+  inProgress: number;
+  enrolled: number;
+  completed: number;
+  discontinued: number;
+}
+
+interface PartnerSummary {
+  partner_id: number;
+  partner_name: string;
+  email: string;
+  phone: string;
+  website: string;
+  url: string | null;
+  workflows: string[];
+}
+
+interface PageProps {
+  partner: PartnerSummary;
+  applications: ApplicationRow[];
+  stats: PartnerStats;
+  chartData: ChartPoint[];
+  products: ProductRow[];
+  productStats: ProductStats;
+  [key: string]: unknown;
+}
+
+// ── Breadcrumbs ───────────────────────────────────────────────────────────────
 
 const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Partners',
-        href: '#',
-    },
+  { title: "Partners", href: "/partners" },
 ];
 
-export default function show() {
-    const [activeTab, setActiveTab] = useState("Applications");
-    return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Clients" />
-            <div className="min-h-screen bg-white">
-      {/* Organization Header */}
-      <OrgHeader
-        name="Murdoch Institute of Technology"
-        email="mit.wa@murdochinstitute.com"
-        phone="+977 1234567898"
-        website="www.murdochinstitute.wa.edu.au"
-        workflow="Education-Australia"
-      />
+// ── Tab content components ────────────────────────────────────────────────────
 
-      {/* Navigation Tabs */}
-      <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
-
-      {/* Main Content */}
-      <div className="w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            icon={<ProgressIcon />}
-            label="In Progress"
-            value="450"
-            iconBgColor="#FAB55B"
-          />
-          <StatCard
-            icon={<CompletedIcon />}
-            label="Completed"
-            value="25"
-            iconBgColor="#75E0A7"
-          />
-          <StatCard
-            icon={<DiscontinuedIcon />}
-            label="Discontinued"
-            value="12"
-            iconBgColor="#FF8372"
-          />
-          <StatCard
-            icon={<EnrolledIcon />}
-            label="Enrolled"
-            value="45"
-            iconBgColor="#E6DA3D"
-          />
-        </div>
-
-        {/* Yearly Chart */}
-        <div>
-          <YearlyChart />
-        </div>
-
-        {/* Client Table */}
-        <div className="max-h-[600px] overflow-y-auto">
-          <ClientTable />
-        </div>
+function ApplicationsTab({
+  applications,
+  stats,
+  chartData,
+}: {
+  applications: ApplicationRow[];
+  stats: PartnerStats;
+  chartData: ChartPoint[];
+}) {
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={<ProgressIcon />}    label="In Progress"  value={String(stats.in_progress)}  iconBgColor="#FAB55B" />
+        <StatCard icon={<CompletedIcon />}   label="Completed"    value={String(stats.completed)}    iconBgColor="#75E0A7" />
+        <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
+        <StatCard icon={<EnrolledIcon />}    label="Enrolled"     value={String(stats.enrolled)}     iconBgColor="#E6DA3D" />
+      </div>
+      <YearlyChart data={chartData} />
+      <div className="max-h-[600px] overflow-y-auto">
+        <ClientTable applications={applications} />
       </div>
     </div>
-        </AppLayout>
-    );
+  );
+}
+
+function ProductsTab({
+  products,
+  productStats,
+}: {
+  products: ProductRow[];
+  productStats: ProductStats;
+}) {
+  return (
+    <div className="space-y-6">
+      {/* Stat cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M20 7H4a2 2 0 00-2 2v10a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z" />
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 3H8a2 2 0 00-2 2v2h12V5a2 2 0 00-2-2z" />
+            </svg>
+          }
+          label="Total Products"
+          value={String(productStats.total)}
+          iconBgColor="#818CF8"
+        />
+        <StatCard icon={<EnrolledIcon />}    label="Total Enrolled"    value={String(productStats.enrolled)}    iconBgColor="#E6DA3D" />
+        <StatCard icon={<ProgressIcon />}    label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
+        <StatCard
+          icon={
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h10M7 12h10M7 17h6" />
+            </svg>
+          }
+          label="Product Types"
+          value={String(productStats.types)}
+          iconBgColor="#6EE7B7"
+        />
+      </div>
+
+      {/* Product table */}
+      <ProductTable products={products} />
+    </div>
+  );
+}
+
+function TabContent({
+  activeTab,
+  applications,
+  stats,
+  chartData,
+  products,
+  productStats,
+}: {
+  activeTab: string;
+  applications: ApplicationRow[];
+  stats: PartnerStats;
+  chartData: ChartPoint[];
+  products: ProductRow[];
+  productStats: ProductStats;
+}) {
+  if (activeTab === "Applications") {
+    return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
+  }
+  if (activeTab === "Products") {
+    return <ProductsTab products={products} productStats={productStats} />;
+  }
+  return <ComingSoon tabName={activeTab} />;
+}
+
+// ── Page ──────────────────────────────────────────────────────────────────────
+
+export default function show() {
+  const { partner, applications, stats, chartData, products, productStats } =
+    usePage<PageProps>().props;
+  const [activeTab, setActiveTab] = useState("Applications");
+
+  return (
+    <AppLayout breadcrumbs={breadcrumbs}>
+      <Head title={partner.partner_name} />
+      <div className="min-h-screen bg-white">
+        <OrgHeader
+          name={partner.partner_name}
+          email={partner.email}
+          phone={partner.phone}
+          website={partner.website}
+          workflow={partner.workflows.join(", ")}
+          avatarUrl={partner.url ?? undefined}
+        />
+        <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+          <TabContent
+            activeTab={activeTab}
+            applications={applications}
+            stats={stats}
+            chartData={chartData}
+            products={products}
+            productStats={productStats}
+          />
+        </div>
+      </div>
+    </AppLayout>
+  );
 }

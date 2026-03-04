@@ -225,38 +225,38 @@ export default function ManagePermissionsModal({
 
                 <div className="relative w-[96%] max-w-6xl overflow-hidden rounded-lg bg-white shadow-lg">
                     {/* HEADER */}
-                    <div className="flex items-center justify-between border-b bg-gray-100 px-6 py-4">
+                    <div className="flex items-center justify-between border-b border-crm-stroke-hard bg-crm-grey-backdrop px-6 py-4">
                         <div>
-                            <h2 className="text-lg font-semibold">
+                            <h2 className="text-lg font-semibold text-crm-grey-h1">
                                 Manage Permissions
                             </h2>
-                            <p className="text-sm text-gray-600 mt-1">
+                            <p className="text-sm text-crm-grey-h2 mt-1">
                                 View and manage all system permissions organized by module
                             </p>
                         </div>
                         <button onClick={onClose}>
                             <IconAssets
                                 name="Round close"
-                                className="h-5 w-5 text-gray-500 hover:text-gray-700"
+                                className="h-5 w-5 text-crm-grey-muted-text hover:text-crm-grey-h2"
                             />
                         </button>
                     </div>
 
                     {/* SEARCH & ACTIONS */}
-                    <div className="border-b bg-gray-50 px-6 py-4">
+                    <div className="border-b border-crm-stroke-hard bg-crm-selected-table px-6 py-4">
                         <div className="flex items-center justify-between gap-4">
                             {/* Search */}
                             <div className="relative flex-1 max-w-md">
                                 <IconAssets
                                     name="search"
-                                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                                    className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-crm-grey-muted-text"
                                 />
                                 <input
                                     type="text"
                                     placeholder="Search permissions or modules..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2 border rounded-md text-sm"
+                                    className="w-full pl-10 pr-4 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                 />
                             </div>
 
@@ -264,13 +264,13 @@ export default function ManagePermissionsModal({
                             <div className="flex items-center gap-2">
                                 <button
                                     onClick={expandAll}
-                                    className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1 border rounded"
+                                    className="text-sm text-crm-grey-h2 hover:text-crm-grey-h1 px-3 py-1 border border-crm-stroke-hard rounded bg-white hover:bg-crm-grey-backdrop transition-colors"
                                 >
                                     Expand All
                                 </button>
                                 <button
                                     onClick={collapseAll}
-                                    className="text-sm text-gray-600 hover:text-gray-800 px-3 py-1 border rounded"
+                                    className="text-sm text-crm-grey-h2 hover:text-crm-grey-h1 px-3 py-1 border border-crm-stroke-hard rounded bg-white hover:bg-crm-grey-backdrop transition-colors"
                                 >
                                     Collapse All
                                 </button>
@@ -281,8 +281,8 @@ export default function ManagePermissionsModal({
                     {/* BODY */}
                     <div className="max-h-[60vh] overflow-y-auto p-6">
                         {filteredResources.length === 0 ? (
-                            <div className="text-center py-12 text-gray-500">
-                                <IconAssets name="search" className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                            <div className="text-center py-12 text-crm-grey-muted-text">
+                                <IconAssets name="search" className="w-12 h-12 mx-auto mb-3 text-crm-grey-muted-text opacity-50" />
                                 <p>No permissions found</p>
                                 {searchQuery && (
                                     <p className="text-sm mt-1">
@@ -301,7 +301,7 @@ export default function ManagePermissionsModal({
                                             className="border rounded-lg overflow-hidden"
                                         >
                                             {/* Resource Header */}
-                                            <div className="bg-gray-50 hover:bg-gray-100 transition-colors">
+                                            <div className="bg-crm-grey-backdrop hover:bg-crm-stroke-light transition-colors border-b border-crm-stroke-light">
                                                 <div className="px-4 py-3 flex items-center justify-between">
                                                     <button
                                                         onClick={() => toggleResource(resource)}
@@ -309,13 +309,13 @@ export default function ManagePermissionsModal({
                                                     >
                                                         <IconAssets
                                                             name="chevron-down"
-                                                            className={`w-4 h-4 text-gray-500 transition-transform ${expandedResources[resource] ? 'rotate-180' : ''
+                                                            className={`w-4 h-4 text-crm-grey-muted-text transition-transform ${expandedResources[resource] ? 'rotate-180' : ''
                                                                 }`}
                                                         />
-                                                        <span className="font-semibold text-gray-800">
+                                                        <span className="font-semibold text-crm-grey-h1">
                                                             {resource.toUpperCase()}
                                                         </span>
-                                                        <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded border">
+                                                        <span className="text-xs text-crm-grey-h4 bg-white px-2 py-1 rounded border border-crm-stroke-hard">
                                                             {perms.length} permissions
                                                         </span>
                                                     </button>
@@ -324,7 +324,7 @@ export default function ManagePermissionsModal({
                                                             e.stopPropagation();
                                                             handleDeleteModule(resource, perms.length);
                                                         }}
-                                                        className="text-red-600 hover:text-red-800 flex items-center gap-1 text-sm px-3 py-1 border border-red-200 rounded hover:bg-red-50 transition-colors"
+                                                        className="text-crm-danger-600 hover:text-crm-danger-700 flex items-center gap-1 text-sm px-3 py-1 border border-crm-danger-200 hover:bg-crm-danger-50 transition-colors"
                                                         title="Delete entire module"
                                                     >
                                                         <IconAssets name="Trash" className="w-4 h-4" />
@@ -340,11 +340,11 @@ export default function ManagePermissionsModal({
                                                         <div
                                                             key={baseName}
                                                             className={`px-4 py-4 ${index !== Object.entries(groupedByBase).length - 1
-                                                                ? 'border-b border-gray-100'
+                                                                ? 'border-b border-crm-stroke-light'
                                                                 : ''
                                                                 }`}
                                                         >
-                                                            <h4 className="font-medium text-gray-700 mb-3">
+                                                            <h4 className="font-medium text-crm-grey-h2 mb-3">
                                                                 {baseName.split('_').map(word =>
                                                                     word.charAt(0).toUpperCase() + word.slice(1)
                                                                 ).join(' ')}
@@ -356,22 +356,22 @@ export default function ManagePermissionsModal({
                                                                         <div
                                                                             key={action}
                                                                             className={`group flex items-center justify-between p-3 rounded-lg border transition-all ${perm
-                                                                                ? 'bg-green-50 border-green-200 hover:bg-green-100'
-                                                                                : 'bg-gray-50 border-gray-200'
+                                                                                ? 'bg-crm-success-50 border-crm-success-200 hover:bg-crm-success-100'
+                                                                                : 'bg-crm-grey-backdrop border-crm-stroke-light'
                                                                                 }`}
                                                                         >
                                                                             <div className="flex items-center gap-2">
                                                                                 {perm ? (
                                                                                     <>
-                                                                                        <span className="text-green-600 font-bold">✓</span>
-                                                                                        <span className="text-sm font-medium text-gray-700">
+                                                                                        <span className="text-crm-success-600 font-bold">✓</span>
+                                                                                        <span className="text-sm font-medium text-crm-success-700">
                                                                                             {action.charAt(0).toUpperCase() + action.slice(1)}
                                                                                         </span>
                                                                                     </>
                                                                                 ) : (
                                                                                     <>
-                                                                                        <span className="text-gray-300">—</span>
-                                                                                        <span className="text-sm text-gray-400">
+                                                                                        <span className="text-crm-stroke-hard font-bold">—</span>
+                                                                                        <span className="text-sm text-crm-grey-muted-text">
                                                                                             {action.charAt(0).toUpperCase() + action.slice(1)}
                                                                                         </span>
                                                                                     </>
@@ -380,7 +380,7 @@ export default function ManagePermissionsModal({
                                                                             {perm && (
                                                                                 <button
                                                                                     onClick={() => handleDeletePermission(perm)}
-                                                                                    className="opacity-0 group-hover:opacity-100 text-red-600 hover:text-red-800 transition-opacity"
+                                                                                    className="opacity-0 group-hover:opacity-100 text-crm-danger-600 hover:text-crm-danger-700 transition-opacity"
                                                                                     title="Delete this permission"
                                                                                 >
                                                                                     <IconAssets name="Trash" className="w-4 h-4" />
@@ -402,13 +402,13 @@ export default function ManagePermissionsModal({
                     </div>
 
                     {/* FOOTER */}
-                    <div className="flex justify-between items-center border-t px-6 py-4 bg-gray-50">
-                        <div className="text-sm text-gray-600">
+                    <div className="flex justify-between items-center border-t border-crm-stroke-hard px-6 py-4 bg-crm-selected-table">
+                        <div className="text-sm text-crm-grey-h2">
                             Total: {permissions.length} permissions across {Object.keys(groupedPermissions).length} modules
                         </div>
                         <button
                             onClick={onClose}
-                            className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-md text-sm transition-colors"
+                            className="px-6 py-2 rounded-md border border-crm-stroke-hard bg-white text-crm-grey-h2 text-sm font-medium hover:bg-crm-grey-backdrop shadow-sm transition-colors"
                         >
                             Close
                         </button>
