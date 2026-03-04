@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'azure' => [
+        'client_id' => env('MICROSOFT_AZURE_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_AZURE_CLIENT_SECRET'),
+        'redirect' => env('MICROSOFT_AZURE_REDIRECT_URI'),
+        'tenant' => env('MICROSOFT_AZURE_TENANT', 'common'),
+    ],
+
 ];

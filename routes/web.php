@@ -40,6 +40,12 @@ Route::controller(AcceptInvitationController::class)->group(function () {
     Route::post('/invitation/{user}', 'store')->name('invitation.store');
 });
 
+// Microsoft Auth Routes
+Route::prefix('auth/microsoft')->name('auth.microsoft.')->group(function () {
+    Route::get('/redirect', [\App\Http\Controllers\Auth\MicrosoftAuthController::class, 'redirect'])->name('redirect');
+    Route::get('/callback', [\App\Http\Controllers\Auth\MicrosoftAuthController::class, 'callback'])->name('callback');
+});
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
@@ -266,6 +272,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/branch-guideline', 'branchGuideline')->name('branch-guideline');
         Route::get('/pr-guideline', 'prGuideline')->name('pr-guideline');
         Route::get('/qa-guideline', 'qaGuideline')->name('qa-guideline');
+        Route::get('/social-auth', 'socialAuth')->name('social-auth');
+        Route::get('/application-management', 'applicationManagement')->name('application-management');
+        Route::get('/client-management', 'clientManagement')->name('client-management');
+        Route::get('/partners', 'partners')->name('partners');
+        Route::get('/team-permissions', 'teamPermissions')->name('team-permissions');
+        Route::get('/company-branch', 'companyBranch')->name('company-branch');
+        Route::get('/manage-tags', 'manageTags')->name('manage-tags');
     });
 
     Route::prefix('tags')->controller(TagController::class)->name('tags.')->group(function () {

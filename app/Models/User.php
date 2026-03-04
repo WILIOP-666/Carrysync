@@ -89,6 +89,19 @@ class User extends Authenticatable
         return $this->hasMany(TaskFollower::class, 'user_id');
     }
 
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    /**
+     * Get the connected Microsoft account
+     */
+    public function microsoftAccount(): ?SocialAccount
+    {
+        return $this->socialAccounts()->where('provider', 'azure')->first();
+    }
+
     // /**
     //  * Check if user has a specific permission
     //  */
