@@ -7,11 +7,12 @@ import { YearlyChart } from "@/components/partner/YearlyChart";
 import { ClientTable } from "@/components/partner/ClientTable";
 import { ProductTable } from "@/components/partner/ProductTable";
 import { ComingSoon } from "@/components/partner/ComingSoon";
+import { BranchesTab } from "@/components/partner/BranchesTab";
+import type { Branch } from "@/components/partner/BranchesTab";
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, usePage } from "@inertiajs/react";
-import { ChevronLeft } from 'lucide-react';
-
+import { ChevronLeft } from "lucide-react";
 import {
   ProgressIcon,
   CompletedIcon,
@@ -65,6 +66,7 @@ interface PartnerSummary {
   website: string;
   url: string | null;
   workflows: string[];
+  partner_branches?: Branch[];
 }
 
 interface PageProps {
@@ -100,7 +102,8 @@ function ApplicationsTab({
         <StatCard icon={<ProgressIcon />} label="In Progress" value={String(stats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard icon={<CompletedIcon />} label="Completed" value={String(stats.completed)} iconBgColor="#75E0A7" />
         <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
-        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.enrolled)} iconBgColor="#E6DA3D" />
+        {/* TODO : change the value of Enrolled when know what is the value of Enrolled */}
+        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.in_progress)} iconBgColor="#E6DA3D" />
       </div>
       <YearlyChart data={chartData} />
       <div className="max-h-[600px] overflow-y-auto">
@@ -119,7 +122,6 @@ function ProductsTab({
 }) {
   return (
     <div className="space-y-6">
-      {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={
@@ -145,8 +147,6 @@ function ProductsTab({
           iconBgColor="#6EE7B7"
         />
       </div>
-
-      {/* Product table */}
       <ProductTable products={products} />
     </div>
   );
@@ -159,6 +159,7 @@ function TabContent({
   chartData,
   products,
   productStats,
+  branches,
 }: {
   activeTab: string;
   applications: ApplicationRow[];
@@ -166,12 +167,16 @@ function TabContent({
   chartData: ChartPoint[];
   products: ProductRow[];
   productStats: ProductStats;
+  branches: Branch[];
 }) {
   if (activeTab === "Applications") {
     return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
   }
   if (activeTab === "Products") {
     return <ProductsTab products={products} productStats={productStats} />;
+  }
+  if (activeTab === "Branches") {
+    return <BranchesTab branches={branches} />;
   }
   return <ComingSoon tabName={activeTab} />;
 }
@@ -187,6 +192,8 @@ export default function show() {
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title={partner.partner_name} />
       <div className="min-h-screen bg-white">
+
+        {/* Back button */}
         <div className="border-b border-gray-100 px-4 sm:px-6 lg:px-8 py-2">
           <Link
             href="/partners"
@@ -196,6 +203,7 @@ export default function show() {
             Back to Partners
           </Link>
         </div>
+
         <OrgHeader
           name={partner.partner_name}
           email={partner.email}
@@ -213,6 +221,7 @@ export default function show() {
             chartData={chartData}
             products={products}
             productStats={productStats}
+            branches={partner.partner_branches ?? []}
           />
         </div>
       </div>

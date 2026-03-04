@@ -22,6 +22,11 @@ class PartnersController extends Controller
     public function index()
     {
         $partners = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+            ->withCount([
+                'products',
+                'applications as enrolled'    => fn($q) => $q->where('status', 'enrolled'),
+                'applications as in_progress' => fn($q) => $q->where('status', 'in_progress'),
+            ])
             ->get()
             ->map(function ($partner) {
                 return [
@@ -46,9 +51,10 @@ class PartnersController extends Controller
                     'sync'                            => $partner->sync,
                     'workflows'                       => $partner->workflows,
                     'partner_branches'                => $partner->partnerBranches,
-                    'products'                        => $partner->products()->count() ?? 0,
-                    'enrolled'                        => $partner->enrolled ?? 0,
-                    'in_progress'                     => $partner->in_progress ?? 0,
+                    'products'                        => $partner->products_count,
+                    // TODO : change the value of Enrolled when know what is the value of Enrolled
+                    'enrolled'                        => $partner->in_progress,
+                    'in_progress'                     => $partner->in_progress,
                     'added_from'                      => $partner->added_from,
                 ];
             });
@@ -327,6 +333,7 @@ class PartnersController extends Controller
                 'website'      => $partner->website,
                 'url'          => $partner->url ? Storage::url($partner->url) : null,
                 'workflows'    => $partner->workflows->pluck('workflow_name')->toArray(),
+                'partner_branches' => $partner->partnerBranches,
             ],
             'applications' => $applications,
             'stats'        => $stats,

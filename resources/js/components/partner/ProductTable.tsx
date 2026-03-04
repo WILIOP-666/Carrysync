@@ -213,7 +213,8 @@ export function ProductTable({ products }: ProductTableProps) {
                                             className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-semibold"
                                             style={{ backgroundColor: "#D1FAE5", color: "#065F46" }}
                                         >
-                                            {row.enrolled}
+                                            {/* TODO : change the value of Enrolled when know what is the value of Enrolled */}
+                                            {row.in_progress}
                                         </span>
                                     </TableCell>
                                     <TableCell>
