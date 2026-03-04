@@ -71,4 +71,39 @@ class DocumentationController extends Controller
     {
         return Inertia::render('doc/qa-guideline');
     }
+
+    public function socialAuth()
+    {
+        return Inertia::render('doc/social-auth');
+    }
+
+    public function applicationManagement()
+    {
+        return Inertia::render('doc/application-management');
+    }
+
+    public function clientManagement()
+    {
+        return Inertia::render('doc/client-management');
+    }
+
+    public function partners()
+    {
+        return Inertia::render('doc/partners');
+    }
+
+    public function teamPermissions()
+    {
+        return Inertia::render('doc/team-permissions');
+    }
+
+    public function companyBranch()
+    {
+        return Inertia::render('doc/company-branch');
+    }
+
+    public function manageTags()
+    {
+        return Inertia::render('doc/manage-tags');
+    }
 }
