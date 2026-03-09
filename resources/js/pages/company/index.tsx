@@ -27,12 +27,27 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 interface Props {
     branches: Branch[];
+    myBranch: Branch | null;
+    headOfficeBranch: Branch | null;
 }
 
-export default function Company({ branches }: Props) {
+export default function Company({ branches, myBranch, headOfficeBranch }: Props) {
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [addDialogOpen, setAddDialogOpen] = useState(false);
     const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
+    const [searchQuery, setSearchQuery] = useState('');
+
+    const filteredBranches = searchQuery.trim()
+        ? branches.filter((b) => {
+            const q = searchQuery.toLowerCase();
+            return (
+                b.office_name?.toLowerCase().includes(q) ||
+                b.city?.toLowerCase().includes(q) ||
+                b.state?.toLowerCase().includes(q) ||
+                b.emails?.[0]?.email_address?.toLowerCase().includes(q)
+            );
+        })
+        : branches;
 
     const handleEditClick = (branch: Branch) => {
         setSelectedBranch(branch);
@@ -64,12 +79,17 @@ export default function Company({ branches }: Props) {
                 state: formData.state || '',
                 city: formData.city || '',
                 zipcode: formData.zipcode || '',
-                contact_type: formData.contact_type || '',
-                phone_number: formData.phone_number || '',
-                is_prefered_number: formData.is_prefered_number ? 1 : 0,
-                email_type: formData.email_type || '',
-                email_address: formData.email_address || '',
-                is_prefered_email: formData.is_prefered_email ? 1 : 0,
+                phones: formData.phones.map(p => ({
+                    contact_type: p.contact_type || '',
+                    phone_code: p.phone_code || '',
+                    phone_number: p.phone_number || '',
+                    is_prefered: p.is_prefered,
+                })),
+                emails: formData.emails.map(e => ({
+                    email_type: e.email_type || '',
+                    email_address: e.email_address || '',
+                    is_prefered: e.is_prefered,
+                })),
             };
 
             if (formData.files && formData.files.length > 0) {
@@ -130,12 +150,17 @@ export default function Company({ branches }: Props) {
             state: formData.state || '',
             city: formData.city || '',
             zipcode: formData.zipcode || '',
-            contact_type: formData.contact_type || '',
-            phone_number: formData.phone_number || '',
-            is_prefered_number: formData.is_prefered_number ? 1 : 0,
-            email_type: formData.email_type || '',
-            email_address: formData.email_address || '',
-            is_prefered_email: formData.is_prefered_email ? 1 : 0,
+            phones: formData.phones.map(p => ({
+                contact_type: p.contact_type || '',
+                phone_code: p.phone_code || '',
+                phone_number: p.phone_number || '',
+                is_prefered: p.is_prefered,
+            })),
+            emails: formData.emails.map(e => ({
+                email_type: e.email_type || '',
+                email_address: e.email_address || '',
+                is_prefered: e.is_prefered,
+            })),
         };
 
         if (formData.files && formData.files.length > 0) {
@@ -178,6 +203,8 @@ export default function Company({ branches }: Props) {
                                     type="search"
                                     placeholder="Search"
                                     className="pl-9"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
                                 />
                             </div>
                         </div>
@@ -209,9 +236,11 @@ export default function Company({ branches }: Props) {
 
                         <div className="flex flex-col justify-between gap-6 rounded-s bg-white">
                             <BranchTabs
-                                branches={branches}
+                                branches={filteredBranches}
                                 onAddBranch={handleAddBranch}
                                 onEditBranch={handleEditClick}
+                                myBranch={myBranch}
+                                headOfficeBranch={headOfficeBranch}
                             />
                         </div>
                     </TabsContent>

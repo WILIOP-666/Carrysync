@@ -33,12 +33,8 @@ const initialFormData: BranchFormData = {
     state: '',
     city: '',
     zipcode: '',
-    contact_type: '',
-    phone_number: '',
-    is_prefered_number: true,
-    email_type: '',
-    email_address: '',
-    is_prefered_email: true,
+    phones: [{ contact_type: '', phone_code: '', phone_number: '', is_prefered: true }],
+    emails: [{ email_type: '', email_address: '', is_prefered: true }],
 };
 
 export function EditBranchDialog({
@@ -68,12 +64,21 @@ export function EditBranchDialog({
                 state: branch.state || '',
                 city: branch.city || '',
                 zipcode: branch.zipcode || '',
-                contact_type: branch.contact_type || '',
-                phone_number: branch.phone_number || '',
-                is_prefered_number: branch.is_prefered_number ?? true,
-                email_type: branch.email_type || '',
-                email_address: branch.email_address || '',
-                is_prefered_email: branch.is_prefered_email ?? true,
+                phones: branch.phones?.length
+                    ? branch.phones.map((p: any) => ({
+                        contact_type: p.contact_type || '',
+                        phone_code: p.phone_code || '',
+                        phone_number: p.phone_number || '',
+                        is_prefered: p.is_prefered ?? true,
+                    }))
+                    : [{ contact_type: '', phone_code: '', phone_number: '', is_prefered: true }],
+                emails: branch.emails?.length
+                    ? branch.emails.map((e: any) => ({
+                        email_type: e.email_type || '',
+                        email_address: e.email_address || '',
+                        is_prefered: e.is_prefered ?? true,
+                    }))
+                    : [{ email_type: '', email_address: '', is_prefered: true }],
             });
         }
     }, [branch, open]);

@@ -31,12 +31,8 @@ const initialFormData: BranchFormData = {
     state: '',
     city: '',
     zipcode: '',
-    contact_type: '',
-    phone_number: '',
-    is_prefered_number: true,
-    email_type: '',
-    email_address: '',
-    is_prefered_email: true,
+    phones: [{ contact_type: '', phone_code: '', phone_number: '', is_prefered: true }],
+    emails: [{ email_type: '', email_address: '', is_prefered: true }],
 };
 
 export function AddBranchDialog({

@@ -142,8 +142,8 @@ export function BranchFormDialog({
             backgroundColor: state.isSelected
                 ? '#000'
                 : state.isFocused
-                  ? '#f3f4f6'
-                  : 'white',
+                    ? '#f3f4f6'
+                    : 'white',
             color: state.isSelected ? 'white' : '#000',
             '&:active': {
                 backgroundColor: '#000',
@@ -372,39 +372,59 @@ export function BranchFormDialog({
                         <h3 className="text-base font-semibold">
                             Company Brand/Logo
                         </h3>
-                        <div className="flex items-center gap-4">
-                            <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
-                                {formData.files && formData.files.length > 0 ? (
-                                    <img
-                                        src={URL.createObjectURL(
-                                            formData.files[0],
-                                        )}
-                                        alt="Logo preview"
-                                        className="h-full w-full object-cover"
-                                    />
-                                ) : formData.profile_url ? (
-                                    <img
-                                        src={formData.profile_url}
-                                        alt="Logo"
-                                        className="h-full w-full object-cover"
-                                    />
-                                ) : (
-                                    <span className="text-2xl font-bold text-white">
-                                        {formData.office_name
-                                            ? formData.office_name
-                                                  .split(' ')
-                                                  .map((word) =>
-                                                      word
-                                                          .charAt(0)
-                                                          .toUpperCase(),
-                                                  )
-                                                  .join('')
-                                                  .slice(0, 3)
-                                            : 'Co'}
-                                    </span>
+                        <div className="flex flex-col gap-4">
+                            {/* Logo Preview */}
+                            <div className="relative inline-flex self-start">
+                                <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg border border-dashed border-gray-300 p-1">
+                                    {formData.files && formData.files.length > 0 ? (
+                                        <img
+                                            src={URL.createObjectURL(
+                                                formData.files[0],
+                                            )}
+                                            alt="Logo preview"
+                                            className="h-full w-full object-contain rounded-md"
+                                        />
+                                    ) : formData.profile_url ? (
+                                        <img
+                                            src={formData.profile_url}
+                                            alt="Logo"
+                                            className="h-full w-full object-contain rounded-md"
+                                        />
+                                    ) : (
+                                        <span className="text-2xl font-bold text-[#6B7280]">
+                                            {formData.office_name
+                                                ? formData.office_name
+                                                    .split(' ')
+                                                    .map((word) =>
+                                                        word
+                                                            .charAt(0)
+                                                            .toUpperCase(),
+                                                    )
+                                                    .join('')
+                                                    .slice(0, 3)
+                                                : 'Co'}
+                                        </span>
+                                    )}
+                                </div>
+                                {((formData.files && formData.files.length > 0) || formData.profile_url) && (
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            setFormData({ ...formData, files: [], profile_url: '' });
+                                        }}
+                                        className="absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full bg-[#FF4D4F] text-white hover:bg-red-600 transition-colors shadow-sm"
+                                        title="Remove Image"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M18 6 6 18"></path>
+                                            <path d="m6 6 12 12"></path>
+                                        </svg>
+                                    </button>
                                 )}
                             </div>
-                            <div className="flex-1">
+                            <div className="w-full">
                                 <Dropzone
                                     onChange={(files) =>
                                         setFormData({
@@ -412,6 +432,7 @@ export function BranchFormDialog({
                                             files: files,
                                         })
                                     }
+                                    multiple={false}
                                 />
                             </div>
                         </div>
@@ -705,7 +726,7 @@ export function BranchFormDialog({
                         </div>
                     </div>
                 </div>
-                
+
                 <DialogFooter>
                     <Button variant="outline" onClick={handleCancel}>
                         Cancel

@@ -1,4 +1,17 @@
 // Branch type matching your backend structure
+export interface PhoneEntry {
+    contact_type: string;
+    phone_code: string;
+    phone_number: string;
+    is_prefered: boolean;
+}
+
+export interface EmailEntry {
+    email_type: string;
+    email_address: string;
+    is_prefered: boolean;
+}
+
 export interface Branch {
     office_branch_id: number;
     office_name: string;
@@ -15,11 +28,16 @@ export interface Branch {
     state: string;
     city: string;
     zipcode: string;
+    // New array format (frontend)
+    phones?: PhoneEntry[];
+    emails?: EmailEntry[];
+    // Legacy flat fields from backend
     contact_type?: string;
-    phone_number: string;
+    phone_code?: string;
+    phone_number?: string;
     is_prefered_number?: boolean;
     email_type?: string;
-    email_address: string;
+    email_address?: string;
     is_prefered_email?: boolean;
 }
 
@@ -40,10 +58,6 @@ export interface BranchFormData {
     state: string;
     city: string;
     zipcode: string;
-    contact_type: string;
-    phone_number: string;
-    is_prefered_number: boolean;
-    email_type: string;
-    email_address: string;
-    is_prefered_email: boolean;
+    phones: PhoneEntry[];
+    emails: EmailEntry[];
 }
