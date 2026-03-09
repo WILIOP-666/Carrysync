@@ -221,7 +221,7 @@ export default function EmailSettings() {
         <AppLayout breadcrumbs={[]}>
             <Head title="Email Settings" />
 
-            <div className="flex h-full flex-1 flex-col bg-gray-200 pt-2 pl-1">
+            <div className="flex h-full flex-1 flex-col pt-2">
                 {/* Header */}
                 <div className="flex justify-between rounded-sm border-b bg-white px-6 pt-2">
                     <EmailBreadcrumb />
@@ -238,7 +238,7 @@ export default function EmailSettings() {
                 </div>
                 <div>
                     {/* Title and Actions */}
-                    <div className="border-b bg-gray-200 px-6 py-4">
+                    <div className="bg-gray-200 px-6 py-4">
                         <div className="flex items-center justify-between">
                             <div>
                                 <h2 className="text-lg font-semibold text-primary">
@@ -253,7 +253,7 @@ export default function EmailSettings() {
                     </div>
 
                     {/* Search and Filters */}
-                    <div className="flex items-center justify-between bg-white rounded-sm border-b px-6 py-4">
+                    <div className="flex items-center justify-between bg-white rounded-sm px-6 py-4">
                         <Button variant="default"
 
                             onClick={handleAddEmailAccount}
@@ -293,17 +293,7 @@ export default function EmailSettings() {
                     </div>
 
                     {/* Table */}
-                    <div className="bg-white h-full px-6 overflow-hidden">
-                    {paginatedAccounts.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-16">
-                            <p className="mb-2 text-lg text-muted-foreground">
-                                No email accounts found
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                                Try adjusting your search or filters
-                            </p>
-                        </div>
-                    ) : (
+                    <div className="h-full px-4 overflow-hidden">
                         <ContentEmail
                             accounts={paginatedAccounts}
                             selectedIds={selectedIds}
@@ -322,7 +312,6 @@ export default function EmailSettings() {
                             onPageChange={setCurrentPage}
                             onItemsPerPageChange={handleItemsPerPageChange}
                         />
-                    )}
                     </div>
                 </div>
             </div>

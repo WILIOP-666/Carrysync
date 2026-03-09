@@ -17,9 +17,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useNotification } from '@/contexts/NotificationContext';
-import { Check, Copy, MoreVertical } from 'lucide-react';
+import { Check, Copy, MoreVertical,Delete, Trash2, ShieldCheck, ShieldMinus, SquarePen } from 'lucide-react';
 import React from 'react';
 import Pagination from '../ui/pagination';
+import Edit from '@/pages/Workflow/edit';
 
 interface EmailAccountData {
     id: number;
@@ -71,7 +72,7 @@ export function ContentEmail({
     startIndex = 0,
     itemsPerPage = 10,
     totalItems = 0,
-    style = 'border bg-white rounded-xl',
+    style = 'rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden', 
     onPageChange,
     onItemsPerPageChange,
 }: ContentEmailProps) {
@@ -105,7 +106,7 @@ export function ContentEmail({
     };
     const sortedAccounts = React.useMemo(() => {
         if (!sortColumn || !sortDir) return accounts;
-        return[...accounts].sort((a, b) => {
+        return [...accounts].sort((a, b) => {
             const aVal = String(a[sortColumn] || '');
             const bVal = String(b[sortColumn] || '');
             const cmp = aVal.localeCompare(bVal);
@@ -115,39 +116,69 @@ export function ContentEmail({
 
     return (
         <div className={style}>
-            <Table>
+            <Table className="">
                 <TableHeader>
                     <TableRow>
-                        <TableHead className="w-12">
+                        <TableHead className="w-12 ">
                             <Checkbox
                                 checked={selectedIds.length === accounts.length}
                                 onCheckedChange={onSelectAll}
                             />
                         </TableHead>
-                        <TableHead sortable sortDirection={getSortDir('email')} onSort={() => handleSort('email')}>
-                            email id
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('email')}
+                            onSort={() => handleSort('email')}
+                        >
+                            Email Id
                         </TableHead>
-                        <TableHead sortable sortDirection={getSortDir('name')} onSort={() => handleSort('name')}>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('name')}
+                            onSort={() => handleSort('name')}
+                        >
                             Nipuna Email
                         </TableHead>
-                        <TableHead sortable sortDirection={getSortDir('sharedUsers')} onSort={() => handleSort('sharedUsers')}>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('sharedUsers')}
+                            onSort={() => handleSort('sharedUsers')}
+                        >
                             User Sharing
                         </TableHead>
-                        <TableHead sortable sortDirection={getSortDir('status')} onSort={() => handleSort('status')}>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('status')}
+                            onSort={() => handleSort('status')}
+                        >
                             Status
                         </TableHead>
-                        <TableHead className="text-right font-normal text-muted-foreground">
+                        <TableHead>
                             Actions
                         </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {sortedAccounts .map((account) => (
-                        <TableRow
-                            key={account.id}
-                            className="hover:bg-muted/50"
-                        >
-                            <TableCell>
+                    {sortedAccounts.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={6} className="h-32 text-center">
+                                <div className="flex flex-col items-center justify-center py-8">
+                                    <p className="mb-2 text-lg font-medium text-muted-foreground">
+                                        No email accounts found
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Try adjusting your search or filters
+                                    </p>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        sortedAccounts.map((account) => (
+                            <TableRow
+                                key={account.id}
+                                className="hover:bg-muted/50"
+                            >
+                            <TableCell className="">
                                 <Checkbox
                                     checked={selectedIds.includes(account.id)}
                                     onCheckedChange={(checked) =>
@@ -230,28 +261,6 @@ export function ContentEmail({
                             </TableCell>
                             <TableCell>
                                 <div className="">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                        onClick={() => onDelete(account.id)}
-                                    >
-                                        <svg
-                                            width="17"
-                                            height="19"
-                                            viewBox="0 0 17 19"
-                                            fill="none"
-                                            xmlns="http://www.w3.org/2000/svg"
-                                        >
-                                            <path
-                                                d="M11.6668 4.16683V3.50016C11.6668 2.56674 11.6668 2.10003 11.4852 1.74351C11.3254 1.42991 11.0704 1.17494 10.7568 1.01515C10.4003 0.833496 9.93358 0.833496 9.00016 0.833496H7.66683C6.73341 0.833496 6.2667 0.833496 5.91018 1.01515C5.59658 1.17494 5.34161 1.42991 5.18182 1.74351C5.00016 2.10003 5.00016 2.56674 5.00016 3.50016V4.16683M6.66683 8.75016V12.9168M10.0002 8.75016V12.9168M0.833496 4.16683H15.8335M14.1668 4.16683V13.5002C14.1668 14.9003 14.1668 15.6004 13.8943 16.1351C13.6547 16.6055 13.2722 16.988 12.8018 17.2277C12.267 17.5002 11.567 17.5002 10.1668 17.5002H6.50016C5.10003 17.5002 4.39997 17.5002 3.86519 17.2277C3.39478 16.988 3.01233 16.6055 2.77265 16.1351C2.50016 15.6004 2.50016 14.9003 2.50016 13.5002V4.16683"
-                                                stroke="currentColor"
-                                                strokeWidth="1.66667"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            />
-                                        </svg>
-                                    </Button>
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
                                             <Button
@@ -268,6 +277,7 @@ export function ContentEmail({
                                                     onEditClick(account)
                                                 }
                                             >
+                                                <SquarePen className="h-4 w-4" />
                                                 Edit
                                             </DropdownMenuItem>
                                             <DropdownMenuItem
@@ -275,6 +285,11 @@ export function ContentEmail({
                                                     onToggleStatus(account.id)
                                                 }
                                             >
+                                                {account.status === 'active' ? (
+                                                    <ShieldMinus className="h-4 w-4" />
+                                                ) : (
+                                                    <ShieldCheck className="h-4 w-4 text-green-500" />
+                                                )}
                                                 {account.status === 'active'
                                                     ? 'Deactivate'
                                                     : 'Activate'}
@@ -305,24 +320,35 @@ export function ContentEmail({
                                                     )}
                                                 </div>
                                             </DropdownMenuItem>
+
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    onDelete(account.id)
+                                                }
+                                                className="text-destructive"
+                                            >
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                                Delete
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>
                             </TableCell>
                         </TableRow>
-                    ))}
+
+                    )))}
                 </TableBody>
             </Table>
 
             {/* Pagination */}
             {onPageChange && onItemsPerPageChange && (
-                <div className="flex items-center justify-between py-4">
+                <div className="flex items-center justify-between ">
                     <Pagination
-                    totalPages={totalPages}
-                    currentPage={currentPage}
-                    itemsPerPage={itemsPerPage}
-                    onPageChange={onPageChange}
-                    onItemsPerPageChange={onItemsPerPageChange}
+                        totalPages={totalPages}
+                        currentPage={currentPage}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={onPageChange}
+                        onItemsPerPageChange={onItemsPerPageChange}
                     />
                 </div>
             )}
