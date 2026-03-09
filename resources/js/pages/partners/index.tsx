@@ -16,17 +16,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { SortDirection } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
+import HeaderContent from '@/components/ui/header-content';
+import type { Branch, DateFilterValue, DateRange } from '@/components/ui/header-content';
 import {
-    Calendar,
-    ChevronDown,
     Edit,
     Mail,
     MessageSquare,
     MoreHorizontal,
     Plus,
 } from 'lucide-react';
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import Pagination from '@/components/ui/pagination';
 
 interface Workflow {
@@ -57,27 +57,101 @@ interface Partner {
 interface MasterCategory { value: string; label: string; }
 interface PartnerType { value: string; label: string; }
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Partners', href: '/partners' }];
+/** Active server-side filter state echoed back from the controller */
+interface Filters {
+    branch: string | null;
+    date: string | null;
+    date_from: string | null;
+    date_to: string | null;
+}
 
-export default function Index({
-    partnersData = [],
-    workflows = [],
-    masterCategories = [],
-    partnerTypes = [],
-}: {
+interface PageProps {
     partnersData: Partner[];
-    workflows?: Array<{ value: string; label: string }>;
-    masterCategories?: MasterCategory[];
-    partnerTypes?: PartnerType[];
-}) {
+    workflows: Array<{ value: string; label: string }>;
+    masterCategories: MasterCategory[];
+    partnerTypes: PartnerType[];
+    branches: Branch[];
+    filters: Filters;
+    [key: string]: unknown;
+}
+
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Partners', href: '/partners' }];
+const DEFAULT_ITEMS_PER_PAGE = 10;
+
+export default function Index() {
+    const {
+        partnersData = [],
+        workflows = [],
+        masterCategories = [],
+        partnerTypes = [],
+        branches = [],
+        filters = { branch: null, date: null, date_from: null, date_to: null },
+    } = usePage<PageProps>().props;
+
+    // ── Server-side filter state ──────────────────────────────────────────────
+    const [selectedBranch, setSelectedBranch] = useState<string>(filters.branch ?? 'all');
+    const [selectedDate, setSelectedDate] = useState<DateFilterValue | null>(
+        (filters.date as DateFilterValue) ?? null
+    );
+    const [dateRange, setDateRange] = useState<DateRange | null>(
+        filters.date_from && filters.date_to
+            ? { from: filters.date_from, to: filters.date_to }
+            : null
+    );
+
+    const applyServerFilters = useCallback(
+        (overrides: Partial<{
+            branch: string;
+            date: string | null;
+            date_from: string | null;
+            date_to: string | null;
+        }>) => {
+            const params: Record<string, string | undefined> = {
+                branch: overrides.branch ?? selectedBranch,
+                date: overrides.date !== undefined ? (overrides.date ?? undefined) : (selectedDate ?? undefined),
+                date_from: overrides.date_from !== undefined ? (overrides.date_from ?? undefined) : (dateRange?.from ?? undefined),
+                date_to: overrides.date_to !== undefined ? (overrides.date_to ?? undefined) : (dateRange?.to ?? undefined),
+            };
+            if (params.branch === 'all') delete params.branch;
+            Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
+            router.get(route('partners.index'), params as Record<string, string>, {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            });
+        },
+        [selectedBranch, selectedDate, dateRange]
+    );
+
+    const handleBranchChange = (branchId: string) => {
+        setSelectedBranch(branchId);
+        applyServerFilters({ branch: branchId });
+    };
+
+    const handleDateChange = (val: DateFilterValue) => {
+        setSelectedDate(val);
+        if (val !== 'custom') {
+            setDateRange(null);
+            applyServerFilters({ date: val, date_from: null, date_to: null });
+        }
+    };
+
+    const handleDateRangeChange = (range: DateRange) => {
+        setDateRange(range);
+        applyServerFilters({ date: 'custom', date_from: range.from, date_to: range.to });
+    };
+
+    // ── Modal state ───────────────────────────────────────────────────────────
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
+
+    // ── Table filter / sort / pagination state ────────────────────────────────
     const [globalFilter, setGlobalFilter] = useState('');
     const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
     const [sortColumn, setSortColumn] = useState<string | null>(null);
     const [sortDir, setSortDir] = useState<SortDirection>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
 
     useEffect(() => { setCurrentPage(1); }, [itemsPerPage, globalFilter, activeFilters]);
 
@@ -124,32 +198,25 @@ export default function Index({
     }, [partnersData, globalFilter, activeFilters, sortColumn, sortDir]);
 
     const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
-    const pagedPartners = filteredAndSorted.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+    const safePage = Math.min(currentPage, totalPages);
+    const pagedPartners = filteredAndSorted.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Partners" />
 
-            {/* Header */}
-            <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center justify-between px-4 py-3">
-                    <div className="flex items-center gap-2">
-                        <img src="../../Assets/buildings-2.svg" alt="" />
-                        <h1 className="text-sm font-medium text-gray-700">Partners</h1>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Button variant="outline" size="sm" className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700">
-                            Branch: Kathmandu <ChevronDown className="h-3 w-3" />
-                        </Button>
-                        <Button variant="outline" size="sm" className="h-8 gap-1.5 border-gray-300 text-xs text-gray-700">
-                            <Calendar className="h-3 w-3" /> Date <ChevronDown className="h-3 w-3" />
-                        </Button>
-                        <button className="text-gray-400 hover:text-gray-600">
-                            <MoreHorizontal className="h-4 w-4" />
-                        </button>
-                    </div>
-                </div>
-            </div>
+            {/* Header — matches Applications page exactly */}
+            <HeaderContent
+                title="Partners"
+                iconName="buildings-2"
+                branches={branches}
+                selectedBranch={selectedBranch}
+                onBranchChange={handleBranchChange}
+                selectedDate={selectedDate}
+                dateRange={dateRange}
+                onDateChange={handleDateChange}
+                onDateRangeChange={handleDateRangeChange}
+            />
 
             {/* Filters */}
             <div className="px-4 border-b border-gray-200 bg-white">
@@ -160,8 +227,8 @@ export default function Index({
                 />
             </div>
 
-            {/* Main Content */}
-            <div className="bg-gray-50 px-4 py-4">
+            {/* Main Content — matches Applications page layout */}
+            <div className="flex flex-col h-full px-6 py-4">
                 <div className="mb-3">
                     <Button
                         className="h-8 gap-1.5 bg-primary text-xs text-white hover:bg-primary/90"
@@ -192,7 +259,7 @@ export default function Index({
                         <TableBody>
                             {pagedPartners.length ? (
                                 pagedPartners.map((partner) => (
-                                    <TableRow key={partner.partner_id}>
+                                    <TableRow key={partner.partner_id} className="hover:bg-gray-50">
                                         <TableCell><Checkbox /></TableCell>
                                         <TableCell className="font-medium">
                                             <Link href={`/partners/${partner.partner_id}/detail`} className="text-blue-600 hover:text-blue-800 hover:underline">
@@ -200,29 +267,28 @@ export default function Index({
                                             </Link>
                                         </TableCell>
                                         <TableCell>
-                                            <a href={`mailto:${partner.email ?? ''}`} className="text-blue-600 hover:underline">
+                                            <a href={`mailto:${partner.email ?? ''}`} className="text-blue-600 hover:underline text-xs">
                                                 {partner.email ?? '—'}
                                             </a>
                                         </TableCell>
-                                        <TableCell>{partner.sync}</TableCell>
+                                        <TableCell className="text-xs">{partner.sync}</TableCell>
                                         <TableCell>
                                             <div className="flex max-w-[200px] flex-wrap gap-1">
                                                 {partner.workflows?.map((workflow) => (
                                                     <span key={workflow.workflow_id} className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] whitespace-nowrap">
                                                         {workflow.workflow_name}
-                                                        <button className="flex-shrink-0 text-gray-400 hover:text-gray-600">×</button>
                                                     </span>
                                                 ))}
                                             </div>
                                         </TableCell>
-                                        <TableCell>{partner.partner_type}</TableCell>
+                                        <TableCell className="text-xs">{partner.partner_type}</TableCell>
                                         <TableCell>
                                             <div className="text-xs font-medium text-gray-900">{partner.city}</div>
                                             <div className="text-[10px] text-gray-500">{partner.country}</div>
                                         </TableCell>
-                                        <TableCell className="text-center">{partner.products}</TableCell>
-                                        <TableCell className="text-center">{partner.enrolled}</TableCell>
-                                        <TableCell className="text-center">{partner.in_progress}</TableCell>
+                                        <TableCell className="text-center text-xs">{partner.products}</TableCell>
+                                        <TableCell className="text-center text-xs">{partner.enrolled}</TableCell>
+                                        <TableCell className="text-center text-xs">{partner.in_progress}</TableCell>
                                         <TableCell>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
@@ -232,12 +298,12 @@ export default function Index({
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="w-48">
                                                     <DropdownMenuItem onClick={() => setEditingPartner(partner)}>
-                                                        <Edit className="h-4 w-4" /> Edit
+                                                        <Edit className="h-4 w-4 mr-2" /> Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
                                                     <DropdownMenuItem asChild>
                                                         <DeletePartnerButton partnerId={partner.partner_id} partnerName={partner.partner_name} />
                                                     </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
                                                     <DropdownMenuItem onClick={() => console.log('Send email to:', partner.email)}>
                                                         <Mail className="mr-2 h-4 w-4" /> Send Email
                                                     </DropdownMenuItem>
@@ -260,7 +326,7 @@ export default function Index({
                     </Table>
                     <Pagination
                         totalPages={totalPages}
-                        currentPage={currentPage}
+                        currentPage={safePage}
                         onPageChange={setCurrentPage}
                         itemsPerPage={itemsPerPage}
                         onItemsPerPageChange={(count: number) => setItemsPerPage(count)}
@@ -268,7 +334,7 @@ export default function Index({
                 </div>
             </div>
 
-            {/* Add Partner Modal */}
+            {/* Modals */}
             <AddPartnerModal
                 open={isModalOpen}
                 onOpenChange={setIsModalOpen}

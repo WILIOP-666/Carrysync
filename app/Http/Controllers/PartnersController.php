@@ -16,10 +16,7 @@ use Inertia\Inertia;
 
 class PartnersController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
         $partners = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
             ->withCount([
@@ -52,8 +49,7 @@ class PartnersController extends Controller
                     'workflows'                       => $partner->workflows,
                     'partner_branches'                => $partner->partnerBranches,
                     'products'                        => $partner->products_count,
-                    // TODO : change the value of Enrolled when know what is the value of Enrolled
-                    'enrolled'                        => $partner->in_progress,
+                    'enrolled'                        => $partner->enrolled,
                     'in_progress'                     => $partner->in_progress,
                     'added_from'                      => $partner->added_from,
                 ];
@@ -75,11 +71,25 @@ class PartnersController extends Controller
             'value' => (string) $t->partner_type_id,
             'label' => $t->type,
         ]);
+
+        $branches = \App\Models\PartnerBranch::select('partner_branch_id as id', 'branch_name as name')
+            ->distinct()
+            ->get();
+
+        $filters = [
+            'branch'    => $request->get('branch'),
+            'date'      => $request->get('date'),
+            'date_from' => $request->get('date_from'),
+            'date_to'   => $request->get('date_to'),
+        ];
+
         return Inertia::render('partners/index', [
-            'partnersData' => $partners,
-            'workflows' => $workflows,
+            'partnersData'     => $partners,
+            'workflows'        => $workflows,
             'masterCategories' => $masterCategories,
             'partnerTypes'     => $partnerTypes,
+            'branches'         => $branches,
+            'filters'          => $filters,
         ]);
     }
 

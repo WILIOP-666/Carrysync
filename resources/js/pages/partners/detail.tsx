@@ -8,6 +8,11 @@ import { ClientTable } from "@/components/partner/ClientTable";
 import { ProductTable } from "@/components/partner/ProductTable";
 import { ComingSoon } from "@/components/partner/ComingSoon";
 import { BranchesTab } from "@/components/partner/BranchesTab";
+import { AgreementsTab } from "@/components/partner/AgreementsTab";
+import { ContactsTab } from "@/components/partner/ContactsTab";
+import type { Contact } from "@/components/partner/ContactsTab";
+import { NotesTermsTab } from "@/components/partner/NotesTermsTab";
+import type { Note } from "@/components/partner/NotesTermsTab";
 import type { Branch } from "@/components/partner/BranchesTab";
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
@@ -58,6 +63,13 @@ export interface ChartPoint {
   discontinued: number;
 }
 
+export interface AgreementInfo {
+  contract_expiry_date?: string;
+  representing_regions?: string[];
+  commission_percentage?: string;
+  default_super_agent?: string;
+}
+
 interface PartnerSummary {
   partner_id: number;
   partner_name: string;
@@ -67,6 +79,12 @@ interface PartnerSummary {
   url: string | null;
   workflows: string[];
   partner_branches?: Branch[];
+  agreement?: AgreementInfo;
+}
+
+interface SuperAgentOption {
+  value: string;
+  label: string;
 }
 
 interface PageProps {
@@ -76,6 +94,10 @@ interface PageProps {
   chartData: ChartPoint[];
   products: ProductRow[];
   productStats: ProductStats;
+  superAgents?: SuperAgentOption[];
+  contacts?: Contact[];
+  branchOptions?: Array<{ value: string; label: string }>;
+  notes?: Note[];
   [key: string]: unknown;
 }
 
@@ -102,8 +124,7 @@ function ApplicationsTab({
         <StatCard icon={<ProgressIcon />} label="In Progress" value={String(stats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard icon={<CompletedIcon />} label="Completed" value={String(stats.completed)} iconBgColor="#75E0A7" />
         <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
-        {/* TODO : change the value of Enrolled when know what is the value of Enrolled */}
-        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.in_progress)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.enrolled)} iconBgColor="#E6DA3D" />
       </div>
       <YearlyChart data={chartData} />
       <div className="max-h-[600px] overflow-y-auto">
@@ -160,6 +181,12 @@ function TabContent({
   products,
   productStats,
   branches,
+  agreement,
+  superAgents,
+  partnerId,
+  contacts,
+  branchOptions,
+  notes,
 }: {
   activeTab: string;
   applications: ApplicationRow[];
@@ -168,6 +195,12 @@ function TabContent({
   products: ProductRow[];
   productStats: ProductStats;
   branches: Branch[];
+  agreement?: AgreementInfo;
+  superAgents?: SuperAgentOption[];
+  partnerId: number;
+  contacts: Contact[];
+  branchOptions: Array<{ value: string; label: string }>;
+  notes: Note[];
 }) {
   if (activeTab === "Applications") {
     return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
@@ -178,16 +211,61 @@ function TabContent({
   if (activeTab === "Branches") {
     return <BranchesTab branches={branches} />;
   }
+  if (activeTab === "Agreements") {
+    return (
+      <AgreementsTab
+        initialData={{
+          contractExpiryDate: agreement?.contract_expiry_date ?? "",
+          representingRegions: agreement?.representing_regions ?? [],
+          commissionPercentage: agreement?.commission_percentage ?? "0.00",
+          defaultSuperAgent: agreement?.default_super_agent ?? "",
+        }}
+        superAgentOptions={superAgents ?? []}
+        onSave={(data) => {
+          // Wire up your Inertia router.put / axios.post here, e.g.:
+          // router.put(`/partners/${partnerId}/agreement`, data);
+          console.log("Saving agreement for partner", partnerId, data);
+        }}
+        onCancel={() => {
+          // Optionally navigate away or reset
+          console.log("Agreement edit cancelled");
+        }}
+      />
+    );
+  }
+  if (activeTab === "Contacts") {
+    return (
+      <ContactsTab
+        contacts={contacts}
+        partnerId={partnerId}
+        branchOptions={branchOptions}
+        onEmailContact={(c) => console.log("Email contact", c)}
+      />
+    );
+  }
+  if (activeTab === "Notes & Terms") {
+    return (
+      <NotesTermsTab
+        notes={notes}
+        partnerId={partnerId}
+        onDelete={(id) => console.log("Delete note", id)}
+        onEdit={(note) => console.log("Edit note", note)}
+      />
+    );
+  }
   return <ComingSoon tabName={activeTab} />;
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function show() {
-  const { partner, applications, stats, chartData, products, productStats } =
-    usePage<PageProps>().props;
+  const props = usePage<PageProps>().props as PageProps;
+  const { partner, applications, stats, chartData, products, productStats } = props;
+  const superAgents: SuperAgentOption[] = (props.superAgents as SuperAgentOption[]) ?? [];
+  const contacts: Contact[] = (props.contacts as Contact[]) ?? [];
+  const branchOptions: Array<{ value: string; label: string }> = (props.branchOptions as Array<{ value: string; label: string }>) ?? [];
+  const notes: Note[] = (props.notes as Note[]) ?? [];
   const [activeTab, setActiveTab] = useState("Applications");
-
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title={partner.partner_name} />
@@ -222,6 +300,12 @@ export default function show() {
             products={products}
             productStats={productStats}
             branches={partner.partner_branches ?? []}
+            agreement={partner.agreement}
+            superAgents={superAgents}
+            partnerId={partner.partner_id}
+            contacts={contacts}
+            branchOptions={branchOptions}
+            notes={notes}
           />
         </div>
       </div>

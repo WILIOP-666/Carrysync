@@ -47,18 +47,18 @@ function formatDate(ddmmyyyy: string): string {
     if (!day || !month || !year) return ddmmyyyy;
     const date = new Date(year, month - 1, day);
     return new Intl.DateTimeFormat('en-GB', {
-        day:   '2-digit',
+        day: '2-digit',
         month: 'short',
-        year:  'numeric',
+        year: 'numeric',
     }).format(date); // e.g. "24 Sep 2023"
 }
 
 /** Active server-side filter state echoed back from the controller */
 interface Filters {
-    branch:    string | null;
-    date:      string | null;
+    branch: string | null;
+    date: string | null;
     date_from: string | null;
-    date_to:   string | null;
+    date_to: string | null;
 }
 
 interface PageProps {
@@ -66,9 +66,9 @@ interface PageProps {
     branches: Branch[];
     filters: Filters;
     workflows: { id: number; name: string }[];
-    partners:  { id: number; name: string }[];
-    products:  { id: number; name: string }[];
-    clients:   { id: number; name: string }[];
+    partners: { id: number; name: string }[];
+    products: { id: number; name: string }[];
+    clients: { id: number; name: string }[];
     [key: string]: unknown;
 }
 
@@ -77,7 +77,7 @@ export default function ApplicationsIndexPage() {
 
     // ── Server-side filter state (initialised from echoed props) ─────────────
     const [selectedBranch, setSelectedBranch] = React.useState<string>(filters.branch ?? 'all');
-    const [selectedDate,   setSelectedDate]   = React.useState<DateFilterValue | null>(
+    const [selectedDate, setSelectedDate] = React.useState<DateFilterValue | null>(
         (filters.date as DateFilterValue) ?? null
     );
     const [dateRange, setDateRange] = React.useState<DateRange | null>(
@@ -99,10 +99,10 @@ export default function ApplicationsIndexPage() {
             date_to: string | null;
         }>) => {
             const params: Record<string, string | undefined> = {
-                branch:    overrides.branch    ?? selectedBranch,
-                date:      overrides.date      !== undefined ? (overrides.date ?? undefined) : (selectedDate ?? undefined),
+                branch: overrides.branch ?? selectedBranch,
+                date: overrides.date !== undefined ? (overrides.date ?? undefined) : (selectedDate ?? undefined),
                 date_from: overrides.date_from !== undefined ? (overrides.date_from ?? undefined) : (dateRange?.from ?? undefined),
-                date_to:   overrides.date_to   !== undefined ? (overrides.date_to   ?? undefined) : (dateRange?.to   ?? undefined),
+                date_to: overrides.date_to !== undefined ? (overrides.date_to ?? undefined) : (dateRange?.to ?? undefined),
             };
 
             // Strip 'all' and undefined so the URL stays clean
@@ -142,18 +142,18 @@ export default function ApplicationsIndexPage() {
 
     // ── Sort state ───────────────────────────────────────────────────────────
     const [sortColumn, setSortColumn] = React.useState<string | null>(null);
-    const [sortDir,    setSortDir]    = React.useState<SortDirection>(null);
+    const [sortDir, setSortDir] = React.useState<SortDirection>(null);
 
     const handleSort = (col: string) => {
         if (sortColumn !== col) { setSortColumn(col); setSortDir('asc'); }
-        else if (sortDir === 'asc')  setSortDir('desc');
+        else if (sortDir === 'asc') setSortDir('desc');
         else { setSortDir(null); setSortColumn(null); }
     };
 
     const getSortDir = (col: string): SortDirection => sortColumn === col ? sortDir : null;
 
     const [itemsPerPage, setItemsPerPage] = React.useState(DEFAULT_ITEMS_PER_PAGE);
-    const [currentPage,   setCurrentPage]   = React.useState(1);
+    const [currentPage, setCurrentPage] = React.useState(1);
 
     const handleItemsPerPageChange = (newItems: number) => {
         setItemsPerPage(newItems);
@@ -161,10 +161,10 @@ export default function ApplicationsIndexPage() {
     };
 
     // ── Application list state ───────────────────────────────────────────────
-    const [searchQuery,   setSearchQuery]   = React.useState('');
+    const [searchQuery, setSearchQuery] = React.useState('');
     const [activeFilters, setActiveFilters] = React.useState<ActiveFilter[]>([]);
-    const [showModal,     setShowModal]     = React.useState(false);
-    const [editingId,     setEditingId]     = React.useState<string | null>(null);
+    const [showModal, setShowModal] = React.useState(false);
+    const [editingId, setEditingId] = React.useState<string | null>(null);
     const [newApplication, setNewApplication] = React.useState({
         applicationName: '',
         clientName: '',
@@ -185,7 +185,7 @@ export default function ApplicationsIndexPage() {
         if (q) {
             result = result.filter(a =>
                 a.workflow.toLowerCase().includes(q) ||
-                a.product.toLowerCase().includes(q)  ||
+                a.product.toLowerCase().includes(q) ||
                 a.partner.toLowerCase().includes(q)
             );
         }
@@ -198,10 +198,10 @@ export default function ApplicationsIndexPage() {
                     const v = val.toLowerCase();
                     switch (f.field) {
                         case 'workflow': return a.workflow.toLowerCase().includes(v);
-                        case 'status':   return a.status.toLowerCase() === v;
-                        case 'partner':  return a.partner.toLowerCase().includes(v);
-                        case 'product':  return a.product.toLowerCase().includes(v);
-                        default:         return true;
+                        case 'status': return a.status.toLowerCase() === v;
+                        case 'partner': return a.partner.toLowerCase().includes(v);
+                        case 'product': return a.product.toLowerCase().includes(v);
+                        default: return true;
                     }
                 });
             });
@@ -212,7 +212,7 @@ export default function ApplicationsIndexPage() {
             result.sort((a, b) => {
                 const aVal = String(a[sortColumn as keyof Application]);
                 const bVal = String(b[sortColumn as keyof Application]);
-                const cmp  = aVal.localeCompare(bVal);
+                const cmp = aVal.localeCompare(bVal);
                 return sortDir === 'asc' ? cmp : -cmp;
             });
         }
@@ -220,9 +220,9 @@ export default function ApplicationsIndexPage() {
         return result;
     }, [applications, searchQuery, activeFilters, sortColumn, sortDir]);
 
-    const totalPages    = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
-    const safePage      = Math.min(currentPage, totalPages);
-    const pagedRows     = filteredAndSorted.slice(
+    const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
+    const safePage = Math.min(currentPage, totalPages);
+    const pagedRows = filteredAndSorted.slice(
         (safePage - 1) * itemsPerPage,
         safePage * itemsPerPage
     );
@@ -236,7 +236,7 @@ export default function ApplicationsIndexPage() {
         setSearchQuery(q);
         setCurrentPage(1);
     };
-    
+
     const handleEdit = (application: Application) => {
         setEditingId(application.id);
         setNewApplication({
@@ -251,7 +251,7 @@ export default function ApplicationsIndexPage() {
         });
         setShowModal(true);
     };
-    
+
     const handleCloseModal = () => {
         setShowModal(false);
         setEditingId(null);
@@ -266,7 +266,7 @@ export default function ApplicationsIndexPage() {
             startedDate: '',
         });
     };
-    
+
     return (
         <AppLayout breadcrumbs={[]}>
             <Head title="Applications" />
@@ -279,7 +279,7 @@ export default function ApplicationsIndexPage() {
                 selectedDate={selectedDate}
                 dateRange={dateRange}
                 onDateChange={handleDateChange}
-                onDateRangeChange={handleDateRangeChange}/>
+                onDateRangeChange={handleDateRangeChange} />
 
             <div className="flex flex-col h-full px-6">
                 {/* Filters and Actions */}
@@ -298,12 +298,12 @@ export default function ApplicationsIndexPage() {
                                 <TableHead>
                                     <Checkbox />
                                 </TableHead>
-                                <TableHead sortable sortDirection={getSortDir('applicationName')}    onSort={() => handleSort('applicationName')}>Application Name</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('clientName')}    onSort={() => handleSort('clientName')}>Client Name</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('workflow')}    onSort={() => handleSort('workflow')}>Workflow</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('product')}     onSort={() => handleSort('product')}>Product</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('applicationName')} onSort={() => handleSort('applicationName')}>Application Name</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('clientName')} onSort={() => handleSort('clientName')}>Client Name</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('workflow')} onSort={() => handleSort('workflow')}>Workflow</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('product')} onSort={() => handleSort('product')}>Product</TableHead>
                                 <TableHead sortable sortDirection={getSortDir('salesForecast')} onSort={() => handleSort('salesForecast')}>Sales Forecast</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('status')}      onSort={() => handleSort('status')}>Status</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('status')} onSort={() => handleSort('status')}>Status</TableHead>
                                 <TableHead sortable sortDirection={getSortDir('startedDate')} onSort={() => handleSort('startedDate')}>Started Date</TableHead>
                                 <TableHead sortable sortDirection={getSortDir('lastUpdatedDate')} onSort={() => handleSort('lastUpdatedDate')}>Last Updated</TableHead>
                                 <TableHead className="w-12 text-center">Actions</TableHead>
@@ -343,9 +343,9 @@ export default function ApplicationsIndexPage() {
                                     <TableCell className={cn(
                                         "px-4 py-2 w-44 text-gray-900",
                                         application.status === 'In Progress' ? 'bg-purple-100' :
-                                        application.status === 'At halt' ? 'bg-crm-warning-100' :
-                                        application.status === 'Discontinued' ? 'bg-crm-danger-100' :
-                                        application.status === 'Completed' ? 'bg-crm-success-100' : ''
+                                            application.status === 'At halt' ? 'bg-crm-warning-100' :
+                                                application.status === 'Discontinued' ? 'bg-crm-danger-100' :
+                                                    application.status === 'Completed' ? 'bg-crm-success-100' : ''
                                     )}>
                                         {application.status}
                                     </TableCell>
