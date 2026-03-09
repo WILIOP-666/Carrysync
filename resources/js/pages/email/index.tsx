@@ -8,6 +8,14 @@ import {
 } from '@/components/email';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, usePage } from '@inertiajs/react';
@@ -46,7 +54,7 @@ export default function EmailSettings() {
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [copiedId, setCopiedId] = useState<number | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const itemsPerPage = 10;
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     const [formData, setFormData] = useState<FormData>({
         emailId: '',
@@ -80,6 +88,11 @@ export default function EmailSettings() {
         startIndex,
         startIndex + itemsPerPage,
     );
+
+    const handleItemsPerPageChange = (newLimit: number) => {
+        setItemsPerPage(newLimit);
+        setCurrentPage(1);
+    };
 
     const handleEditClick = (emailAccount: EmailAccountWithStatus | any) => {
         const account = accounts.find((a) => a.id === emailAccount.id);
@@ -223,7 +236,7 @@ export default function EmailSettings() {
                         />
                     </div>
                 </div>
-                <div className="roundend-sm bg-white">
+                <div>
                     {/* Title and Actions */}
                     <div className="border-b bg-gray-200 px-6 py-4">
                         <div className="flex items-center justify-between">
@@ -240,10 +253,11 @@ export default function EmailSettings() {
                     </div>
 
                     {/* Search and Filters */}
-                    <div className="flex items-center justify-between rounded-sm border-b px-6 py-4">
-                        <Button
+                    <div className="flex items-center justify-between bg-white rounded-sm border-b px-6 py-4">
+                        <Button variant="default"
+
                             onClick={handleAddEmailAccount}
-                            className="gap-2 bg-cyan-700"
+                            
                         >
                             <Plus className="h-4 w-4" />
                             Add New
@@ -279,6 +293,7 @@ export default function EmailSettings() {
                     </div>
 
                     {/* Table */}
+                    <div className="bg-white h-full px-6 overflow-hidden">
                     {paginatedAccounts.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16">
                             <p className="mb-2 text-lg text-muted-foreground">
@@ -305,8 +320,10 @@ export default function EmailSettings() {
                             itemsPerPage={itemsPerPage}
                             totalItems={filteredAccounts.length}
                             onPageChange={setCurrentPage}
+                            onItemsPerPageChange={handleItemsPerPageChange}
                         />
                     )}
+                    </div>
                 </div>
             </div>
 
