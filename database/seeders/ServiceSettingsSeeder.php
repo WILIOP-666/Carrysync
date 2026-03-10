@@ -25,17 +25,25 @@ class ServiceSettingsSeeder extends Seeder
             $masterCat = MasterCategory::where('category', $item['category'])->first();
 
             if ($masterCat) {
-                ProductType::create([
-                    'master_category_id' => $masterCat->master_category_id,
-                    'type' => $item['type'],
-                    'is_active' => $item['is_active']
-                ]);
+                ProductType::updateOrCreate(
+                    [
+                        'master_category_id' => $masterCat->master_category_id,
+                        'type' => $item['type']
+                    ],
+                    [
+                        'is_active' => $item['is_active']
+                    ]
+                );
 
-                PartnerType::create([
-                    'master_category_id' => $masterCat->master_category_id,
-                    'type' => $item['type'],
-                    'is_active' => $item['is_active']
-                ]);
+                PartnerType::updateOrCreate(
+                    [
+                        'master_category_id' => $masterCat->master_category_id,
+                        'type' => $item['type']
+                    ],
+                    [
+                        'is_active' => $item['is_active']
+                    ]
+                );
             }
         }
 
@@ -49,10 +57,10 @@ class ServiceSettingsSeeder extends Seeder
         ];
 
         foreach ($discontinueData as $reasonName) {
-            DiscontinueReason::create([
-                'reason_name' => $reasonName,
-                'is_active' => true
-            ]);
+            DiscontinueReason::updateOrCreate(
+                ['reason_name' => $reasonName],
+                ['is_active' => true]
+            );
         }
     }
 }

@@ -6,7 +6,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import AddRoleModal from "@/components/team/permissions/AddRoleModal";
 import EditRoleModal from "@/components/team/permissions/EditRoleModal";
 import ManagePermissionsModal from "@/components/team/permissions/ManagePermissionsModal";
-import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
+import { useNotification } from '@/contexts/NotificationContext';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import { type BreadcrumbItem } from '@/types';
 import HeaderContent from '@/components/ui/header-content';
@@ -36,24 +36,19 @@ interface PageProps {
     branches?: any[];
 }
 
-export default function Permissions({ roles, allPermissions, branches = [] }: PageProps) {
+function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps) {
     const [openAddRole, setOpenAddRole] = useState(false);
     const [openEditRole, setOpenEditRole] = useState(false);
     const [openManagePermissions, setOpenManagePermissions] = useState(false);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
-    const [notification, setNotification] = useState<NotificationState | null>(null);
+    const { showNotification } = useNotification();
     const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
 
     // Sorting & Pagination State
     const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const ITEMS_PER_PAGE = 10;
-
-    const showNotification = (type: 'success' | 'error', message: string) => {
-        setNotification({ type, message });
-        setTimeout(() => setNotification(null), 3000);
-    };
 
     // Header Content Filter State
     const [selectedBranch, setSelectedBranch] = useState<string>('all');
@@ -237,6 +232,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
         if (deleteContext.type === 'single') {
             router.delete(`/roles/${deleteContext.id}`, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     showNotification('success', 'Role deleted successfully!');
                     setDeleteContext(null);
@@ -250,6 +246,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
             // BULK DELETE - Backend Endpoint
             router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     showNotification('success', 'Roles deleted successfully!');
                     setSelectedRoles([]);
@@ -289,7 +286,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
     };
 
     return (
-        <AppLayout breadcrumbs={[]}>
+        <>
             <Head title="Permissions" />
             <HeaderContent
                 title="Permissions"
@@ -302,8 +299,6 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                 dateRange={dateRange}
                 onDateRangeChange={handleDateRangeChange}
             />
-
-            <BannerNotification notification={notification} onClose={() => setNotification(null)} />
 
             <ConfirmationDialog
                 open={!!deleteContext}
@@ -357,7 +352,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                         {selectedRoles.length > 0 && (
                             <button
                                 onClick={handleBulkDelete}
-                                className="bg-crm-danger-600 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-danger-700"
+                                className="bg-crm-danger-500 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-danger-700"
                             >
                                 <IconAssets name="Trash" className="w-5 h-5" />
                                 Delete Selected ({selectedRoles.length})
@@ -427,6 +422,14 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                 onSuccess={(msg) => showNotification('success', msg)}
                 onError={(msg) => showNotification('error', msg)}
             />
+        </>
+    );
+}
+
+export default function Permissions(props: PageProps) {
+    return (
+        <AppLayout breadcrumbs={[]}>
+            <PermissionsContent {...props} />
         </AppLayout>
     );
 }

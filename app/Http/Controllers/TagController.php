@@ -66,7 +66,7 @@ class TagController extends Controller
         ]);
 
         // 3. Redirect kembali (Inertia akan otomatis refresh props)
-        return redirect()->back()->with('message', 'Tag Group created successfully.');
+        return redirect()->back();
     }
 
     /**
@@ -95,7 +95,7 @@ class TagController extends Controller
         ]);
 
         // 3. Redirect kembali
-        return redirect()->back()->with('message', 'Tag Item created successfully.');
+        return redirect()->back();
     }
 
     /**
@@ -129,7 +129,7 @@ class TagController extends Controller
             'tags_type_name' => $validated['title']
         ]);
 
-        return redirect()->back()->with('message', 'Tag Group updated successfully.');
+        return redirect()->back();
     }
 
     /**
@@ -165,7 +165,7 @@ class TagController extends Controller
 
         $item->update($updateData);
 
-        return redirect()->back()->with('message', 'Tag Item updated successfully.');
+        return redirect()->back();
     }
 
     /**
@@ -176,7 +176,7 @@ class TagController extends Controller
         // Hapus Group (Item di dalamnya otomatis terhapus karena on delete cascade di migration)
         TagsType::findOrFail($id)->delete();
 
-        return redirect()->back()->with('message', 'Tag Group deleted successfully.');
+        return redirect()->back();
     }
 
     /**
@@ -186,6 +186,6 @@ class TagController extends Controller
     {
         TagsItem::findOrFail($id)->delete();
 
-        return redirect()->back()->with('message', 'Tag Item deleted successfully.');
+        return redirect()->back();
     }
 }

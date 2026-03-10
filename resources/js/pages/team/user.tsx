@@ -4,6 +4,7 @@ import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
 import { type BreadcrumbItem } from '@/types';
 import InviteUserModal, { type UserFormData } from "@/components/team/users/InviteUserModal";
+import EditUserModal from "@/components/team/users/EditUserModal";
 import UserTable from "@/components/team/users/UserTable";
 import MakeUserInactiveModal from "@/components/team/users/MakeUserInactiveModal";
 import HeaderContent from '@/components/ui/header-content';
@@ -37,6 +38,11 @@ import { router } from '@inertiajs/react';
 
 export default function Users({ users, roles: initialRoles, branches: initialBranches, flash }: UsersProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [userToEdit, setUserToEdit] = useState<any>(null);
+
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<any>(null);
 
   // Pagination & Sorting State
   // const [currentPage, setCurrentPage] = useState(1); // REPLACED by pendingPage and registeredPage
@@ -76,18 +82,16 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   };
 
   const badgeStyles: Record<string, string> = {
-    green: "bg-crm-success-50 text-crm-success-700",
-    red: "bg-crm-danger-50 text-crm-danger-700",
-    orange: "bg-crm-warning-50 text-crm-warning-700",
-    yellow: "bg-crm-highlight-shade text-crm-warning-600",
-    blue: "bg-crm-hover-table-selection text-crm-blue-normal",
-    purple: "bg-crm-dropdown-focused-sel text-crm-primary-purple",
-    gray: "bg-crm-grey-backdrop text-crm-grey-h2",
+    green: "bg-crm-success-25 text-crm-success-600 border border-crm-success-100",
+    red: "bg-crm-danger-25 text-crm-danger-600 border border-crm-danger-100",
+    yellow: "bg-crm-warning-25 text-crm-warning-600 border border-crm-warning-100",
+    blue: "bg-crm-hover-table-selection text-crm-primary-normal border border-crm-stroke-hard",
+    gray: "bg-crm-grey-input text-crm-grey-h2 border border-crm-stroke-light",
   };
 
   const statusColorMap: Record<string, string> = {
     'Active': 'green',
-    'Pending': 'orange',
+    'Pending': 'yellow',
     'Inactive': 'red',
     'Expired': 'red'
   };
@@ -151,7 +155,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         const yesterday = new Date(today);
         yesterday.setDate(today.getDate() - 1);
 
-        switch (selectedDate) {
+        switch (selectedDate as any) {
           case 'today':
             matchesDate = userDate.toDateString() === today.toDateString();
             break;
@@ -279,6 +283,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     setIsInviteProcessing(true);
     router.post('/users', userData as any, {
       preserveScroll: true,
+      replace: true,
       onSuccess: () => {
         setIsModalOpen(false);
         setIsInviteProcessing(false);
@@ -292,10 +297,59 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     });
   };
 
+  const [isEditProcessing, setIsEditProcessing] = useState(false);
+  const [deactivationCallbacks, setDeactivationCallbacks] = useState<{
+    onConfirm: (assigneeId: number | null) => void;
+    onCancel: () => void;
+  } | null>(null);
+
+  const handleEditUserSubmit = (userData: any) => {
+    if (!userToEdit) return;
+
+    setIsEditProcessing(true);
+    router.put(`/users/${userToEdit.id}`, userData as any, {
+      preserveScroll: true,
+      replace: true,
+      onSuccess: () => {
+        setIsEditModalOpen(false);
+        setUserToEdit(null);
+        setIsEditProcessing(false);
+      },
+      onError: () => {
+        setIsEditProcessing(false);
+      },
+      onFinish: () => {
+        setIsEditProcessing(false);
+      }
+    });
+  };
+
+  const handleEditUser = (user: any) => {
+    setUserToEdit(user);
+    setIsEditModalOpen(true);
+  };
+
+  const handleDeleteUserClick = (user: any) => {
+    setUserToDelete(user);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!userToDelete) return;
+    router.delete(`/users/${userToDelete.id}`, {
+      preserveScroll: true,
+      onSuccess: () => {
+        setIsDeleteDialogOpen(false);
+        setUserToDelete(null);
+      }
+    });
+  };
+
   const handleResendInvitation = (id: number) => {
     console.log("handleResendInvitation triggered for ID:", id); // DEBUG LOG
     router.post(`/users/${id}/resend`, {}, {
       preserveScroll: true,
+      replace: true,
       onSuccess: () => {
         console.log("Resend invitation success"); // DEBUG LOG
       },
@@ -326,6 +380,13 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   const [isInactiveModalOpen, setIsInactiveModalOpen] = useState(false);
   const [userToDeactivate, setUserToDeactivate] = useState<any>(null);
 
+  const handleTriggerDeactivation = (onConfirm: (id: number | null) => void, onCancel: () => void) => {
+    if (!userToEdit) return;
+    setDeactivationCallbacks({ onConfirm, onCancel });
+    setUserToDeactivate(userToEdit);
+    setIsInactiveModalOpen(true);
+  };
+
   const handleUpdateUser = (id: number, field: string, value: string) => {
     // Intercept "Inactive" status change
     if (field === 'status' && value === 'Inactive') {
@@ -343,6 +404,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
       value
     }, {
       preserveScroll: true,
+      replace: true,
       onSuccess: () => {
         // Optional: Show notification
       }
@@ -350,18 +412,19 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   };
 
   const handleConfirmInactive = (assigneeId: number | null) => {
+    if (deactivationCallbacks) {
+      deactivationCallbacks.onConfirm(assigneeId);
+      setIsInactiveModalOpen(false);
+      setUserToDeactivate(null);
+      setDeactivationCallbacks(null);
+      return;
+    }
+
     if (!userToDeactivate) return;
 
-    // Here we would typically send the assigneeId to the backend
-    // For now, we proceed with the status update to "Inactive"
-    // You might want to pass 'assignee_id' in the payload if backend supports it
-
-    router.put(`/users/${userToDeactivate.id}`, {
-      field: 'status',
-      value: 'Inactive',
-      assignee_id: assigneeId // Send assignee ID if selected
-    }, {
+    router.put(`/users/${userToDeactivate.id}`, { field: 'status', value: 'Inactive', assignee_id: assigneeId } as any, {
       preserveScroll: true,
+      replace: true,
       onSuccess: () => {
         setIsInactiveModalOpen(false);
         setUserToDeactivate(null);
@@ -387,11 +450,11 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         onDateRangeChange={handleDateRangeChange}
       />
 
-      <div className="flex flex-col gap-6 px-6 pt-6">
+      <div className="flex flex-col h-full px-6">
         {/* CONTAINER (Search, Select, Table) */}
-        <div className="bg-white rounded border border-crm-stroke-hard shadow-sm overflow-hidden">
+        <div className="flex flex-col">
           {/* FILTER ROW */}
-          <div className="px-4 py-4 flex flex-wrap justify-between items-center gap-3 border-b border-crm-stroke-hard">
+          <div className="py-4 flex flex-wrap justify-between items-center gap-3 border-b border-crm-stroke-hard">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="relative w-full md:w-64">
                 <IconAssets
@@ -402,7 +465,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                   placeholder="Search Particular"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:ring-2 focus:ring-crm-primary-normal focus:border-crm-primary-normal focus:outline-none"/>
+                  className="w-full pl-9 pr-3 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:ring-2 focus:ring-crm-primary-normal focus:border-crm-primary-normal focus:outline-none" />
               </div>
 
 
@@ -431,7 +494,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
           </div>
 
           {/* INVITE USER */}
-          <div className="border-b px-4 py-3 bg-crm-selected-table flex justify-start">
+          <div className="py-4 flex justify-start">
             <button
               onClick={() => setIsModalOpen(true)}
               className="bg-crm-primary-normal text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 hover:bg-crm-primary-dark-hover transition">
@@ -440,43 +503,48 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
           </div>
 
           {/* TABLES */}
-          <div className="px-4 pb-4 mt-4 space-y-8">
+          <div className="space-y-8 pb-10">
             {/* PENDING USERS TABLE */}
-            {sortedPendingUsers.length > 0 && (
-              <div className="border border-crm-warning-100 rounded-t-lg overflow-hidden">
-                <div className="bg-crm-warning-50 px-4 py-2 border-b border-crm-warning-100 flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-crm-warning-500"></div>
-                  <h3 className="text-sm font-semibold text-crm-warning-700">Pending & Expired Users</h3>
+            <div className="bg-white rounded-xl border border-crm-stroke-hard shadow-sm overflow-hidden">
+              <div className="bg-crm-warning-50 px-4 py-2 border-b border-crm-warning-100 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-crm-warning-500"></div>
+                <h3 className="text-sm font-semibold text-crm-warning-700">Pending & Expired Users</h3>
+                {sortedPendingUsers.length > 0 && (
                   <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-warning-600 rounded-full border border-crm-warning-200">
                     {sortedPendingUsers.length}
                   </span>
-                </div>
-                <UserTable
-                  users={paginatedPendingUsers}
-                  newUserId={flash?.new_user_id}
-                  badgeStyles={badgeStyles}
-                  sortConfig={pendingSortConfig}
-                  onSort={handlePendingSort}
-                  roles={sortedRoles}
-                  branches={sortedBranches}
-                  statusOptions={statusOptions}
-                  onUpdateUser={handleUpdateUser}
-                  onResendInvitation={handleResendInvitation}
-                  currentPage={pendingPage}
-                  totalPages={totalPendingPages}
-                  onPageChange={setPendingPage}
-                />
+                )}
               </div>
-            )}
+              <UserTable
+                users={paginatedPendingUsers}
+                newUserId={flash?.new_user_id}
+                badgeStyles={badgeStyles}
+                sortConfig={pendingSortConfig}
+                onSort={handlePendingSort}
+                roles={sortedRoles}
+                branches={sortedBranches}
+                statusOptions={statusOptions}
+                onUpdateUser={handleUpdateUser}
+                onResendInvitation={handleResendInvitation}
+                onEdit={handleEditUser}
+                onDeleteUser={handleDeleteUserClick}
+                currentPage={pendingPage}
+                totalPages={totalPendingPages}
+                onPageChange={setPendingPage}
+                emptyStateVariant={searchQuery ? 'search' : 'pending'}
+              />
+            </div>
 
             {/* REGISTERED USERS TABLE */}
-            <div className="border border-crm-stroke-hard rounded-t-lg overflow-hidden">
+            <div className="bg-white rounded-xl border border-crm-stroke-hard shadow-sm overflow-hidden">
               <div className="bg-crm-selected-table px-4 py-2 border-b border-crm-stroke-hard flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-crm-primary-normal"></div>
                 <h3 className="text-sm font-semibold text-crm-grey-h1">Registered Users</h3>
-                <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
-                  {sortedRegisteredUsers.length}
-                </span>
+                {sortedRegisteredUsers.length > 0 && (
+                  <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
+                    {sortedRegisteredUsers.length}
+                  </span>
+                )}
               </div>
               <UserTable
                 users={paginatedRegisteredUsers}
@@ -489,9 +557,12 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 statusOptions={statusOptions}
                 onUpdateUser={handleUpdateUser}
                 onResendInvitation={handleResendInvitation}
+                onEdit={handleEditUser}
+                onDeleteUser={handleDeleteUserClick}
                 currentPage={registeredPage}
                 totalPages={totalRegisteredPages}
                 onPageChange={setRegisteredPage}
+                emptyStateVariant={searchQuery ? 'search' : 'registered'}
               />
             </div>
           </div>
@@ -524,12 +595,55 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         }}
       />
 
+      {/* DELETE CONFIRMATION DIALOG */}
+      <ConfirmationDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        title="Delete User"
+        description={`Are you sure you want to delete ${userToDelete?.name}? This action cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="destructive"
+        onConfirm={handleConfirmDelete}
+      />
+
+      {/* EDIT USER MODAL */}
+      <EditUserModal
+        key={`edit-modal-${userToEdit?.id || 'empty'}`}
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setUserToEdit(null);
+        }}
+        onSubmit={handleEditUserSubmit}
+        onTriggerDeactivation={handleTriggerDeactivation}
+        roles={sortedRoles}
+        branches={sortedBranches}
+        badgeStyles={badgeStyles}
+        isLoading={isEditProcessing}
+        initialData={userToEdit ? {
+          name: userToEdit.name,
+          email: userToEdit.email,
+          title: userToEdit.title || "",
+          role: userToEdit.roles?.[0]?.label || userToEdit.roles?.[0]?.role_name || "",
+          branch: userToEdit.branch?.label || userToEdit.branch?.office_name || "",
+          status: userToEdit.status?.label || "Active",
+        } : null}
+      />
+
       {/* MAKE USER INACTIVE MODAL */}
       <MakeUserInactiveModal
         isOpen={isInactiveModalOpen}
-        onClose={() => setIsInactiveModalOpen(false)}
+        onClose={() => {
+          if (deactivationCallbacks) {
+            deactivationCallbacks.onCancel();
+          }
+          setIsInactiveModalOpen(false);
+          setUserToDeactivate(null);
+          setDeactivationCallbacks(null);
+        }}
         onConfirm={handleConfirmInactive}
-        users={users} // Pass all users potentially, or filter in the parent
+        users={users}
         userToDeactivate={userToDeactivate}
         isLoading={false}
       />

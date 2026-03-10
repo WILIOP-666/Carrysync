@@ -34,8 +34,10 @@ export default function ManageTags({ tagGroups = [] }: Props) {
     const bottomInputRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        if (isAddingType && bottomInputRef.current) {
-            bottomInputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (isAddingType) {
+            setTimeout(() => {
+                window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+            }, 100);
         }
     }, [isAddingType]);
 
@@ -60,7 +62,8 @@ export default function ManageTags({ tagGroups = [] }: Props) {
         router.put(`/tags/${groupId}`, {
             title: newTitle
         }, {
-            preserveScroll: true // Keep scroll position
+            preserveScroll: true, // Keep scroll position
+            replace: true
         });
     };
 
@@ -74,6 +77,7 @@ export default function ManageTags({ tagGroups = [] }: Props) {
             title: newTypeName
         }, {
             preserveScroll: true, // IMPORTANT: Prevent scrolling to top
+            replace: true,
             onSuccess: () => {
                 setNewTypeName("");     // Reset input
                 setIsAddingType(false); // Close input form below

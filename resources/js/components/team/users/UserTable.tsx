@@ -5,7 +5,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Mail, RefreshCw, MoreHorizontal, ShieldAlert, CheckCircle2, ChevronRight, XCircle, Search } from "lucide-react";
+import { ChevronDown, Mail, RefreshCw, MoreHorizontal, MoreVertical, ShieldAlert, CheckCircle2, ChevronRight, XCircle, Search, Eye, Pencil, Trash2 } from "lucide-react";
 import {
     Tooltip,
     TooltipContent,
@@ -22,8 +22,8 @@ interface User {
     name: string;
     email: string;
     title: string;
-    roles: { label: string; color: string }[];
-    branch: { label: string; color: string };
+    roles: { label: string; color: string; role_name?: string }[];
+    branch: { label: string; color: string; office_name?: string };
     status: { label: string; color: string };
 }
 
@@ -38,10 +38,12 @@ interface UserTableProps {
     onUpdateUser?: (id: number, field: string, value: string) => void;
     onResendInvitation?: (id: number) => void;
     onEdit?: (user: User) => void;
+    onDeleteUser?: (user: User) => void;
     newUserId?: number;
     currentPage: number;
     totalPages: number;
     onPageChange: (page: number) => void;
+    emptyStateVariant?: 'search' | 'pending' | 'registered';
 }
 
 const getInitials = (name: string) => {
@@ -79,10 +81,12 @@ export default function UserTable({
     onUpdateUser,
     onResendInvitation,
     onEdit,
+    onDeleteUser,
     newUserId,
     currentPage,
     totalPages,
-    onPageChange
+    onPageChange,
+    emptyStateVariant = 'search'
 }: UserTableProps) {
     const columns = [
         { key: 'name', label: 'Name' },
@@ -103,7 +107,7 @@ export default function UserTable({
                             {columns.map((col) => (
                                 <TableHead
                                     key={col.key}
-                                    className="font-medium text-gray-600"
+                                    className="font-semibold text-crm-grey-h1"
                                     sortable={col.sortable !== false}
                                     sortDirection={sortConfig?.key === col.key ? sortConfig.direction as SortDirection : null}
                                     onSort={() => col.sortable !== false && onSort(col.key)}
@@ -117,14 +121,27 @@ export default function UserTable({
                     <TableBody>
                         {users.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={7} className="px-4 py-12 text-center text-gray-500">
+                                <TableCell colSpan={7} className="px-4 py-8 text-center text-crm-grey-muted-text">
                                     <div className="flex flex-col items-center justify-center">
-                                        <div className="flex items-center justify-center w-12 h-12 border border-gray-200 rounded-xl mb-4 bg-white shadow-sm">
-                                            <Search className="size-6 text-gray-400" strokeWidth={1.5} />
+                                        <div className="flex items-center justify-center w-12 h-12 border border-crm-stroke-light rounded-xl mb-4 bg-white shadow-sm">
+                                            {emptyStateVariant === 'search' ? (
+                                                <Search className="size-6 text-crm-grey-muted-text opacity-50" strokeWidth={1.5} />
+                                            ) : (
+                                                <IconAssets
+                                                    name={emptyStateVariant === 'registered' ? "profile-2user" : "Team"}
+                                                    className="w-6 h-6 text-crm-grey-muted-text opacity-50"
+                                                />
+                                            )}
                                         </div>
-                                        <h3 className="text-base font-semibold text-gray-900">No Result Found</h3>
+                                        <h3 className="text-base font-semibold text-crm-grey-h1">
+                                            {emptyStateVariant === 'search' ? "No Result Found" :
+                                                emptyStateVariant === 'pending' ? "No Pending Invitations" :
+                                                    "No Registered Users"}
+                                        </h3>
                                         <p className="max-w-xs mx-auto mt-1 text-[15px]">
-                                            Please try a different keyword.
+                                            {emptyStateVariant === 'search' ? "Please try a different keyword." :
+                                                emptyStateVariant === 'pending' ? "There are no pending or expired invitations right now." :
+                                                    "There are no active users in the system."}
                                         </p>
                                     </div>
                                 </TableCell>
@@ -137,7 +154,7 @@ export default function UserTable({
                                         className={user.id === newUserId ? 'bg-green-50' : ''}
                                     >
                                         <TableCell>
-                                            <div className="flex items-center gap-2 font-medium text-gray-900">
+                                            <div className="flex items-center gap-2 font-medium text-crm-grey-h1">
                                                 {user.avatar ? (
                                                     <img
                                                         src={user.avatar}
@@ -153,175 +170,107 @@ export default function UserTable({
                                             </div>
                                         </TableCell>
 
-                                        <TableCell className="text-blue-600">
+                                        <TableCell className="text-crm-blue-normal hover:text-crm-blue-dark-hover">
                                             {user.email}
                                         </TableCell>
 
-                                        <TableCell className="text-gray-600">{user.title}</TableCell>
+                                        <TableCell className="text-crm-grey-h2">{user.title}</TableCell>
 
                                         <TableCell>
                                             <div className="flex flex-wrap gap-1">
-                                                {/* Primary Role with Dropdown */}
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger className="outline-none">
+                                                {user.roles.length > 0 ? (
+                                                    user.roles.map((role, rIndex) => (
                                                         <span
-                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.roles[0]?.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80`}
+                                                            key={rIndex}
+                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-crm-grey-backdrop text-crm-grey-h2"}`}
                                                         >
-                                                            {user.roles[0]?.label || 'No Role'}
-                                                            <ChevronDown className="w-3 h-3 opacity-50" />
+                                                            {role.label || role.role_name}
                                                         </span>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="start">
-                                                        {roles.map((role) => (
-                                                            <DropdownMenuItem
-                                                                key={role.id || role.role_name}
-                                                                onClick={() => onUpdateUser?.(user.id, 'role', role.role_name)}
-                                                                className="focus:bg-transparent" // Remove default hover bg to let badge shine
-                                                            >
-                                                                <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                    {role.role_name}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        ))}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-
-                                                {/* Secondary Roles (Static for now) */}
-                                                {user.roles.slice(1).map((role, rIndex) => (
-                                                    <span
-                                                        key={rIndex}
-                                                        className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-gray-100 text-gray-700"}`}
-                                                    >
-                                                        {role.label}
+                                                    ))
+                                                ) : (
+                                                    <span className="px-3 py-1 rounded-full text-xs bg-crm-grey-backdrop text-crm-grey-h2">
+                                                        No Role
                                                     </span>
-                                                ))}
+                                                )}
                                             </div>
                                         </TableCell>
 
                                         <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger className="outline-none">
-                                                    <span
-                                                        className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.branch.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80 w-fit`}
-                                                    >
-                                                        {user.branch.label}
-                                                        <ChevronDown className="w-3 h-3 opacity-50" />
-                                                    </span>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="start" className="max-h-60 overflow-y-auto">
-                                                    {branches.map((branch) => (
-                                                        <DropdownMenuItem
-                                                            key={branch.id || branch.office_name}
-                                                            onClick={() => onUpdateUser?.(user.id, 'branch', branch.office_name)}
-                                                            className="focus:bg-transparent"
-                                                        >
-                                                            <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[branch.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                {branch.office_name}
-                                                            </span>
-                                                        </DropdownMenuItem>
-                                                    ))}
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                            <span
+                                                className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.branch.color] || "bg-crm-grey-backdrop text-crm-grey-h2"} flex items-center gap-1 w-fit`}
+                                            >
+                                                {user.branch.label}
+                                            </span>
                                         </TableCell>
 
                                         <TableCell>
-                                            {user.status.label === 'Pending' || user.status.label === 'Expired' ? (
-                                                <span
-                                                    className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 w-fit cursor-not-allowed`}
-                                                >
-                                                    {user.status.label}
-                                                </span>
-                                            ) : (
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger className="outline-none">
-                                                        <span
-                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80 w-fit`}
-                                                        >
-                                                            {user.status.label}
-                                                            <ChevronDown className="w-3 h-3 opacity-50" />
-                                                        </span>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="start">
-                                                        {statusOptions.map((status) => {
-                                                            // Map status to color
-                                                            const colorMap: Record<string, string> = {
-                                                                'Active': 'green',
-                                                                'Pending': 'orange',
-                                                                'Inactive': 'red',
-                                                                'Expired': 'red'
-                                                            };
-                                                            const color = colorMap[status] || 'gray';
-
-                                                            return (
-                                                                <DropdownMenuItem
-                                                                    key={status}
-                                                                    onClick={() => onUpdateUser?.(user.id, 'status', status)}
-                                                                    className="focus:bg-transparent"
-                                                                >
-                                                                    <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                        {status}
-                                                                    </span>
-                                                                </DropdownMenuItem>
-                                                            );
-                                                        })}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            )}
+                                            <span
+                                                className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.label === 'Pending' ? 'yellow' : (user.status.label === 'Inactive' || user.status.label === 'Expired' ? 'red' : 'green')] || "bg-crm-grey-backdrop text-crm-grey-h2"} flex items-center gap-1 w-fit cursor-not-allowed`}
+                                            >
+                                                {user.status.label}
+                                            </span>
                                         </TableCell>
 
                                         <TableCell className="text-center">
-                                            {user.status.label === 'Pending' ? (
-                                                <TooltipProvider>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <button
-                                                                disabled
-                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md text-gray-400 opacity-50 cursor-not-allowed"
-                                                            >
-                                                                <Mail className="w-5 h-5" />
-                                                            </button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>Invitation Pending</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            ) : user.status.label === 'Expired' ? (
-                                                <TooltipProvider>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <button
-                                                                onClick={() => {
-                                                                    console.log("Button 'Mail' clicked for user:", user.id); // DEBUG LOG
-                                                                    onResendInvitation?.(user.id)
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <button className="flex items-center justify-center p-1 mx-auto text-crm-grey-muted-text hover:text-crm-primary-normal transition-colors rounded-md hover:bg-crm-grey-background">
+                                                        <MoreVertical className="w-5 h-5" />
+                                                    </button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="w-[160px]">
+                                                    {user.status.label === 'Pending' || user.status.label === 'Expired' ? (
+                                                        <>
+                                                            <DropdownMenuItem
+                                                                onClick={(e) => {
+                                                                    if (user.status.label === 'Pending') e.preventDefault();
+                                                                    else onResendInvitation?.(user.id);
                                                                 }}
-                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-700"
+                                                                disabled={user.status.label === 'Pending'}
+                                                                className={user.status.label === 'Pending' ? 'pointer-events-none opacity-50 text-crm-grey-muted-text' : 'cursor-pointer'}
                                                             >
-                                                                <Mail className="w-5 h-5" />
-                                                            </button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>Resend Invitation (New Link)</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            ) : (
-                                                <TooltipProvider>
-                                                    <Tooltip delayDuration={300}>
-                                                        <TooltipTrigger asChild>
-                                                            <button
+                                                                <Mail className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                Resend
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                onClick={(e) => {
+                                                                    if (user.status.label === 'Pending') e.preventDefault();
+                                                                    else onEdit?.(user);
+                                                                }}
+                                                                disabled={user.status.label === 'Pending'}
+                                                                className={user.status.label === 'Pending' ? 'pointer-events-none opacity-50 text-crm-grey-muted-text' : 'cursor-pointer'}
+                                                            >
+                                                                <Pencil className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer opacity-50 pointer-events-none"
+                                                                onClick={() => { /* View Logic */ }}
+                                                            >
+                                                                <Eye className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                View
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
                                                                 onClick={() => onEdit?.(user)}
-                                                                className="p-1 text-gray-400 hover:text-primary transition-colors"
+                                                                className="cursor-pointer"
                                                             >
-                                                                <IconAssets name="Edit" className="w-4 h-4" />
-                                                            </button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>Edit User</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            )}
+                                                                <Pencil className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
+                                                    <DropdownMenuItem
+                                                        onClick={() => onDeleteUser?.(user)}
+                                                        className="text-crm-danger-500 focus:text-crm-danger-500 focus:bg-red-50 cursor-pointer"
+                                                    >
+                                                        <Trash2 className="w-4 h-4 inline-block mr-2 text-crm-danger-500" strokeWidth={2} />
+                                                        Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -332,16 +281,12 @@ export default function UserTable({
             </div>
 
             {/* Pagination Footer */}
-            {
-                totalPages > 1 && (
-                    <Pagination
-                        currentPage={currentPage}
-                        totalPages={totalPages}
-                        onPageChange={onPageChange}
-                        className="border-t-0"
-                    />
-                )
-            }
+            <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages > 0 ? totalPages : 1}
+                onPageChange={onPageChange}
+                className="border-t-0"
+            />
         </div >
     );
 }

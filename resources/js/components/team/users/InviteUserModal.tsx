@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { IconAssets } from "@/components/icon-assets";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { usePage } from '@inertiajs/react';
 import {
     Select,
@@ -40,12 +42,23 @@ export default function InviteUserModal({
 }: InviteUserModalProps) {
     const { errors: serverErrors } = usePage<any>().props;
 
-    // Lock body scroll when modal is open
+    // Lock body scroll and reset state when modal is open
     useEffect(() => {
         if (isOpen) {
             const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
             document.body.style.paddingRight = `${scrollbarWidth}px`;
             document.body.style.overflow = 'hidden';
+
+            // Wipe stale React state on open
+            setFormData({
+                name: "",
+                email: "",
+                title: "",
+                role: "",
+                branch: "",
+                status: "Pending",
+            });
+            setErrors({});
         } else {
             document.body.style.overflow = '';
             document.body.style.paddingRight = '';
@@ -139,16 +152,16 @@ export default function InviteUserModal({
             {/* Modal */}
             <div className="relative bg-white rounded-lg shadow-xl w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <div className="flex items-center justify-between p-6 border-b border-crm-stroke-hard">
                     <div className="flex items-center gap-2">
-                        <IconAssets name="send-01" className="w-5 h-5 text-[#4747A4]" />
-                        <h2 className="text-xl font-semibold text-gray-800">
+                        <IconAssets name="send-01" className="w-5 h-5 text-crm-primary-normal" />
+                        <h2 className="text-xl font-semibold text-crm-grey-h1">
                             Invite New User
                         </h2>
                     </div>
                     <button
                         onClick={handleClose}
-                        className="text-gray-400 hover:text-gray-600 transition"
+                        className="text-crm-grey-muted-text hover:text-crm-grey-h1 transition"
                     >
                         <IconAssets name="Round close" className="w-5 h-5" />
                     </button>
@@ -161,22 +174,22 @@ export default function InviteUserModal({
                         <div className="relative">
                             <label
                                 htmlFor="name"
-                                className="block text-sm font-medium text-gray-700 mb-1"
+                                className="block text-sm font-medium text-crm-grey-h2 mb-1"
                             >
-                                Full Name <span className="text-red-500">*</span>
+                                Full Name <span className="text-crm-danger-500">*</span>
                             </label>
-                            <input
+                            <Input
                                 type="text"
                                 id="name"
                                 name="name"
                                 value={formData.name}
                                 onChange={handleInputChange}
                                 placeholder="Enter full name"
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.name || serverErrors.name ? "border-red-500" : "border-gray-300"
+                                className={`w-full px-3 h-9 shadow-none border rounded-md focus:ring-1 focus:ring-crm-primary-normal focus:outline-none focus:border-crm-primary-normal ${errors.name || serverErrors.name ? "border-crm-danger-500" : "border-crm-stroke-hard"
                                     }`}
                             />
                             {(errors.name || serverErrors.name) && (
-                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.name || serverErrors.name}</p>
+                                <p className="absolute -bottom-5 left-0 text-crm-danger-500 text-xs">{errors.name || serverErrors.name}</p>
                             )}
                         </div>
 
@@ -184,22 +197,22 @@ export default function InviteUserModal({
                         <div className="relative">
                             <label
                                 htmlFor="email"
-                                className="block text-sm font-medium text-gray-700 mb-1"
+                                className="block text-sm font-medium text-crm-grey-h2 mb-1"
                             >
-                                Email Address <span className="text-red-500">*</span>
+                                Email Address <span className="text-crm-danger-500">*</span>
                             </label>
-                            <input
+                            <Input
                                 type="email"
                                 id="email"
                                 name="email"
                                 value={formData.email}
                                 onChange={handleInputChange}
                                 placeholder="user@example.com"
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.email || serverErrors.email ? "border-red-500" : "border-gray-300"
+                                className={`w-full px-3 h-9 shadow-none border rounded-md focus:ring-1 focus:ring-crm-primary-normal focus:outline-none focus:border-crm-primary-normal ${errors.email || serverErrors.email ? "border-crm-danger-500" : "border-crm-stroke-hard"
                                     }`}
                             />
                             {(errors.email || serverErrors.email) && (
-                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.email || serverErrors.email}</p>
+                                <p className="absolute -bottom-5 left-0 text-crm-danger-500 text-xs">{errors.email || serverErrors.email}</p>
                             )}
                         </div>
 
@@ -207,22 +220,22 @@ export default function InviteUserModal({
                         <div className="relative">
                             <label
                                 htmlFor="title"
-                                className="block text-sm font-medium text-gray-700 mb-1"
+                                className="block text-sm font-medium text-crm-grey-h2 mb-1"
                             >
-                                Job Title <span className="text-red-500">*</span>
+                                Job Title <span className="text-crm-danger-500">*</span>
                             </label>
-                            <input
+                            <Input
                                 type="text"
                                 id="title"
                                 name="title"
                                 value={formData.title}
                                 onChange={handleInputChange}
                                 placeholder="e.g., Manager, Clerk, Editor"
-                                className={`w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-[#4747A4] focus:border-transparent ${errors.title || serverErrors.title ? "border-red-500" : "border-gray-300"
+                                className={`w-full px-3 h-9 shadow-none border rounded-md focus:ring-1 focus:ring-crm-primary-normal focus:outline-none focus:border-crm-primary-normal ${errors.title || serverErrors.title ? "border-crm-danger-500" : "border-crm-stroke-hard"
                                     }`}
                             />
                             {(errors.title || serverErrors.title) && (
-                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.title || serverErrors.title}</p>
+                                <p className="absolute -bottom-5 left-0 text-crm-danger-500 text-xs">{errors.title || serverErrors.title}</p>
                             )}
                         </div>
 
@@ -230,15 +243,15 @@ export default function InviteUserModal({
                         <div className="relative">
                             <label
                                 htmlFor="role"
-                                className="block text-sm font-medium text-gray-700 mb-1"
+                                className="block text-sm font-medium text-crm-grey-h2 mb-1"
                             >
-                                Role <span className="text-red-500">*</span>
+                                Role <span className="text-crm-danger-500">*</span>
                             </label>
                             <Select
                                 value={formData.role}
                                 onValueChange={(value) => handleChange('role', value === 'unselected_role_placeholder' ? '' : value)}
                             >
-                                <SelectTrigger className={`w-full ${errors.role || serverErrors.role ? "border-red-500" : "border-gray-300"}`}>
+                                <SelectTrigger className={`w-full ${errors.role || serverErrors.role ? "border-crm-danger-500" : "border-crm-stroke-hard"}`}>
                                     <SelectValue placeholder="Select a role" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -251,7 +264,7 @@ export default function InviteUserModal({
                                         const color = role.color || 'gray';
                                         return (
                                             <SelectItem key={role.id || role.role_name} value={role.role_name}>
-                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"}`}>
+                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-crm-grey-h2"}`}>
                                                     {role.role_name}
                                                 </span>
                                             </SelectItem>
@@ -260,7 +273,7 @@ export default function InviteUserModal({
                                 </SelectContent>
                             </Select>
                             {(errors.role || serverErrors.role) && (
-                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.role || serverErrors.role}</p>
+                                <p className="absolute -bottom-5 left-0 text-crm-danger-500 text-xs">{errors.role || serverErrors.role}</p>
                             )}
                         </div>
 
@@ -268,15 +281,15 @@ export default function InviteUserModal({
                         <div className="relative">
                             <label
                                 htmlFor="branch"
-                                className="block text-sm font-medium text-gray-700 mb-1"
+                                className="block text-sm font-medium text-crm-grey-h2 mb-1"
                             >
-                                Branch <span className="text-red-500">*</span>
+                                Branch <span className="text-crm-danger-500">*</span>
                             </label>
                             <Select
                                 value={formData.branch}
                                 onValueChange={(value) => handleChange('branch', value === 'unselected_branch_placeholder' ? '' : value)}
                             >
-                                <SelectTrigger className={`w-full ${errors.branch || serverErrors.branch ? "border-red-500" : "border-gray-300"}`}>
+                                <SelectTrigger className={`w-full ${errors.branch || serverErrors.branch ? "border-crm-danger-500" : "border-crm-stroke-hard"}`}>
                                     <SelectValue placeholder="Select a branch" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -289,7 +302,7 @@ export default function InviteUserModal({
                                         const color = branch.color || 'gray';
                                         return (
                                             <SelectItem key={branch.id || branch.office_name} value={branch.office_name}>
-                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"}`}>
+                                                <span className={`px-2 py-0.5 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-crm-grey-h2"}`}>
                                                     {branch.office_name}
                                                 </span>
                                             </SelectItem>
@@ -298,7 +311,7 @@ export default function InviteUserModal({
                                 </SelectContent>
                             </Select>
                             {(errors.branch || serverErrors.branch) && (
-                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.branch || serverErrors.branch}</p>
+                                <p className="absolute -bottom-5 left-0 text-crm-danger-500 text-xs">{errors.branch || serverErrors.branch}</p>
                             )}
                         </div>
 
@@ -306,15 +319,15 @@ export default function InviteUserModal({
                         <div className="relative">
                             <label
                                 htmlFor="status"
-                                className="block text-sm font-medium text-gray-700 mb-1"
+                                className="block text-sm font-medium text-crm-grey-h2 mb-1"
                             >
-                                Status <span className="text-red-500">*</span>
+                                Status <span className="text-crm-danger-500">*</span>
                             </label>
                             <Select
                                 value="Pending" // Forever Pending
                                 disabled={true} // Lock it
                             >
-                                <SelectTrigger className="w-full border-gray-300 bg-white text-gray-900 cursor-not-allowed opacity-100">
+                                <SelectTrigger className="w-full border-crm-stroke-hard bg-white text-gray-900 cursor-not-allowed opacity-100">
                                     <SelectValue placeholder="Pending" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -326,36 +339,37 @@ export default function InviteUserModal({
                                 </SelectContent>
                             </Select>
                             {(errors.status || serverErrors.status) && (
-                                <p className="absolute -bottom-5 left-0 text-red-500 text-xs">{errors.status || serverErrors.status}</p>
+                                <p className="absolute -bottom-5 left-0 text-crm-danger-500 text-xs">{errors.status || serverErrors.status}</p>
                             )}
                         </div>
                     </div>
 
                     {/* Footer Buttons */}
-                    <div className="relative flex flex-col sm:flex-row items-center justify-end gap-3 mt-8 pt-6 border-t border-gray-200">
+                    <div className="relative flex flex-col sm:flex-row items-center justify-end gap-3 mt-8 pt-6 border-t border-crm-stroke-hard">
                         {/* Error Message - Absolute positioned to not affect layout flow */}
                         {(Object.keys(errors).length > 0 || Object.keys(serverErrors).length > 0) && (
-                            <p className="absolute left-0 top-6 text-red-500 text-xs w-full sm:w-auto max-w-[30%] leading-tight break-words">
+                            <p className="absolute left-0 top-6 text-crm-danger-500 text-xs w-full sm:w-auto max-w-[30%] leading-tight break-words">
                                 Please fill in all required fields or fix errors.
                             </p>
                         )}
                         <div className="flex gap-3 w-full sm:w-auto ml-auto">
-                            <button
+                            <Button
                                 type="button"
+                                variant="outline"
                                 onClick={handleClose}
                                 disabled={isLoading}
-                                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex-1 sm:flex-none w-full sm:w-auto"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                                 type="submit"
                                 disabled={isLoading}
-                                className={`px-4 py-2 bg-[#4747A4] text-white rounded-md hover:bg-[#3F3F94] transition flex items-center justify-center gap-2 flex-1 sm:flex-none ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                className="flex-1 sm:flex-none w-full sm:w-auto"
                             >
                                 <IconAssets name="send-01" className="w-4 h-4" />
-                                Send Invitation
-                            </button>
+                                {isLoading ? 'Sending...' : 'Send Invitation'}
+                            </Button>
                         </div>
                     </div>
                 </form>
