@@ -45,8 +45,8 @@ export const FollowerSelector: React.FC<FollowerSelectorProps> = ({
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState("");
 
-    const filteredUsers = users.filter(user =>
-        user.name.toLowerCase().includes(search.toLowerCase()) ||
+    const filteredUsers = users.filter(user => 
+        user.name.toLowerCase().includes(search.toLowerCase()) || 
         (user.username && user.username.toLowerCase().includes(search.toLowerCase()))
     );
 
@@ -66,10 +66,10 @@ export const FollowerSelector: React.FC<FollowerSelectorProps> = ({
                     {label}
                 </Label>
             )}
-
+            
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
-                    <div
+                    <div 
                         className={cn(
                             "flex min-h-10 w-full items-center justify-between rounded-lg border bg-crm-grey-light-input px-3 py-2 cursor-pointer transition-all",
                             open ? "border-crm-primary-normal ring-2 ring-crm-primary-normal/10" : "border-crm-stroke-hard"
@@ -111,7 +111,7 @@ export const FollowerSelector: React.FC<FollowerSelectorProps> = ({
                         <ChevronDown className={cn("size-4 text-crm-grey-h5 transition-transform duration-200", open && "rotate-180")} />
                     </div>
                 </PopoverTrigger>
-
+                
                 <PopoverContent className="p-0 w-(--radix-popover-trigger-width) min-w-[320px] rounded-xl border border-crm-stroke-light shadow-[0_10px_40px_-10px_rgba(0,0,0,0.1)] overflow-hidden" align="start">
                     <Command shouldFilter={false} className="flex flex-col h-auto">
                         <div className="flex items-center border-b border-crm-stroke-light px-3 py-2">
@@ -123,7 +123,7 @@ export const FollowerSelector: React.FC<FollowerSelectorProps> = ({
                                 onChange={(e) => setSearch(e.target.value)}
                             />
                         </div>
-
+                        
                         <div className="px-4 py-2 text-[11px] font-medium text-crm-primary-normal bg-white border-b border-crm-stroke-light/50">
                             Showing {filteredUsers.length} of {users.length} results
                         </div>
@@ -140,14 +140,14 @@ export const FollowerSelector: React.FC<FollowerSelectorProps> = ({
                                             key={user.id}
                                             onSelect={() => toggleFollower(user)}
                                             className={cn(
-                                                "w-full flex items-center px-4 py-3 cursor-pointer transition-colors border-b border-crm-stroke-light last:border-0",
-                                                isSelected ? "bg-crm-selected-table" : "hover:bg-crm-grey-light-input"
+                                                "flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg cursor-pointer transition-colors",
+                                                isSelected ? "bg-crm-dropdown-focused-sel" : "hover:bg-crm-grey-light-input"
                                             )}
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div className="relative">
                                                     {user.avatar ? (
-                                                        <img src={user.avatar} className="size-8 rounded-full object-cover" alt={user.name} />
+                                                        <img loading="lazy" src={user.avatar} className="size-8 rounded-full object-cover" alt={user.name} />
                                                     ) : (
                                                         <div className="size-8 rounded-full bg-crm-primary-normal/10 flex items-center justify-center text-xs font-bold text-crm-primary-normal">
                                                             {user.name.charAt(0)}

@@ -61,7 +61,6 @@ export default function Pagination({
     className,
 }: PaginationProps) {
     const pages = buildPages(currentPage, totalPages)
-    const pageSizeOptions = Array.from(new Set([5, 10, 15, 20, 50, 100, itemsPerPage])).sort((a, b) => a - b)
 
     const goTo = (page: number) => {
         if (page < 1 || page > totalPages || page === currentPage) return
@@ -79,7 +78,7 @@ export default function Pagination({
     const isNextDisabled = currentPage >= totalPages
 
     return (
-        <div className={cn('flex items-center justify-between w-full px-6 py-3 border-t border-[#E5E7EB]', className)}>
+        <div className={cn('relative flex items-center justify-between w-full px-6 py-3 border-t border-[#E5E7EB]', className)}>
             <div className="flex items-center gap-4">
                 {/* ← Previous */}
                 <button
@@ -105,7 +104,9 @@ export default function Pagination({
                             <SelectValue placeholder={itemsPerPage} />
                         </SelectTrigger>
                         <SelectContent>
-                            {pageSizeOptions.map(val => (
+                            {Array.from(new Set([itemsPerPage, 3, 6, 9, 12, 15]))
+                                .sort((a, b) => a - b)
+                                .map(val => (
                                 <SelectItem key={val} value={String(val)} className="text-xs">
                                     {val}
                                 </SelectItem>
@@ -117,7 +118,7 @@ export default function Pagination({
             </div>
 
             {/* Page numbers */}
-            <div className="flex items-center gap-0.5">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5">
                 {pages.map((p, idx) =>
                     p === 'ellipsis' ? (
                         <span

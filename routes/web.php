@@ -11,7 +11,11 @@ use App\Http\Controllers\Client\ClientActivityController;
 use App\Http\Controllers\Client\ClientDocumentController;
 use App\Http\Controllers\Client\ClientNotesController;
 use App\Http\Controllers\Client\ClientTaskController;
+use App\Http\Controllers\Client\InterestedServiceController;
 use App\Http\Controllers\Auth\AcceptInvitationController;
+use App\Http\Controllers\Auth\MicrosoftAuthController;
+use App\Http\Controllers\Client\ClientEducationController;
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\PartnersController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\WorkflowController;
@@ -24,8 +28,6 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
-use App\Http\Controllers\Client\ClientEducationController;
-use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DocumentationController;
 
 Route::get('/', function () {
@@ -45,7 +47,6 @@ Route::prefix('auth/microsoft')->name('auth.microsoft.')->group(function () {
     Route::get('/redirect', [\App\Http\Controllers\Auth\MicrosoftAuthController::class, 'redirect'])->name('redirect');
     Route::get('/callback', [\App\Http\Controllers\Auth\MicrosoftAuthController::class, 'callback'])->name('callback');
 });
-
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', function () {
         return Inertia::render('dashboard');
@@ -113,11 +114,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{client}/edit', 'edit')->name('edit');
         Route::put('/{client}', 'update')->name('update');
         Route::delete('/{client}', 'destroy')->name('destroy');
+    });
 
-        // Client Documents
-        Route::get('/{client}/documents', [ClientDocumentController::class, 'getClientDocuments'])->name('documents.index');
-        Route::post('/{client}/documents', [ClientDocumentController::class, 'storeClientDocument'])->name('documents.store');
-        Route::delete('/{client}/documents/{document}', [ClientDocumentController::class, 'destroyClientDocument'])->name('documents.destroy');
+    // Interested Services (nested under a client)
+    Route::prefix('clients/{client}/interested-services')->name('clients.interested-services.')->group(function () {
+        Route::post('/', [InterestedServiceController::class, 'store'])->name('store');
+        Route::put('/{service}', [InterestedServiceController::class, 'update'])->name('update');
+        Route::delete('/{service}', [InterestedServiceController::class, 'destroy'])->name('destroy');
+    });
+
+    // Client Documents
+    Route::prefix('clients/{client}/documents')->name('clients.documents.')->group(function () {
+        Route::get('/', [ClientDocumentController::class, 'getClientDocuments'])->name('index');
+        Route::post('/', [ClientDocumentController::class, 'storeClientDocument'])->name('store');
+        Route::delete('/{document}', [ClientDocumentController::class, 'destroyClientDocument'])->name('destroy');
     });
 
     Route::prefix('client-applications')->group(function () {
@@ -132,7 +142,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Get all activities
         Route::get('/{application}/activities', [ClientActivityController::class, 'index'])
             ->name('applications.activities.index');
-        
+
         // Stage management
         Route::get('/{application}/stages', [ClientActivityController::class, 'getStages'])
             ->name('applications.stages.index');
@@ -140,7 +150,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('applications.stages.next');
         Route::post('/{application}/stages/previous', [ClientActivityController::class, 'moveToPreviousStage'])
             ->name('applications.stages.previous');
-        
         // Note activity management
         Route::post('/{application}/activitynotes', [ClientActivityController::class, 'createNote'])
             ->name('applications.activitynotes.create');
@@ -160,20 +169,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('applications.notes.delete');
         Route::post('/{application}/notes/{note}/toggle-pin', [ClientNotesController::class, 'togglePin'])
             ->name('applications.notes.toggle-pin');
-        
         // Document management
         Route::get('/{application}/documents', [ClientDocumentController::class, 'index'])
-        ->name('applications.documents.index');
-    
+            ->name('applications.documents.index');
+
         Route::post('/{application}/activitydocuments', [ClientActivityController::class, 'uploadDocuments'])
             ->name('applications.activitydocuments.upload');
-        
+
         Route::post('/{application}/documents/upload', [ClientDocumentController::class, 'upload'])
             ->name('applications.documents.upload');
-        
+
         Route::delete('/{application}/documents/{document}', [ClientDocumentController::class, 'destroy'])
             ->name('applications.documents.destroy');
-        
         // Email
         Route::post('/{application}/emails', [ClientActivityController::class, 'sendEmail'])
             ->name('applications.emails.send');
@@ -187,11 +194,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('applications.tasks.update');
         Route::delete('/{application}/tasks/{task}', [ClientTaskController::class, 'destroy'])
             ->name('applications.tasks.destroy');
-        
         // Get users for task assignment dropdown
         Route::get('/{application}/tasks-users', [ClientTaskController::class, 'getUsers'])
             ->name('applications.tasks.users');
-        
         // Task attachment management
         Route::post('/{application}/tasks/{task}/attachments', [ClientTaskController::class, 'uploadAttachment'])
             ->name('applications.tasks.attachments.upload');
@@ -239,7 +244,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{workflow}', 'update')->name('update');
     });
 
-    Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('manage-email.')->group(function(){
+    Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('manage-email.')->group(function () {
         Route::get('/', 'index')->name('index');
     });
 
@@ -303,6 +308,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Menyimpan data baru (Product Type / Partner Type / Discontinue)
         Route::post('/', [ServiceSettingsController::class, 'store'])->name('store');
+
         // Bulk Delete data
         Route::post('/bulk-delete', [ServiceSettingsController::class, 'bulkDestroy'])->name('bulkDestroy');
 
