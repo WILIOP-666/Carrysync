@@ -1,94 +1,240 @@
-import { useState } from 'react';
-import { Search, FolderPlus, FileText, Plus } from 'lucide-react';
+import React from 'react';
+import { Search, Plus, Eye, MoreHorizontal, Edit, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import Pagination from '@/components/ui/pagination';
+import { formatUTCDate } from '@/lib/utils/date';
+import { IconAssets } from '@/components/icon-assets';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-// Import Documents component according to your path
-import Documents from '@/pages/clients/applicationTab/applicationDetail/document';
+interface Document {
+    id: string;
+    document_name: string;
+    file: string;
+    uploaded_by: string;
+    created_at: string;
+    updated_at: string;
+}
 
-export default function DocumentsTab() {
-    // Document state (dummy)
-    const [documents, setDocuments] = useState([1]);
+interface DocumentsTabProps {
+    documents: Document[];
+    onAddDocument?: () => void;
+    onEditDocument?: (document: Document) => void;
+    onDeleteDocument?: (documentId: string) => void;
+    onViewDocument?: (document: Document) => void;
+}   
+
+export default function DocumentsTab({ 
+    documents = [],
+    onAddDocument,
+    onEditDocument,
+    onDeleteDocument,
+    onViewDocument,
+}: DocumentsTabProps) {
+
+    // ── Sort state ────────────────────────────────────────────────────────────
+    const [sortColumn, setSortColumn] = React.useState<string | null>(null);
+    const [sortDir, setSortDir] = React.useState<SortDirection>(null);
+
+    const { confirm } = useConfirmation();
+
+    const handleDeleteClick = async (doc: Document) => {
+        const yes = await confirm(
+            'Delete Document',
+            `Are you sure you want to delete "${doc.document_name}"? This action cannot be undone.`
+        );
+        
+        if (yes && onDeleteDocument) {
+            onDeleteDocument(doc.id);
+        }
+    };
+
+    const handleSort = (col: string) => {
+        if (sortColumn !== col) {
+            setSortColumn(col);
+            setSortDir('asc');
+        } else if (sortDir === 'asc') {
+            setSortDir('desc');
+        } else {
+            setSortDir(null);
+            setSortColumn(null);
+        }
+    };
+
+    const getSortDir = (col: string): SortDirection =>
+        sortColumn === col ? sortDir : null;
+
+
+    // Pagination
+    const [currentPage, setCurrentPage] = React.useState(1);
+    const [itemsPerPage, setItemsPerPage] = React.useState(10);
+    const [searchQuery, setSearchQuery] = React.useState('');
+
+    const filteredAndSortedDocs = React.useMemo(() => {
+        let result = [...documents];
+
+        // Search
+        if (searchQuery) {
+            result = result.filter((doc) =>
+                doc.document_name.toLowerCase().includes(searchQuery.toLowerCase())
+            );
+        }
+
+        // Sort
+        if (sortColumn && sortDir) {
+            result.sort((a: any, b: any) => {
+                const valA = a[sortColumn] || '';
+                const valB = b[sortColumn] || '';
+                if (valA < valB) return sortDir === 'asc' ? -1 : 1;
+                if (valA > valB) return sortDir === 'asc' ? 1 : -1;
+                return 0;
+            });
+        }
+
+        return result;
+    }, [documents, searchQuery, sortColumn, sortDir]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredAndSortedDocs.length / itemsPerPage));
+    
+    // Ensure current page is within bounds
+    React.useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+        }
+    }, [totalPages, currentPage]);
+
+    const displayedDocuments = React.useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        return filteredAndSortedDocs.slice(startIndex, startIndex + itemsPerPage);
+    }, [filteredAndSortedDocs, currentPage, itemsPerPage]);
+
+    const handleItemsPerPageChange = (newItems: number) => {
+        setItemsPerPage(newItems);
+        setCurrentPage(1);
+    };
 
     return (
-        <div className="p-6">
-            {/* Header: Search Bar & Add Button */}
-            <div className="mb-6 flex items-center justify-between">
-                {/* Search Bar */}
-                <div className="relative w-64">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                    <Input
-                        type="search"
-                        placeholder="Search Document"
-                        className="pl-9"
-                    />
+        <div className="flex flex-col h-full px-6">
+            {/* Header / Filter style like application.tsx */}
+            <div className="flex justify-between items-center py-4">
+                <div className="flex items-center gap-3">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input
+                            placeholder="Search Document"
+                            className="pl-10 w-64"
+                            value={searchQuery}
+                            onChange={(e) => {
+                                setSearchQuery(e.target.value);
+                                setCurrentPage(1);
+                            }}
+                        />
+                    </div>
                 </div>
 
-                {/* Add Document Button with Dropdown */}
-                <DropdownMenu modal={false}>
-                    <DropdownMenuTrigger asChild>
-                        <Button className="mr-6 flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700">
-                            <Plus className="h-4 w-4" />
-                            ADD DOCUMENT
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-56">
-                        <DropdownMenuItem className="cursor-pointer gap-3 p-3">
-                            <FileText className="h-4 w-4 text-blue-500" />
-                            Agentcis Document
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="cursor-pointer gap-3 p-3">
-                            <FolderPlus className="h-4 w-4 text-gray-500" />
-                            Select from device
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <Button className="gap-2" onClick={() => onAddDocument?.()}>
+                    <Plus className="h-4 w-4" />
+                    Add Document
+                </Button>
             </div>
 
-            {/* CONDITIONAL RENDERING */}
-            {documents.length > 0 ? (
-                <Documents />
-            ) : (
-                <div className="flex flex-col items-center justify-center py-16">
-                    <div className="mb-6 rounded-full bg-gray-50 p-8">
-                        <FolderPlus className="h-16 w-16 text-gray-300" />
-                    </div>
-
-                    <h3 className="mb-1 text-lg font-medium text-gray-500">
-                        Looks like you haven't created
-                    </h3>
-                    <h3 className="mb-4 text-lg font-medium text-gray-500">
-                        any records yet.
-                    </h3>
-
-                    <Button variant="link" className="text-base font-semibold text-blue-500">
-                        Create one.
-                    </Button>
-
-                    <div className="mt-8 flex gap-4">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-10 w-10 rounded-full text-blue-400 shadow-sm"
-                        >
-                            <Plus className="h-5 w-5" />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-10 w-10 rounded-full text-gray-500 shadow-sm"
-                        >
-                            <FolderPlus className="h-5 w-5" />
-                        </Button>
-                    </div>
-                </div>
-            )}
+            {/* Table wrapper and layout like application.tsx */}
+            <div className="rounded-xl border bg-white shadow-sm overflow-hidden mb-6">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead className="w-12">
+                                <Checkbox />
+                            </TableHead>
+                            <TableHead sortable sortDirection={getSortDir('document_name')} onSort={() => handleSort('document_name')}> Document Name </TableHead>
+                            <TableHead sortable sortDirection={getSortDir('uploaded_by')} onSort={() => handleSort('uploaded_by')}> Uploaded by </TableHead>
+                            <TableHead sortable sortDirection={getSortDir('created_at')} onSort={() => handleSort('created_at')}> Date Added </TableHead>
+                            <TableHead className="w-12 text-center">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {displayedDocuments.length > 0 ? (
+                            displayedDocuments.map((document) => (
+                                <TableRow key={document.id} className="hover:bg-gray-50">
+                                    <TableCell>
+                                        <Checkbox />
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className='flex items-center gap-2 max-w-lg truncate font-medium text-crm-grey-h1'>
+                                            <IconAssets 
+                                                name={(() => {
+                                                    const ext = document.document_name.split('.').pop()?.toLowerCase();
+                                                    if (ext === 'pdf') return 'pdf_primary';
+                                                    if (ext === 'doc') return 'doc_primary';
+                                                    if (ext === 'docx') return 'docx_primary';
+                                                    if (ext === 'xls' || ext === 'xlsx') return 'xls_primary';
+                                                    return 'pdf_primary';
+                                                })()} 
+                                                className="h-8 w-8" 
+                                            />
+                                            {document.document_name}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-crm-grey-h1">
+                                        <div className="flex items-center gap-2">
+                                            <Avatar>
+                                                <AvatarImage src={document.uploaded_by} />
+                                                <AvatarFallback>{document.uploaded_by.charAt(0).toUpperCase()}</AvatarFallback>
+                                            </Avatar>
+                                            {document.uploaded_by}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="text-xs text-crm-grey-h1">
+                                        {formatUTCDate(document.created_at)}
+                                    </TableCell>
+                                    <TableCell className="text-center">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon">
+                                                    <MoreHorizontal className="h-4 w-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuItem 
+                                                    onClick={() => document.file ? window.open(document.file, '_blank') : onViewDocument?.(document)}
+                                                    className="cursor-pointer">
+                                                    <Eye className="mr-2 h-4 w-4" />
+                                                    View
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem 
+                                                    onClick={() => handleDeleteClick(document)}
+                                                    className="cursor-pointer text-crm-danger-500 focus:text-crm-danger-500">
+                                                    <Trash2 className="mr-2 h-4 w-4" />
+                                                    Delete
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={4} className="h-20 text-center text-gray-500">
+                                    No documents found.
+                                </TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+                
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={setCurrentPage}
+                    onItemsPerPageChange={handleItemsPerPageChange}
+                />
+            </div>
         </div>
     );
 }

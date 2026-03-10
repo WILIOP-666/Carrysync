@@ -5,13 +5,16 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown, Mail, RefreshCw } from "lucide-react";
+import { ChevronDown, Mail, RefreshCw, MoreHorizontal, MoreVertical, ShieldAlert, CheckCircle2, ChevronRight, XCircle, Search, Eye, Pencil, Trash2 } from "lucide-react";
 import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
+import Pagination from '@/components/ui/pagination';
 
 interface User {
     id: number;
@@ -19,8 +22,8 @@ interface User {
     name: string;
     email: string;
     title: string;
-    roles: { label: string; color: string }[];
-    branch: { label: string; color: string };
+    roles: { label: string; color: string; role_name?: string }[];
+    branch: { label: string; color: string; office_name?: string };
     status: { label: string; color: string };
 }
 
@@ -34,10 +37,13 @@ interface UserTableProps {
     statusOptions?: string[];
     onUpdateUser?: (id: number, field: string, value: string) => void;
     onResendInvitation?: (id: number) => void;
+    onEdit?: (user: User) => void;
+    onDeleteUser?: (user: User) => void;
     newUserId?: number;
     currentPage: number;
     totalPages: number;
     onPageChange: (page: number) => void;
+    emptyStateVariant?: 'search' | 'pending' | 'registered';
 }
 
 const getInitials = (name: string) => {
@@ -74,10 +80,13 @@ export default function UserTable({
     statusOptions = [],
     onUpdateUser,
     onResendInvitation,
+    onEdit,
+    onDeleteUser,
     newUserId,
     currentPage,
     totalPages,
-    onPageChange
+    onPageChange,
+    emptyStateVariant = 'search'
 }: UserTableProps) {
     const columns = [
         { key: 'name', label: 'Name' },
@@ -91,302 +100,193 @@ export default function UserTable({
 
     return (
         <div className="overflow-hidden max-w-full">
-            <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                        <tr>
+            <div className="w-full">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
                             {columns.map((col) => (
-                                <th
+                                <TableHead
                                     key={col.key}
-                                    className={`text-left px-4 py-3 font-medium text-gray-600 whitespace-nowrap ${col.sortable !== false ? 'cursor-pointer hover:bg-gray-100 select-none' : ''}`}
-                                    onClick={() => col.sortable !== false && onSort(col.key)}
+                                    className="font-semibold text-crm-grey-h1"
+                                    sortable={col.sortable !== false}
+                                    sortDirection={sortConfig?.key === col.key ? sortConfig.direction as SortDirection : null}
+                                    onSort={() => col.sortable !== false && onSort(col.key)}
                                 >
-                                    <div className="flex items-center gap-2 select-none">
-                                        {col.label}
-                                        {col.sortable !== false && (
-                                            <div className="flex flex-col">
-                                                {sortConfig?.key === col.key ? (
-                                                    <img
-                                                        src={sortConfig.direction === 'asc' ? '/Assets/sort-arrow-up.svg' : '/Assets/sort-arrow-down.svg'}
-                                                        alt="Sort"
-                                                        className="w-5 h-5 block"
-                                                    />
-                                                ) : (
-                                                    <img
-                                                        src="/Assets/sort-arrow-neutral.svg"
-                                                        alt="Sort"
-                                                        className="w-5 h-5 opacity-70 group-hover:opacity-100 block"
-                                                    />
-                                                )}
-                                            </div>
-                                        )}
-                                    </div>
-                                </th>
+                                    {col.label}
+                                </TableHead>
                             ))}
-                        </tr>
-                    </thead>
+                        </TableRow>
+                    </TableHeader>
 
-                    <tbody>
+                    <TableBody>
                         {users.length === 0 ? (
-                            <tr>
-                                <td colSpan={7} className="px-4 py-12 text-center text-gray-500 align-middle">
-                                    <div className="flex flex-col items-center justify-center gap-2">
-                                        <div className="bg-gray-50 p-3 rounded-full">
-                                            <IconAssets name="search" className="w-6 h-6 text-gray-400 opacity-50" />
+                            <TableRow>
+                                <TableCell colSpan={7} className="px-4 py-8 text-center text-crm-grey-muted-text">
+                                    <div className="flex flex-col items-center justify-center">
+                                        <div className="flex items-center justify-center w-12 h-12 border border-crm-stroke-light rounded-xl mb-4 bg-white shadow-sm">
+                                            {emptyStateVariant === 'search' ? (
+                                                <Search className="size-6 text-crm-grey-muted-text opacity-50" strokeWidth={1.5} />
+                                            ) : (
+                                                <IconAssets
+                                                    name={emptyStateVariant === 'registered' ? "profile-2user" : "Team"}
+                                                    className="w-6 h-6 text-crm-grey-muted-text opacity-50"
+                                                />
+                                            )}
                                         </div>
-                                        <span className="font-medium text-gray-700">No users found</span>
-                                        <p className="text-sm text-gray-500">
-                                            Try adjusting your search or invite a new user.
+                                        <h3 className="text-base font-semibold text-crm-grey-h1">
+                                            {emptyStateVariant === 'search' ? "No Result Found" :
+                                                emptyStateVariant === 'pending' ? "No Pending Invitations" :
+                                                    "No Registered Users"}
+                                        </h3>
+                                        <p className="max-w-xs mx-auto mt-1 text-[15px]">
+                                            {emptyStateVariant === 'search' ? "Please try a different keyword." :
+                                                emptyStateVariant === 'pending' ? "There are no pending or expired invitations right now." :
+                                                    "There are no active users in the system."}
                                         </p>
                                     </div>
-                                </td>
-                            </tr>
+                                </TableCell>
+                            </TableRow>
                         ) : (
                             <>
                                 {users.map((user, index) => (
-                                    <tr
+                                    <TableRow
                                         key={index}
-                                        className={`hover:bg-gray-50 border-b border-gray-200 transition-colors duration-1000 ${user.id === newUserId ? 'bg-green-50' : ''}`}
+                                        className={user.id === newUserId ? 'bg-green-50' : ''}
                                     >
-                                        <td className="px-4 py-3 flex items-center gap-2">
-                                            {user.avatar ? (
-                                                <img
-                                                    src={user.avatar}
-                                                    className="w-8 h-8 rounded-full object-cover"
-                                                    alt={user.name}
-                                                />
-                                            ) : (
-                                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white ${getAvatarColor(user.name)}`}>
-                                                    {getInitials(user.name)}
-                                                </div>
-                                            )}
-                                            {user.name}
-                                        </td>
-
-                                        <td className="px-4 py-3 text-blue-600">
-                                            {user.email}
-                                        </td>
-
-                                        <td className="px-4 py-3">{user.title}</td>
-
-                                        <td className="px-4 py-3">
-                                            <div className="flex flex-wrap gap-1">
-                                                {/* Primary Role with Dropdown */}
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger className="outline-none">
-                                                        <span
-                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.roles[0]?.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80`}
-                                                        >
-                                                            {user.roles[0]?.label || 'No Role'}
-                                                            <ChevronDown className="w-3 h-3 opacity-50" />
-                                                        </span>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="start">
-                                                        {roles.map((role) => (
-                                                            <DropdownMenuItem
-                                                                key={role.id || role.role_name}
-                                                                onClick={() => onUpdateUser?.(user.id, 'role', role.role_name)}
-                                                                className="focus:bg-transparent" // Remove default hover bg to let badge shine
-                                                            >
-                                                                <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                    {role.role_name}
-                                                                </span>
-                                                            </DropdownMenuItem>
-                                                        ))}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-
-                                                {/* Secondary Roles (Static for now) */}
-                                                {user.roles.slice(1).map((role, rIndex) => (
-                                                    <span
-                                                        key={rIndex}
-                                                        className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-gray-100 text-gray-700"}`}
-                                                    >
-                                                        {role.label}
-                                                    </span>
-                                                ))}
+                                        <TableCell>
+                                            <div className="flex items-center gap-2 font-medium text-crm-grey-h1">
+                                                {user.avatar ? (
+                                                    <img
+                                                        src={user.avatar}
+                                                        className="w-8 h-8 rounded-full object-cover shrink-0"
+                                                        alt={user.name}
+                                                    />
+                                                ) : (
+                                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white ${getAvatarColor(user.name)}`}>
+                                                        {getInitials(user.name)}
+                                                    </div>
+                                                )}
+                                                {user.name}
                                             </div>
-                                        </td>
+                                        </TableCell>
 
-                                        <td className="px-4 py-3">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger className="outline-none">
-                                                    <span
-                                                        className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.branch.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80 w-fit`}
-                                                    >
-                                                        {user.branch.label}
-                                                        <ChevronDown className="w-3 h-3 opacity-50" />
-                                                    </span>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="start" className="max-h-60 overflow-y-auto">
-                                                    {branches.map((branch) => (
-                                                        <DropdownMenuItem
-                                                            key={branch.id || branch.office_name}
-                                                            onClick={() => onUpdateUser?.(user.id, 'branch', branch.office_name)}
-                                                            className="focus:bg-transparent"
+                                        <TableCell className="text-crm-blue-normal hover:text-crm-blue-dark-hover">
+                                            {user.email}
+                                        </TableCell>
+
+                                        <TableCell className="text-crm-grey-h2">{user.title}</TableCell>
+
+                                        <TableCell>
+                                            <div className="flex flex-wrap gap-1">
+                                                {user.roles.length > 0 ? (
+                                                    user.roles.map((role, rIndex) => (
+                                                        <span
+                                                            key={rIndex}
+                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[role.color] || "bg-crm-grey-backdrop text-crm-grey-h2"}`}
                                                         >
-                                                            <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[branch.color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                {branch.office_name}
-                                                            </span>
-                                                        </DropdownMenuItem>
-                                                    ))}
+                                                            {role.label || role.role_name}
+                                                        </span>
+                                                    ))
+                                                ) : (
+                                                    <span className="px-3 py-1 rounded-full text-xs bg-crm-grey-backdrop text-crm-grey-h2">
+                                                        No Role
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <span
+                                                className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.branch.color] || "bg-crm-grey-backdrop text-crm-grey-h2"} flex items-center gap-1 w-fit`}
+                                            >
+                                                {user.branch.label}
+                                            </span>
+                                        </TableCell>
+
+                                        <TableCell>
+                                            <span
+                                                className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.label === 'Pending' ? 'yellow' : (user.status.label === 'Inactive' || user.status.label === 'Expired' ? 'red' : 'green')] || "bg-crm-grey-backdrop text-crm-grey-h2"} flex items-center gap-1 w-fit cursor-not-allowed`}
+                                            >
+                                                {user.status.label}
+                                            </span>
+                                        </TableCell>
+
+                                        <TableCell className="text-center">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <button className="flex items-center justify-center p-1 mx-auto text-crm-grey-muted-text hover:text-crm-primary-normal transition-colors rounded-md hover:bg-crm-grey-background">
+                                                        <MoreVertical className="w-5 h-5" />
+                                                    </button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="w-[160px]">
+                                                    {user.status.label === 'Pending' || user.status.label === 'Expired' ? (
+                                                        <>
+                                                            <DropdownMenuItem
+                                                                onClick={(e) => {
+                                                                    if (user.status.label === 'Pending') e.preventDefault();
+                                                                    else onResendInvitation?.(user.id);
+                                                                }}
+                                                                disabled={user.status.label === 'Pending'}
+                                                                className={user.status.label === 'Pending' ? 'pointer-events-none opacity-50 text-crm-grey-muted-text' : 'cursor-pointer'}
+                                                            >
+                                                                <Mail className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                Resend
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                onClick={(e) => {
+                                                                    if (user.status.label === 'Pending') e.preventDefault();
+                                                                    else onEdit?.(user);
+                                                                }}
+                                                                disabled={user.status.label === 'Pending'}
+                                                                className={user.status.label === 'Pending' ? 'pointer-events-none opacity-50 text-crm-grey-muted-text' : 'cursor-pointer'}
+                                                            >
+                                                                <Pencil className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer opacity-50 pointer-events-none"
+                                                                onClick={() => { /* View Logic */ }}
+                                                            >
+                                                                <Eye className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                View
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                onClick={() => onEdit?.(user)}
+                                                                className="cursor-pointer"
+                                                            >
+                                                                <Pencil className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
+                                                                Edit
+                                                            </DropdownMenuItem>
+                                                        </>
+                                                    )}
+                                                    <DropdownMenuItem
+                                                        onClick={() => onDeleteUser?.(user)}
+                                                        className="text-crm-danger-500 focus:text-crm-danger-500 focus:bg-red-50 cursor-pointer"
+                                                    >
+                                                        <Trash2 className="w-4 h-4 inline-block mr-2 text-crm-danger-500" strokeWidth={2} />
+                                                        Delete
+                                                    </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
-                                        </td>
-
-                                        <td className="px-4 py-3">
-                                            {user.status.label === 'Pending' || user.status.label === 'Expired' ? (
-                                                <span
-                                                    className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 w-fit cursor-not-allowed`}
-                                                >
-                                                    {user.status.label}
-                                                </span>
-                                            ) : (
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger className="outline-none">
-                                                        <span
-                                                            className={`px-3 py-1 rounded-full text-xs ${badgeStyles[user.status.color] || "bg-gray-100 text-gray-700"} flex items-center gap-1 cursor-pointer hover:opacity-80 w-fit`}
-                                                        >
-                                                            {user.status.label}
-                                                            <ChevronDown className="w-3 h-3 opacity-50" />
-                                                        </span>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="start">
-                                                        {statusOptions.map((status) => {
-                                                            // Map status to color
-                                                            const colorMap: Record<string, string> = {
-                                                                'Active': 'green',
-                                                                'Pending': 'orange',
-                                                                'Inactive': 'red',
-                                                                'Expired': 'red'
-                                                            };
-                                                            const color = colorMap[status] || 'gray';
-
-                                                            return (
-                                                                <DropdownMenuItem
-                                                                    key={status}
-                                                                    onClick={() => onUpdateUser?.(user.id, 'status', status)}
-                                                                    className="focus:bg-transparent"
-                                                                >
-                                                                    <span className={`px-3 py-1 rounded-full text-xs ${badgeStyles[color] || "bg-gray-100 text-gray-700"} w-full text-center block`}>
-                                                                        {status}
-                                                                    </span>
-                                                                </DropdownMenuItem>
-                                                            );
-                                                        })}
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                            )}
-                                        </td>
-
-                                        <td className="px-4 py-3 text-center">
-                                            {user.status.label === 'Pending' ? (
-                                                <TooltipProvider>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <button
-                                                                disabled
-                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md text-gray-400 opacity-50 cursor-not-allowed"
-                                                            >
-                                                                <Mail className="w-5 h-5" />
-                                                            </button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>Invitation Pending</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            ) : user.status.label === 'Expired' ? (
-                                                <TooltipProvider>
-                                                    <Tooltip>
-                                                        <TooltipTrigger asChild>
-                                                            <button
-                                                                onClick={() => {
-                                                                    console.log("Button 'Mail' clicked for user:", user.id); // DEBUG LOG
-                                                                    onResendInvitation?.(user.id)
-                                                                }}
-                                                                className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-red-50 transition-colors text-red-500 hover:text-red-700"
-                                                            >
-                                                                <Mail className="w-5 h-5" />
-                                                            </button>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>Resend Invitation (New Link)</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                </TooltipProvider>
-                                            ) : (
-                                                <button className="group flex items-center justify-center w-8 h-8 mx-auto rounded-md hover:bg-blue-50 transition-colors">
-                                                    <IconAssets
-                                                        name="Edit"
-                                                        className="w-5 h-5 opacity-70 group-hover:opacity-100 group-hover:brightness-0 group-hover:saturate-100 group-hover:invert-27 group-hover:sepia-51 group-hover:saturate-2878 group-hover:hue-rotate-206 group-hover:brightness-104 group-hover:contrast-97 cursor-pointer"
-                                                    />
-                                                </button>
-                                            )}
-                                        </td>
-                                    </tr>
+                                        </TableCell>
+                                    </TableRow>
                                 ))}
-                                {/* Empty Row Padding */}
-
                             </>
                         )}
-                    </tbody>
-                </table>
+                    </TableBody>
+                </Table>
             </div>
 
             {/* Pagination Footer */}
-            {totalPages > 1 && (
-                <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600 bg-white">
-                    {/* Previous Button */}
-                    <button
-                        onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-                        disabled={currentPage === 1}
-                        className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        Previous
-                    </button>
-
-                    {/* Page Numbers */}
-                    <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                            // Show first, last, current, and neighbors
-                            if (
-                                page === 1 ||
-                                page === totalPages ||
-                                (page >= currentPage - 1 && page <= currentPage + 1)
-                            ) {
-                                return (
-                                    <button
-                                        key={page}
-                                        onClick={() => onPageChange(page)}
-                                        className={`px-3 py-1 border rounded transition-colors ${currentPage === page
-                                            ? 'bg-gray-200 font-bold border-gray-300'
-                                            : 'hover:bg-gray-100'
-                                            }`}
-                                    >
-                                        {page}
-                                    </button>
-                                );
-                            } else if (
-                                (page === currentPage - 2 && currentPage > 3) ||
-                                (page === currentPage + 2 && currentPage < totalPages - 2)
-                            ) {
-                                return <span key={`dots-${page}`} className="px-2">...</span>;
-                            }
-                            return null;
-                        })}
-                    </div>
-
-                    {/* Next Button */}
-                    <button
-                        onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-                        disabled={currentPage === totalPages}
-                        className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        Next
-                    </button>
-                </div>
-            )}
-        </div>
+            <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages > 0 ? totalPages : 1}
+                onPageChange={onPageChange}
+                className="border-t-0"
+            />
+        </div >
     );
 }

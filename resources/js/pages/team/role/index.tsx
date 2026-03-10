@@ -6,11 +6,13 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import AddRoleModal from "@/components/team/permissions/AddRoleModal";
 import EditRoleModal from "@/components/team/permissions/EditRoleModal";
 import ManagePermissionsModal from "@/components/team/permissions/ManagePermissionsModal";
-import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
+import { useNotification } from '@/contexts/NotificationContext';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import { type BreadcrumbItem } from '@/types';
-import TeamPageHeader from "@/components/team/TeamPageHeader";
+import HeaderContent from '@/components/ui/header-content';
+import type { DateFilterValue, DateRange } from '@/components/ui/header-content';
 import RoleTable from "@/components/team/permissions/RoleTable";
+import Pagination from '@/components/ui/pagination';
 
 interface Permission {
     id: number;
@@ -31,38 +33,45 @@ interface Role {
 interface PageProps {
     roles: Role[];
     allPermissions: Permission[];
+    branches?: any[];
 }
 
-export default function Permissions({ roles, allPermissions }: PageProps) {
+function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps) {
     const [openAddRole, setOpenAddRole] = useState(false);
     const [openEditRole, setOpenEditRole] = useState(false);
     const [openManagePermissions, setOpenManagePermissions] = useState(false);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
-    const [notification, setNotification] = useState<NotificationState | null>(null);
+    const { showNotification } = useNotification();
     const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
 
     // Sorting & Pagination State
     const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 7;
-    const jumpToLastPageRef = useRef(false);
+    const ITEMS_PER_PAGE = 10;
 
-    const showNotification = (type: 'success' | 'error', message: string) => {
-        setNotification({ type, message });
-        setTimeout(() => setNotification(null), 3000);
+    // Header Content Filter State
+    const [selectedBranch, setSelectedBranch] = useState<string>('all');
+    const [selectedDate, setSelectedDate] = useState<DateFilterValue | null>(null);
+    const [dateRange, setDateRange] = useState<DateRange | null>(null);
+
+    const handleBranchChange = (branchId: string) => {
+        setSelectedBranch(branchId);
+        setCurrentPage(1);
     };
 
-    const breadcrumbs: BreadcrumbItem[] = [
-        {
-            title: 'Teams',
-            href: '/team',
-        },
-        {
-            title: 'Permission',
-            href: '/team/permission',
-        },
-    ];
+    const handleDateChange = (val: DateFilterValue) => {
+        setSelectedDate(val);
+        if (val !== 'custom') {
+            setDateRange(null);
+        }
+        setCurrentPage(1);
+    };
+
+    const handleDateRangeChange = (range: DateRange) => {
+        setDateRange(range);
+        setCurrentPage(1);
+    };
 
     // SORTING & PAGINATION LOGIC
     const [searchQuery, setSearchQuery] = useState('');
@@ -80,12 +89,72 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
     const processedData = useMemo(() => {
         let data = [...roles];
 
-        // 1. FILTERING (Search Query)
-        if (searchQuery) {
-            const lowerQuery = searchQuery.toLowerCase();
-            data = data.filter(role =>
-                role.name.toLowerCase().includes(lowerQuery)
-            );
+        // 1. FILTERING (Search Query & Date)
+        if (searchQuery || selectedDate || dateRange) {
+            data = roles.filter((role: any) => {
+                const matchesSearch = role.name.toLowerCase().includes(searchQuery.toLowerCase());
+
+                let matchesDate = true;
+                if (selectedDate && selectedDate !== 'custom') {
+                    if (!role.created_at) { matchesDate = true; }
+                    else {
+                        const roleDate = new Date(role.created_at);
+                        const today = new Date();
+                        const yesterday = new Date(today);
+                        yesterday.setDate(today.getDate() - 1);
+
+                        switch (selectedDate) {
+                            case 'today':
+                                matchesDate = roleDate.toDateString() === today.toDateString();
+                                break;
+                            case 'yesterday':
+                                matchesDate = roleDate.toDateString() === yesterday.toDateString();
+                                break;
+                            case 'last_7_days':
+                                const last7Days = new Date(today);
+                                last7Days.setDate(today.getDate() - 7);
+                                matchesDate = roleDate >= last7Days && roleDate <= today;
+                                break;
+                            case 'last_30_days':
+                                const last30Days = new Date(today);
+                                last30Days.setDate(today.getDate() - 30);
+                                matchesDate = roleDate >= last30Days && roleDate <= today;
+                                break;
+                            case 'this_month':
+                                matchesDate = roleDate.getMonth() === today.getMonth() && roleDate.getFullYear() === today.getFullYear();
+                                break;
+                            case 'last_month':
+                                const lastMonth = new Date(today);
+                                lastMonth.setMonth(today.getMonth() - 1);
+                                matchesDate = roleDate.getMonth() === lastMonth.getMonth() && roleDate.getFullYear() === lastMonth.getFullYear();
+                                break;
+                            case 'this_year':
+                                matchesDate = roleDate.getFullYear() === today.getFullYear();
+                                break;
+                            case 'last_year':
+                                matchesDate = roleDate.getFullYear() === today.getFullYear() - 1;
+                                break;
+                        }
+                    }
+                } else if (selectedDate === 'custom' && dateRange?.from) {
+                    if (!role.created_at) { matchesDate = true; }
+                    else {
+                        const roleDate = new Date(role.created_at);
+                        const fromDate = new Date(dateRange.from);
+                        fromDate.setHours(0, 0, 0, 0);
+
+                        if (dateRange.to) {
+                            const toDate = new Date(dateRange.to);
+                            toDate.setHours(23, 59, 59, 999);
+                            matchesDate = roleDate >= fromDate && roleDate <= toDate;
+                        } else {
+                            matchesDate = roleDate >= fromDate;
+                        }
+                    }
+                }
+
+                return matchesSearch && matchesDate;
+            });
         }
 
         // 2. SORTING
@@ -129,16 +198,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
         return rangeWithDots;
     };
 
-    // Auto-Jump to Last Page Effect
-    useEffect(() => {
-        if (jumpToLastPageRef.current) {
-            const newTotalPages = Math.ceil(roles.length / ITEMS_PER_PAGE);
-            if (newTotalPages > 0) {
-                setCurrentPage(newTotalPages);
-            }
-            jumpToLastPageRef.current = false;
-        }
-    }, [roles.length]);
+
 
     // Validate current page if data shrinks
     useEffect(() => {
@@ -172,6 +232,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
         if (deleteContext.type === 'single') {
             router.delete(`/roles/${deleteContext.id}`, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     showNotification('success', 'Role deleted successfully!');
                     setDeleteContext(null);
@@ -185,6 +246,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
             // BULK DELETE - Backend Endpoint
             router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     showNotification('success', 'Roles deleted successfully!');
                     setSelectedRoles([]);
@@ -224,10 +286,19 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <>
             <Head title="Permissions" />
-
-            <BannerNotification notification={notification} onClose={() => setNotification(null)} />
+            <HeaderContent
+                title="Permissions"
+                iconName="team-bold"
+                branches={branches}
+                selectedBranch={selectedBranch}
+                onBranchChange={handleBranchChange}
+                selectedDate={selectedDate}
+                onDateChange={handleDateChange}
+                dateRange={dateRange}
+                onDateRangeChange={handleDateRangeChange}
+            />
 
             <ConfirmationDialog
                 open={!!deleteContext}
@@ -237,35 +308,32 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                 onConfirm={handleConfirmDelete}
             />
 
-            <div className="flex flex-col gap-6">
-                {/* BREADCRUMB + FILTERS */}
-                <TeamPageHeader title="Permissions" />
-
+            <div className="flex flex-col gap-6 px-6 pt-6">
                 {/* TABLE CONTAINER */}
-                <div className="bg-white rounded border border-gray-200 shadow-sm overflow-hidden">
+                <div className="bg-white rounded border border-crm-stroke-hard shadow-sm overflow-hidden">
                     {/* NEW: FILTER ROW (Search & Export) */}
-                    <div className="px-4 py-4 border-b border-gray-200">
+                    <div className="px-4 py-4 border-b border-crm-stroke-hard">
                         <div className="relative w-full md:w-64">
                             <IconAssets
                                 name="search"
-                                className="absolute left-3 top-2.5 opacity-70"
+                                className="absolute left-3 top-2.5 text-crm-grey-muted-text"
                             />
                             <input
                                 type="text"
                                 placeholder="Search by Particular"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-3 py-2 border rounded-md text-sm focus:ring-2 focus:ring-indigo-500"
+                                className="w-full pl-9 pr-3 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:ring-2 focus:ring-crm-primary-normal focus:border-crm-primary-normal focus:outline-none"
                             />
                         </div>
                     </div>
 
                     {/* Add New Role Button + Manage Permissions */}
-                    <div className="border-b px-4 py-4 bg-gray-50 flex justify-between items-center">
+                    <div className="border-b border-crm-stroke-light px-4 py-4 bg-crm-selected-table flex justify-between items-center">
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() => setOpenAddRole(true)}
-                                className="bg-[#4747A4] text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-[#3F3F94]"
+                                className="bg-crm-primary-normal text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-primary-dark-hover"
                             >
                                 <IconAssets name="plus" className="w-6 h-6" />
                                 Add New Role
@@ -274,7 +342,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                             {/* NEW: Manage Permissions Button */}
                             <button
                                 onClick={() => setOpenManagePermissions(true)}
-                                className="bg-green-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-green-700"
+                                className="bg-crm-success-600 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-success-700"
                             >
                                 <IconAssets name="team" className="w-5 h-5 brightness-0 invert" />
                                 Manage Permissions
@@ -284,7 +352,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                         {selectedRoles.length > 0 && (
                             <button
                                 onClick={handleBulkDelete}
-                                className="bg-red-600 text-white px-4 py-2 rounded-md flex items-center gap-2 shadow hover:bg-red-700"
+                                className="bg-crm-danger-500 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-danger-700"
                             >
                                 <IconAssets name="Trash" className="w-5 h-5" />
                                 Delete Selected ({selectedRoles.length})
@@ -310,43 +378,13 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                     </div>
 
                     {/* PAGINATION */}
-                    {processedData.length > 0 && (
-                        <div className="flex justify-between items-center border-t px-4 py-3 text-sm text-gray-600">
-                            <button
-                                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                                disabled={currentPage === 1}
-                                className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Previous
-                            </button>
-
-                            <div className="flex items-center gap-1">
-                                {generatePagination().map((page, index) => {
-                                    if (page === '...') return <span key={`dots-${index}`} className="px-2">...</span>;
-                                    return (
-                                        <button
-                                            key={page}
-                                            onClick={() => setCurrentPage(page as number)}
-                                            className={`px-3 py-1 border rounded ${currentPage === page
-                                                ? 'bg-gray-200 font-bold border-gray-300'
-                                                : 'hover:bg-gray-100'
-                                                }`}
-                                        >
-                                            {page}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            <button
-                                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                                disabled={currentPage === totalPages}
-                                className="px-3 py-1 border rounded hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                Next
-                            </button>
-                        </div>
-                    )}
+                    <div className="bg-white">
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={setCurrentPage}
+                        />
+                    </div>
                 </div>
             </div>
 
@@ -357,7 +395,7 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                 existingRoles={roles}
                 onSuccess={(msg) => {
                     showNotification('success', msg);
-                    jumpToLastPageRef.current = true;
+                    setCurrentPage(1);
                 }}
                 onModuleAdded={(msg) => showNotification('success', msg)}
             />
@@ -384,6 +422,14 @@ export default function Permissions({ roles, allPermissions }: PageProps) {
                 onSuccess={(msg) => showNotification('success', msg)}
                 onError={(msg) => showNotification('error', msg)}
             />
+        </>
+    );
+}
+
+export default function Permissions(props: PageProps) {
+    return (
+        <AppLayout breadcrumbs={[]}>
+            <PermissionsContent {...props} />
         </AppLayout>
     );
 }

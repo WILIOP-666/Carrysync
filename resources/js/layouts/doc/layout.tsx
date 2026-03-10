@@ -18,6 +18,12 @@ import {
     Folders,
     GitPullRequest,
     ClipboardCheck,
+    Shield,
+    Box,
+    Users,
+    Globe,
+    Building2,
+    Tag,
     type LucideIcon,
 } from 'lucide-react';
 import { type PropsWithChildren, useState } from 'react';
@@ -71,9 +77,16 @@ const sidebarNavGroups: DocNavGroup[] = [
         ],
     },
     {
-        label: 'Core Features',
+        label: 'Feature Guides',
         items: [
+            { title: 'Social Authentication', href: '/documentation/social-auth', icon: Shield },
+            { title: 'Client Management', href: '/documentation/client-management', icon: Users },
+            { title: 'Application Management', href: '/documentation/application-management', icon: Box },
             { title: 'Workflow System', href: '/documentation/workflow-system', icon: BookOpen },
+            { title: 'Partners', href: '/documentation/partners', icon: Globe },
+            { title: 'Team & Permissions', href: '/documentation/team-permissions', icon: Shield },
+            { title: 'Company & Branch', href: '/documentation/company-branch', icon: Building2 },
+            { title: 'Manage Tags', href: '/documentation/manage-tags', icon: Tag },
         ],
     },
 ];
@@ -111,13 +124,8 @@ export default function DocLayout({ children, toc }: DocLayoutProps) {
                     </button>
 
                     {/* Logo */}
-                    <Link
-                        href="/documentation"
-                        className="flex items-center gap-2.5 shrink-0"
-                    >
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-[#6363AE] to-[#5555B6] shadow-sm">
-                            <BookOpen className="h-4 w-4 text-white" />
-                        </div>
+                    <Link href="/documentation" className="flex items-center gap-2.5 shrink-0">
+                        <img src="/Assets/img/app-logo/interlace.png" alt="Logo" className="h-9 w-9 border border-gray-100 rounded-full" />
                         <div className="hidden sm:block">
                             <p className="text-sm font-bold text-gray-800 leading-none">Interlace CRM</p>
                             <p className="text-[10px] text-gray-400 leading-tight">Documentation</p>

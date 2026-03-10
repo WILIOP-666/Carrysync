@@ -4,6 +4,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { useConfirmation } from '@/contexts/ConfirmationContext';
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
@@ -16,11 +17,24 @@ interface UserMenuContentProps {
 }
 
 export function UserMenuContent({ user }: UserMenuContentProps) {
+    const { confirm } = useConfirmation();
     const cleanup = useMobileNavigation();
 
-    const handleLogout = () => {
-        cleanup();
-        router.flushAll();
+    const handleLogout = async (e: React.MouseEvent) => {
+        e.preventDefault();
+
+        const confirmed = await confirm({
+            title: 'Log out',
+            description: 'Are you sure you want to log out of your account?',
+            confirmText: 'Log out',
+            cancelText: 'Cancel',
+            variant: 'destructive',
+        });
+
+        if (confirmed) {
+            cleanup();
+            router.post(logout().url);
+        }
     };
 
     return (

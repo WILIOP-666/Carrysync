@@ -19,8 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Route::bind('role', function ($value) {
-        //     return Role::where('role_id', $value)->firstOrFail();
-        // });
+        \Illuminate\Support\Facades\Event::listen(
+            \SocialiteProviders\Manager\SocialiteWasCalled::class,
+            [\SocialiteProviders\Azure\AzureExtendSocialite::class, 'handle']
+        );
     }
 }

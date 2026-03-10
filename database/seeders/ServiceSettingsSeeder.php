@@ -12,8 +12,8 @@ class ServiceSettingsSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. DATA PRODUCT & PARTNER TYPE (Sesuai Gambar 1)
-        // Education (Inactive), sisanya Active
+        // 1. DATA PRODUCT & PARTNER TYPE
+        // Education (Inactive), rest is Active
         $serviceData = [
             ['category' => 'Education', 'type' => 'Course', 'is_active' => false],
             ['category' => 'Visa & Immigration', 'type' => 'Short Course', 'is_active' => true],
@@ -22,22 +22,32 @@ class ServiceSettingsSeeder extends Seeder
         ];
 
         foreach ($serviceData as $item) {
-            $masterCat = MasterCategory::firstOrCreate(['category' => $item['category']]);
+            $masterCat = MasterCategory::where('category', $item['category'])->first();
 
-            ProductType::create([
-                'master_category_id' => $masterCat->master_category_id,
-                'type' => $item['type'],
-                'is_active' => $item['is_active']
-            ]);
+            if ($masterCat) {
+                ProductType::updateOrCreate(
+                    [
+                        'master_category_id' => $masterCat->master_category_id,
+                        'type' => $item['type']
+                    ],
+                    [
+                        'is_active' => $item['is_active']
+                    ]
+                );
 
-            PartnerType::create([
-                'master_category_id' => $masterCat->master_category_id,
-                'type' => $item['type'],
-                'is_active' => $item['is_active']
-            ]);
+                PartnerType::updateOrCreate(
+                    [
+                        'master_category_id' => $masterCat->master_category_id,
+                        'type' => $item['type']
+                    ],
+                    [
+                        'is_active' => $item['is_active']
+                    ]
+                );
+            }
         }
 
-        // 2. DATA DISCONTINUE REASONS (Sesuai Gambar 2)
+        // 2. DATA DISCONTINUE REASONS
         $discontinueData = [
             'Change of Application',
             'Error by Team Member',
@@ -47,10 +57,10 @@ class ServiceSettingsSeeder extends Seeder
         ];
 
         foreach ($discontinueData as $reasonName) {
-            DiscontinueReason::create([
-                'reason_name' => $reasonName,
-                'is_active' => true
-            ]);
+            DiscontinueReason::updateOrCreate(
+                ['reason_name' => $reasonName],
+                ['is_active' => true]
+            );
         }
     }
 }

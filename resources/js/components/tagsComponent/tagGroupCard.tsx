@@ -3,7 +3,9 @@ import { router } from '@inertiajs/react';
 import {
     ChevronDown,
     Plus,
-    Trash2
+    Trash2,
+    Edit3,
+    Search
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -13,6 +15,12 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import InlineEdit from '@/components/ui/inline-edit';
 import { TagGroup, TagItem } from './types';
@@ -100,6 +108,7 @@ export default function TagGroupCard({
         if (deleteContext.type === 'group') {
             router.delete(`/tags/${group.id}`, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => setDeleteContext(null)
             });
         } else if (deleteContext.type === 'item' && deleteContext.id) {
@@ -108,6 +117,7 @@ export default function TagGroupCard({
 
             router.delete(`/tags/item/${deleteContext.id}`, {
                 preserveScroll: true,
+                replace: true,
                 onFinish: () => setDeleteContext(null),
                 onError: () => { /* Rollback logic if needed */ }
             });
@@ -134,6 +144,7 @@ export default function TagGroupCard({
             color: color
         }, {
             preserveScroll: true,
+            replace: true,
             onError: (errors) => {
                 console.error("Failed to save item:", errors);
                 // Rollback: Remove the optimistic item if request fails
@@ -145,17 +156,17 @@ export default function TagGroupCard({
 
     const handleUpdateItemName = (id: number, newName: string) => {
         setLocalItems(localItems.map(item => item.id === id ? { ...item, name: newName } : item));
-        router.put(`/tags/item/${id}`, { name: newName }, { preserveScroll: true });
+        router.put(`/tags/item/${id}`, { name: newName }, { preserveScroll: true, replace: true });
     };
 
     const handleUpdateItemColor = (id: number, newColor: string) => {
         setLocalItems(localItems.map(item => item.id === id ? { ...item, color: newColor } : item));
-        router.put(`/tags/item/${id}`, { color: newColor }, { preserveScroll: true });
+        router.put(`/tags/item/${id}`, { color: newColor }, { preserveScroll: true, replace: true });
     };
 
     const handleToggleActive = (id: number, checked: boolean) => {
         setLocalItems(localItems.map(i => i.id === id ? { ...i, is_active: checked } : i));
-        router.put(`/tags/item/${id}`, { is_active: checked }, { preserveScroll: true });
+        router.put(`/tags/item/${id}`, { is_active: checked }, { preserveScroll: true, replace: true });
     };
 
     // --- SEARCH FILTERING (Internal Item Filter) ---
@@ -172,21 +183,21 @@ export default function TagGroupCard({
             onOpenChange={setIsExpanded}
             className="group/collapsible"
         >
-            <Card className="overflow-hidden border border-gray-200 shadow-sm transition-all hover:shadow-md bg-white p-0 gap-0 overflow-visible">
+            <Card className="overflow-hidden border border-crm-stroke-light shadow-sm transition-all hover:shadow-md bg-white p-0 gap-0 overflow-visible">
 
                 {/* HEADER GROUP */}
-                <div className="flex items-start justify-between px-6 py-4 bg-gray-50/80 border-b border-gray-200">
+                <div className="flex items-start justify-between px-6 py-4 bg-crm-grey-backdrop border-b border-crm-stroke-light">
                     <CollapsibleTrigger asChild>
                         <div className="flex flex-col space-y-1 cursor-pointer select-none flex-1 pr-4">
                             <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
                                 <InlineEdit
                                     value={group.title}
                                     onSave={onUpdateTitle}
-                                    className="text-sm font-bold text-gray-900 leading-none"
+                                    className="text-sm font-bold text-crm-grey-h1 leading-none"
                                 />
                             </div>
 
-                            <div className="flex items-center gap-1 text-[11px] text-blue-600 font-medium">
+                            <div className="flex items-center gap-1 text-[11px] text-crm-primary-normal font-medium">
                                 {isExpanded ? `Hide ${displayedItems.length} Status` : `Show ${displayedItems.length} Status`}
                                 <span className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>
                                     <ChevronDown className="size-3" />
@@ -200,36 +211,61 @@ export default function TagGroupCard({
                         {group.can_add_new && (
                             <Button
                                 variant="outline" size="sm"
-                                className="h-8 gap-1 text-xs text-gray-600 border-gray-300 bg-white hover:bg-white hover:text-primary shadow-sm"
+                                className="h-8 gap-1 text-xs text-crm-grey-h2 border-crm-stroke-hard bg-white hover:bg-white hover:text-crm-primary-normal shadow-sm"
                                 onClick={(e) => { e.stopPropagation(); if (!isExpanded) setIsExpanded(true); setIsAdding(true); }}
                             >
                                 <Plus className="size-3.5" /> Add New
                             </Button>
                         )}
 
-                        <Button
-                            variant="ghost" size="icon"
-                            className="h-8 w-8 text-gray-400 hover:text-red-600 hover:bg-red-50"
-                            onClick={(e) => { e.stopPropagation(); handleDeleteGroup(); }}
-                            title="Delete Group"
-                        >
-                            <Trash2 className="size-4" />
-                        </Button>
+                        <TooltipProvider>
+                            <Tooltip delayDuration={300}>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost" size="icon"
+                                        className="h-8 w-8 text-crm-grey-muted-text hover:text-crm-danger-600 hover:bg-crm-danger-50"
+                                        onClick={(e) => { e.stopPropagation(); handleDeleteGroup(); }}
+                                    >
+                                        <Trash2 className="size-4" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>Delete Group</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
                 </div>
 
                 {/* LIST ITEMS */}
                 <CollapsibleContent className="animate-in fade-in zoom-in-95 duration-200">
                     <CardContent className="p-0">
-                        <div className="divide-y divide-gray-100 max-h-[310px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full">
+                        <div className="divide-y divide-crm-stroke-light max-h-[310px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-crm-stroke-hard [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full">
 
-                            {/* Empty State */}
-                            {displayedItems.length === 0 && !isAdding && (
-                                <div className="px-6 py-8 text-center">
-                                    <p className="text-sm text-gray-500 italic">No {filterStatus !== 'All' ? filterStatus.toLowerCase() : ''} tags found.</p>
-                                    {filterStatus !== 'Inactive' && (
-                                        <button onClick={() => setIsAdding(true)} className="text-xs text-primary hover:underline mt-1 font-medium">Create new tag</button>
-                                    )}
+                            {/* Genuine Empty State (0 Tags Created) */}
+                            {localItems.length === 0 && !isAdding && (
+                                <div className="flex flex-col items-center justify-center py-8 text-center text-crm-grey-muted-text">
+                                    <div className="flex items-center justify-center w-12 h-12 border border-crm-stroke-light rounded-xl mb-4 bg-white shadow-sm">
+                                        <Plus className="size-6 text-crm-grey-muted-text" strokeWidth={1.5} />
+                                    </div>
+                                    <h3 className="text-base font-semibold text-crm-grey-h1">No Tags Yet</h3>
+                                    <p className="max-w-xs mx-auto mt-1 text-[15px]">
+                                        Get started by creating your first tag.
+                                    </p>
+                                    <button onClick={() => setIsAdding(true)} className="text-xs text-crm-primary-normal hover:underline mt-1 font-medium">Create new tag</button>
+                                </div>
+                            )}
+
+                            {/* Filter/Search Empty State (Has Tags, but 0 displayed) */}
+                            {localItems.length > 0 && displayedItems.length === 0 && !isAdding && (
+                                <div className="flex flex-col items-center justify-center py-8 text-center text-crm-grey-muted-text">
+                                    <div className="flex items-center justify-center w-12 h-12 border border-crm-stroke-light rounded-xl mb-4 bg-white shadow-sm">
+                                        <Search className="size-6 text-crm-grey-muted-text" strokeWidth={1.5} />
+                                    </div>
+                                    <h3 className="text-base font-semibold text-crm-grey-h1">No Result Found</h3>
+                                    <p className="max-w-xs mx-auto mt-1 text-[15px]">
+                                        Please try a different keyword or filter.
+                                    </p>
                                 </div>
                             )}
 

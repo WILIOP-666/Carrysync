@@ -7,7 +7,8 @@ import {
     SidebarInput,
     SidebarTrigger,
 } from '@/components/ui/sidebar';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { usePage } from '@inertiajs/react';
 
 import {
     Select,
@@ -121,6 +122,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
         {
             title: 'Reports',
             icon: () => <IconAssets name="Team" />,
+            activeIcon: () => <IconAssets name="team-bold" />,
             items: [
                 { title: 'Users', href: "#" },
                 { title: 'Permissions', href: "#" },
@@ -133,7 +135,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Company',
             href: companys.index().url,
             icon: () => <IconAssets name="Company" />,
-            activeIcon: () => <IconAssets name="Company" />,
+            activeIcon: () => <IconAssets name="Company-bold" />,
         },
         {
             title: 'Users',
@@ -145,25 +147,25 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Manage Tags',
             href: tags.index().url,
             icon: () => <IconAssets name="Manage Tags" />,
-            activeIcon: () => <IconAssets name="Manage Tags" />,
+            activeIcon: () => <IconAssets name="Manage Tags-bold" />,
         },
         {
             title: 'Services',
             href: serviceSettings.index().url,
             icon: () => <IconAssets name="service" />,
-            activeIcon: () => <IconAssets name="service" />,
+            activeIcon: () => <IconAssets name="service-bold" />,
         },
         {
             title: 'Workflows',
             href: workflows.index().url,
             icon: () => <IconAssets name="Workflow" />,
-            activeIcon: () => <IconAssets name="Workflow" />,
+            activeIcon: () => <IconAssets name="Workflow-bold" />,
         },
         {
             title: 'Templates',
             href: '/templates',
             icon: () => <IconAssets name="Templates" />,
-            activeIcon: () => <IconAssets name="Templates" />,
+            activeIcon: () => <IconAssets name="Templates-bold" />,
         },
         {
             title: 'Accounts',
@@ -181,7 +183,7 @@ const SIDEBAR_MODULES: ModuleMenus = {
             title: 'Subscription',
             href: '#',
             icon: () => <IconAssets name="Quotation" />,
-            activeIcon: () => <IconAssets name="Quotation" />,
+            activeIcon: () => <IconAssets name="Quotation-bold" />,
         },
         {
             title: 'Import Files',
@@ -211,7 +213,48 @@ const SIDEBAR_MODULES: ModuleMenus = {
 };
 
 export function AppSidebar() {
+    const page = usePage();
     const [module, setModule] = useState<keyof ModuleMenus>('CRM');
+
+    useEffect(() => {
+        const currentUrl = page.url;
+
+        const isMatch = (href?: string | any) => {
+            if (!href || href === '#') return false;
+            try {
+                // Determine target path
+                const path = href.startsWith('http') ? new URL(href).pathname : href.split('?')[0];
+
+                // Special handling for dashboard/root
+                if (path === '/') return currentUrl === '/' || currentUrl === '/dashboard';
+
+                return currentUrl === path || currentUrl.startsWith(`${path}/`) || currentUrl.startsWith(`${path}?`);
+            } catch (e) {
+                return false;
+            }
+        };
+
+        const settingsMatch = SIDEBAR_MODULES.Settings.some((item) => {
+            if ('items' in item && item.items) {
+                return item.items.some((sub) => isMatch(typeof sub.href === 'string' ? sub.href : ''));
+            }
+            return isMatch(typeof item.href === 'string' ? item.href : '');
+        });
+
+        if (settingsMatch) {
+            setModule('Settings');
+        } else {
+            const crmMatch = SIDEBAR_MODULES.CRM.some((item) => {
+                if ('items' in item && item.items) {
+                    return item.items.some((sub) => isMatch(typeof sub.href === 'string' ? sub.href : ''));
+                }
+                return isMatch(typeof item.href === 'string' ? item.href : '');
+            });
+            if (crmMatch) {
+                setModule('CRM');
+            }
+        }
+    }, [page.url]);
 
     return (
         <Sidebar
@@ -221,26 +264,26 @@ export function AppSidebar() {
         >
             {/* === HEADER === */}
             <SidebarHeader className="flex flex-col gap-3 px-2 py-2">
-                    <Select
-                        value={module}
-                        onValueChange={(v: any) => setModule(v)}>
-                        <SelectTrigger className="flex h-7 w-full items-center justify-between rounded border-none bg-transparent px-2 text-xs font-semibold shadow-none transition-all duration-200 group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:text-[10px] hover:bg-gray-100 [&>svg]:hidden">
-                            <span className="group-data-[state=collapsed]:truncate-none truncate text-gray-800 transition-all duration-300">
-                                {module}
-                            </span>
-                        </SelectTrigger>
+                <Select
+                    value={module}
+                    onValueChange={(v: any) => setModule(v)}>
+                    <SelectTrigger className="flex h-7 w-full items-center justify-between rounded border-none bg-transparent px-2 text-xs font-semibold shadow-none transition-all duration-200 group-data-[state=collapsed]:justify-center group-data-[state=collapsed]:text-[10px] hover:bg-gray-100 [&>svg]:hidden">
+                        <span className="group-data-[state=collapsed]:truncate-none truncate text-gray-800 transition-all duration-300">
+                            {module}
+                        </span>
+                    </SelectTrigger>
 
-                        <SelectContent>
-                            {Object.keys(SIDEBAR_MODULES).map((key) => (
-                                <SelectItem
-                                    key={key}
-                                    value={key}
-                                    className="text-xs">
-                                    {key}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <SelectContent>
+                        {Object.keys(SIDEBAR_MODULES).map((key) => (
+                            <SelectItem
+                                key={key}
+                                value={key}
+                                className="text-xs">
+                                {key}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
 
                 {/* === SEARCH === */}
                 <div className="relative mt-1 w-full group-data-[state=collapsed]:hidden group-data-[state=expanded]:block ">
@@ -265,14 +308,15 @@ export function AppSidebar() {
                             item.title === '—divider—'
                                 ? {
                                     title: '',
-                                    href: '#',
+                                    href: '#' as any,
                                     icon: () => (
                                         <hr className="my-2 border-gray-200" />
                                     ),
-                                }
+                                } as any
                                 : item,
                         )}
                     />
+
                 </SidebarGroup>
             </SidebarContent>
         </Sidebar>

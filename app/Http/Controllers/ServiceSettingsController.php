@@ -39,18 +39,18 @@ class ServiceSettingsController extends Controller
         // Fetch All Data
         $products = ProductType::with('masterCategory')
             ->select('product_type_id as id', 'type', 'master_category_id', 'is_active')
-            ->orderBy('id', 'asc')
+            ->orderBy('created_at', 'desc')
             ->get()
             ->map($mapProductPartner);
 
         $partners = PartnerType::with('masterCategory')
             ->select('partner_type_id as id', 'type', 'master_category_id', 'is_active')
-            ->orderBy('id', 'asc')
+            ->orderBy('created_at', 'desc')
             ->get()
             ->map($mapProductPartner);
 
         $discontinue = DiscontinueReason::select('discontinue_reason_id as id', 'reason_name', 'is_active')
-            ->orderBy('id', 'asc')
+            ->orderBy('created_at', 'desc')
             ->get()
             ->map($mapDiscontinue);
 
@@ -165,5 +165,33 @@ class ServiceSettingsController extends Controller
         }
 
         return redirect()->back()->with('error', 'Invalid tab provided.');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array',
+            'tab' => 'required|in:Products,Partners,Discontinue'
+        ]);
+
+        $tab = $request->input('tab');
+        $ids = $request->ids;
+
+        \DB::beginTransaction();
+        try {
+            if ($tab === 'Discontinue') {
+                DiscontinueReason::whereIn('discontinue_reason_id', $ids)->delete();
+            } elseif ($tab === 'Products') {
+                ProductType::whereIn('product_type_id', $ids)->delete();
+            } elseif ($tab === 'Partners') {
+                PartnerType::whereIn('partner_type_id', $ids)->delete();
+            }
+
+            \DB::commit();
+            return redirect()->back()->with('success', "Selected {$tab} deleted successfully.");
+        } catch (\Exception $e) {
+            \DB::rollBack();
+            return redirect()->back()->withErrors(['error' => "Failed to delete selected items: " . $e->getMessage()]);
+        }
     }
 }

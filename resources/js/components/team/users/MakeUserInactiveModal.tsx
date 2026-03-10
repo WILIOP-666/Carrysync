@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { IconAssets } from "@/components/icon-assets";
+import { Button } from '@/components/ui/button';
 import {
     Select,
     SelectContent,
@@ -89,13 +90,13 @@ export default function MakeUserInactiveModal({
             {/* Modal */}
             <div className="relative bg-white rounded-lg shadow-xl w-full max-w-lg mx-4 overflow-hidden">
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <div className="flex items-center justify-between p-6 border-b border-crm-stroke-hard">
                     <h2 className="text-lg font-semibold text-gray-800">
                         Make <span className="font-bold">{userToDeactivate.name}</span> Inactive
                     </h2>
                     <button
                         onClick={onClose}
-                        className="text-gray-400 hover:text-gray-600 transition"
+                        className="text-gray-400 hover:text-crm-grey-h2 transition"
                     >
                         <IconAssets name="Round close" className="w-5 h-5" />
                     </button>
@@ -113,11 +114,11 @@ export default function MakeUserInactiveModal({
                                 value="assign"
                                 checked={selectedOption === 'assign'}
                                 onChange={() => setSelectedOption('assign')}
-                                className="w-5 h-5 text-[#4747A4] border-gray-300 focus:ring-[#4747A4]"
+                                className="w-5 h-5 text-crm-primary-normal border-crm-stroke-hard focus:ring-crm-primary-normal"
                             />
                         </div>
                         <div className="flex-1 space-y-3">
-                            <label htmlFor="option-assign" className="block font-medium text-gray-700 cursor-pointer">
+                            <label htmlFor="option-assign" className="block font-medium text-crm-grey-h2 cursor-pointer">
                                 Select a New Assignee
                             </label>
 
@@ -126,7 +127,7 @@ export default function MakeUserInactiveModal({
                                 onValueChange={setSelectedAssignee}
                                 disabled={selectedOption !== 'assign'}
                             >
-                                <SelectTrigger className={`w-full ${selectedOption === 'assign' && !selectedAssignee ? 'border-gray-300' : 'border-gray-300'}`}>
+                                <SelectTrigger className={`w-full ${selectedOption === 'assign' && !selectedAssignee ? 'border-crm-stroke-hard' : 'border-crm-stroke-hard'}`}>
                                     <SelectValue placeholder="Select Assignee" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -137,7 +138,7 @@ export default function MakeUserInactiveModal({
                                                     {user.avatar ? (
                                                         <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full object-cover" />
                                                     ) : (
-                                                        <div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-600">
+                                                        <div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold text-crm-grey-h2">
                                                             {user.name.charAt(0)}
                                                         </div>
                                                     )}
@@ -170,31 +171,30 @@ export default function MakeUserInactiveModal({
                                 value="ignore"
                                 checked={selectedOption === 'ignore'}
                                 onChange={() => setSelectedOption('ignore')}
-                                className="w-5 h-5 text-[#4747A4] border-gray-300 focus:ring-[#4747A4]"
+                                className="w-5 h-5 text-crm-primary-normal border-crm-stroke-hard focus:ring-crm-primary-normal"
                             />
                         </div>
-                        <label htmlFor="option-ignore" className="block font-medium text-gray-700 cursor-pointer">
+                        <label htmlFor="option-ignore" className="block font-medium text-crm-grey-h2 cursor-pointer">
                             Ignore
                         </label>
                     </div>
                 </div>
 
                 {/* Footer */}
-                <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50">
-                    <button
+                <div className="flex items-center justify-end gap-3 p-6 border-t border-crm-stroke-hard bg-crm-selected-table">
+                    <Button
+                        variant="ghost"
                         onClick={onClose}
                         disabled={isLoading}
-                        className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium transition disabled:opacity-50"
                     >
                         Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                         onClick={handleConfirm}
                         disabled={isLoading || (selectedOption === 'assign' && !selectedAssignee)}
-                        className="px-6 py-2 bg-[#4747A4] text-white rounded-md hover:bg-[#3F3F94] transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Save
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>
