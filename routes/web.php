@@ -84,6 +84,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{partner}/edit', 'edit')->name('edit');
         Route::put('/{partner}', 'update')->name('update');
         Route::delete('/{partner}', 'destroy')->name('destroy');
+        Route::post('/{partner}/agreement', 'storeAgreement')->name('agreement.store');
+        Route::put('/{partner}/agreement', 'updateAgreement')->name('agreement.update');
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {

@@ -10,10 +10,19 @@ import { ComingSoon } from "@/components/partner/ComingSoon";
 import { BranchesTab } from "@/components/partner/BranchesTab";
 import { AgreementsTab } from "@/components/partner/AgreementsTab";
 import { ContactsTab } from "@/components/partner/ContactsTab";
+import { DocumentsTab, type PartnerDocument } from "@/components/partner/DocumentTab";
+import type { CloudDocument } from "@/components/partner/CloudPickerModal";
 import type { Contact } from "@/components/partner/ContactsTab";
 import { NotesTermsTab } from "@/components/partner/NotesTermsTab";
 import type { Note } from "@/components/partner/NotesTermsTab";
 import type { Branch } from "@/components/partner/BranchesTab";
+import { AccountsTab } from "@/components/partner/AccountsTab";
+import type { Invoice } from "@/components/partner/AccountsTab";
+import { AppointmentsTab, type Appointment } from "@/components/partner/AppointmentsTab";
+import { ConversationsTab } from "@/components/partner/ConversationsTab";
+import type { Conversation } from "@/components/partner/ConversationsTab";
+import { TasksTab } from "@/components/partner/TasksTab";
+import type { Task } from "@/components/partner/TasksTab";
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, usePage } from "@inertiajs/react";
@@ -98,6 +107,13 @@ interface PageProps {
   contacts?: Contact[];
   branchOptions?: Array<{ value: string; label: string }>;
   notes?: Note[];
+  documents?: PartnerDocument[];
+  cloudDocuments?: CloudDocument[];
+  appointments?: Appointment[];
+  inviteeOptions?: Array<{ value: string; label: string }>;
+  invoices?: Invoice[];
+  conversations?: Conversation[];
+  tasks?: Task[];
   [key: string]: unknown;
 }
 
@@ -187,6 +203,14 @@ function TabContent({
   contacts,
   branchOptions,
   notes,
+  documents,
+  cloudDocuments,
+  appointments,
+  inviteeOptions,
+  partnerName,
+  invoices,
+  conversations,
+  tasks,
 }: {
   activeTab: string;
   applications: ApplicationRow[];
@@ -201,6 +225,14 @@ function TabContent({
   contacts: Contact[];
   branchOptions: Array<{ value: string; label: string }>;
   notes: Note[];
+  documents: PartnerDocument[];
+  cloudDocuments: CloudDocument[];
+  appointments: Appointment[];
+  inviteeOptions: Array<{ value: string; label: string }>;
+  partnerName: string;
+  invoices: Invoice[];
+  conversations: Conversation[];
+  tasks: Task[];
 }) {
   if (activeTab === "Applications") {
     return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
@@ -214,22 +246,14 @@ function TabContent({
   if (activeTab === "Agreements") {
     return (
       <AgreementsTab
+        partnerId={partnerId}
         initialData={{
           contractExpiryDate: agreement?.contract_expiry_date ?? "",
           representingRegions: agreement?.representing_regions ?? [],
           commissionPercentage: agreement?.commission_percentage ?? "0.00",
           defaultSuperAgent: agreement?.default_super_agent ?? "",
         }}
-        superAgentOptions={superAgents ?? []}
-        onSave={(data) => {
-          // Wire up your Inertia router.put / axios.post here, e.g.:
-          // router.put(`/partners/${partnerId}/agreement`, data);
-          console.log("Saving agreement for partner", partnerId, data);
-        }}
-        onCancel={() => {
-          // Optionally navigate away or reset
-          console.log("Agreement edit cancelled");
-        }}
+        superAgentOptions={superAgents}
       />
     );
   }
@@ -253,6 +277,28 @@ function TabContent({
       />
     );
   }
+  if (activeTab === "Documents") {
+    return <DocumentsTab documents={documents} cloudDocuments={cloudDocuments} partnerId={partnerId} />;
+  }
+  if (activeTab === "Appointments") {
+    return (
+      <AppointmentsTab
+        appointments={appointments}
+        partnerId={partnerId}
+        partnerName={partnerName}
+        inviteeOptions={inviteeOptions}
+      />
+    );
+  }
+  if (activeTab === "Accounts") {
+    return <AccountsTab invoices={invoices} partnerId={partnerId} />;
+  }
+  if (activeTab === "Conversations") {
+    return <ConversationsTab conversations={conversations} partnerId={partnerId} />;
+  }
+  if (activeTab === "Tasks") {
+    return <TasksTab tasks={tasks} partnerId={partnerId} />;
+  }
   return <ComingSoon tabName={activeTab} />;
 }
 
@@ -265,6 +311,13 @@ export default function show() {
   const contacts: Contact[] = (props.contacts as Contact[]) ?? [];
   const branchOptions: Array<{ value: string; label: string }> = (props.branchOptions as Array<{ value: string; label: string }>) ?? [];
   const notes: Note[] = (props.notes as Note[]) ?? [];
+  const documents: PartnerDocument[] = (props.documents as PartnerDocument[]) ?? [];
+  const cloudDocuments: CloudDocument[] = (props.cloudDocuments as CloudDocument[]) ?? [];
+  const appointments: Appointment[] = (props.appointments as Appointment[]) ?? [];
+  const inviteeOptions: Array<{ value: string; label: string }> = (props.inviteeOptions as Array<{ value: string; label: string }>) ?? [];
+  const invoices: Invoice[] = (props.invoices as Invoice[]) ?? [];
+  const conversations: Conversation[] = (props.conversations as Conversation[]) ?? [];
+  const tasks: Task[] = (props.tasks as Task[]) ?? [];
   const [activeTab, setActiveTab] = useState("Applications");
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
@@ -306,6 +359,14 @@ export default function show() {
             contacts={contacts}
             branchOptions={branchOptions}
             notes={notes}
+            documents={documents}
+            cloudDocuments={cloudDocuments}
+            appointments={appointments}
+            inviteeOptions={inviteeOptions}
+            partnerName={partner.partner_name}
+            invoices={invoices}
+            conversations={conversations}
+            tasks={tasks}
           />
         </div>
       </div>

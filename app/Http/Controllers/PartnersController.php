@@ -7,15 +7,24 @@ use App\Models\Workflow;
 use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use App\Models\PartnerBranch;
+use App\Models\PartnerAgreement;
 use App\Models\Application;
 use App\Models\Product;
+use App\Models\Attachment;
+use App\Models\Appointment;
+use App\Models\Notes;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Carbon;
 
 class PartnersController extends Controller
 {
+    /**
+     * Display a listing of the resource.
+     */
     public function index(Request $request)
     {
         $partners = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
@@ -72,7 +81,7 @@ class PartnersController extends Controller
             'label' => $t->type,
         ]);
 
-        $branches = \App\Models\PartnerBranch::select('partner_branch_id as id', 'branch_name as name')
+        $branches = PartnerBranch::select('partner_branch_id as id', 'branch_name as name')
             ->distinct()
             ->get();
 
@@ -206,12 +215,12 @@ class PartnersController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified resource. 
      * Loads the partner with all related data needed for the detail page.
      */
     public function show(string $id)
     {
-        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory','agreements', ])
             ->findOrFail($id);
 
         // -------------------------------------------------------------------
@@ -350,6 +359,42 @@ class PartnersController extends Controller
             'chartData'    => $chartData,
             'products'     => $this->getProducts($id),
             'productStats' => $this->getProductStats($id),
+
+            'superAgents' => User::all()->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->name,
+            ]),
+
+            'contacts' => [],
+
+            'branchOptions' => $partner->partnerBranches->map(fn($b) => [
+                'value' => (string) $b->partner_branch_id,
+                'label' => $b->branch_name,
+            ]),
+
+            'agreements' => $partner->agreement ? [
+                'contract_expiry_date'  => $partner->agreement->contract_expiry_date
+                    ? \Carbon\Carbon::parse($partner->agreement->contract_expiry_date)->format('d-m-Y')
+                    : '',
+                'representing_regions'  => $partner->agreement->representing_regions ?? [],
+                'commission_percentage' => $partner->agreement->commission_percentage ?? '0.00',
+                'default_super_agent'   => (string) ($partner->agreement->default_super_agent_id ?? ''),
+            ] : null,
+
+            'notes' => [], 
+
+            'documents' => [],
+
+            'cloudDocuments' => [],
+
+            'appointments' => [],
+
+            'inviteeOptions' => User::all()->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->name,
+            ]),
+
+            
         ]);
     }
 
@@ -611,5 +656,52 @@ class PartnersController extends Controller
             return redirect()->route('partners.index')
                 ->with('error', 'Failed to delete partner: ' . $e->getMessage());
         }
+    }
+
+    public function storeAgreement(Request $request, string $partner)
+    {
+        dd($request->all());
+
+        $validated = $request->validate([
+            'contract_expiry_date'   => 'nullable|string',
+            'representing_regions'   => 'nullable|array',
+            'commission_percentage'  => 'nullable|numeric|min:0|max:100',
+            'default_super_agent_id' => 'nullable|exists:users,id',
+        ]);
+
+        // ← Convert DD-MM-YYYY to YYYY-MM-DD before storing
+        if (!empty($validated['contract_expiry_date'])) {
+            $validated['contract_expiry_date'] = Carbon::createFromFormat('d-m-Y', $validated['contract_expiry_date'])->format('Y-m-d');
+        }
+
+        PartnerAgreement::updateOrCreate(
+            ['partner_id' => $partner],
+            $validated
+        );
+
+        return back()->with('success', 'Agreement saved.');
+    }
+
+    public function updateAgreement(Request $request, string $partner)
+    {
+
+        $validated = $request->validate([
+            'contract_expiry_date'   => 'nullable|string',
+            'representing_regions'   => 'nullable|array',
+            'commission_percentage'  => 'nullable|numeric|min:0|max:100',
+            'default_super_agent_id' => 'nullable|exists:users,id',
+        ]);
+
+        // ← Convert DD-MM-YYYY to YYYY-MM-DD before storing
+        if (!empty($validated['contract_expiry_date'])) {
+            $validated['contract_expiry_date'] = Carbon::createFromFormat('d-m-Y', $validated['contract_expiry_date'])->format('Y-m-d');
+        }
+
+        $result = PartnerAgreement::updateOrCreate(
+            ['partner_id' => $partner],
+            $validated
+        );
+
+        return back()->with('success', 'Agreement updated.');
     }
 }

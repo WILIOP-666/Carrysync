@@ -60,4 +60,23 @@ class Partner extends Model
     public function products() {
         return $this->hasMany(Product::class, 'partner_id', 'partner_id');
     }
+
+    public function notes()
+    {
+        return $this->hasMany(Notes::class, 'partner_id', 'partner_id');
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(Attachment::class, 'partner_id', 'partner_id');
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class, 'partner_id', 'partner_id');
+    }      
+    
+     public function agreements() {
+        return $this->hasOne(PartnerAgreement::class, 'partner_id', 'partner_id');
+    }
 }

@@ -57,6 +57,18 @@ interface Partner {
 interface MasterCategory { value: string; label: string; }
 interface PartnerType { value: string; label: string; }
 
+/** Parse "DD-MM-YYYY" and return a universal readable string, e.g. "24 Sep 2023" */
+function formatDate(ddmmyyyy: string): string {
+    const [day, month, year] = ddmmyyyy.split('-').map(Number);
+    if (!day || !month || !year) return ddmmyyyy;
+    const date = new Date(year, month - 1, day);
+    return new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+    }).format(date); // e.g. "24 Sep 2023"
+}
+
 /** Active server-side filter state echoed back from the controller */
 interface Filters {
     branch: string | null;
