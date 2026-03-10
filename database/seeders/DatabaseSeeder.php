@@ -4,7 +4,18 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Models\Role;
+use App\Models\Client;
+use App\Models\DegreeLevel;
+use App\Models\Institution;
+use App\Models\SubjectArea;
+use App\Models\EducationBackground;
+use App\Models\EnglishTestScore;
+use App\Models\OtherTestScore;
+use App\Models\MasterEnglishTest;
+use App\Models\MasterOtherTest;
 use App\Models\OfficeBranch;
+use App\Models\MasterCategory;
+use App\Models\PartnerType;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -15,6 +26,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
 
+        // ── 1. CORE SYSTEM MASTERS ──
         $this->call([
             TagsSeeder::class,
             MasterCategorySeeder::class,
@@ -25,18 +37,15 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
-            UserTeamSeeder::class,
         ]);
 
-
         $branch = OfficeBranch::where('is_default', true)->firstOrFail();
-
-        // Create Roles first
         $superAdminRole = Role::where('role_name', 'Super Admin')->firstOrFail();
         $staffRole = Role::where('role_name', 'Staff')->firstOrFail();
 
-        // Create Admin User
-        User::firstOrCreate(
+        // ── 2. CORE USERS ──
+        // Primary Admin
+        $admin = User::firstOrCreate(
             ['email' => 'admin@gmail.com'],
             [
                 'name' => 'Admin User',
@@ -47,7 +56,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Create Test User
+        // Test User
         User::firstOrCreate(
             ['email' => 'user@gmail.com'],
             [
@@ -59,27 +68,29 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Sample client for education-related demo data
-        Client::firstOrCreate(
+        // Additional Team Users
+        $this->call([
+            UserTeamSeeder::class,
+        ]);
+
+        // ── 3. DEMO CLIENTS (DETERMINISTIC) ──
+        // We seed Leo Septimus first because EducationSeeder depends on him.
+        $leo = Client::firstOrCreate(
             ['email' => 'leo.septimus@example.com'],
             [
                 'name' => 'Leo Septimus',
                 'dob' => '1990-09-16',
                 'rating' => 5,
-                'assignee_id' => User::where('email', 'admin@gmail.com')->value('id'),
+                'assignee_id' => $admin->id,
                 'office_branch_id' => $branch->office_branch_id,
             ]
         );
 
-        // Education module seeds (masters + sample rows for education table)
+        // ── 4. MODULE SPECIFIC SEEDERS ──
         $this->call([
-            EducationSeeder::class,
-        ]);
-
-        // ── Applications (depends on: branches, roles, categories, users) ──
-        $this->call([
-            ApplicationSeeder::class,
-            ClientSeeder::class,
+            EducationSeeder::class,      // Seeds Master Degree/Institutions + Leo's Education
+            ApplicationSeeder::class,    // Seeds Workflows, Partners, Products
+            ClientSeeder::class,         // Seeds random clients + applications
             TaskSeeder::class,
             StagesDocumentSeeder::class,
         ]);
