@@ -29,7 +29,7 @@ export default function ConfirmationDialog({
     onConfirm,
     confirmText = "Continue",
     cancelText = "Cancel",
-    variant = 'destructive'
+    variant = 'destructive',
 }: ConfirmationDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>

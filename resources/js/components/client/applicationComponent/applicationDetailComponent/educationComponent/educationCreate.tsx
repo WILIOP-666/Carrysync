@@ -1,6 +1,19 @@
 import React from 'react';
-import { X } from 'lucide-react';
 import { useForm } from '@inertiajs/react';
+import { IconAssets } from '@/components/icon-assets';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Briefcase } from 'lucide-react';
+import { useNotification } from '@/contexts/NotificationContext';
 
 interface Props {
     clientId: number;
@@ -17,7 +30,9 @@ export default function EducationCreate({
     master_institutions, 
     master_subject_areas 
 }: Props) {
-    const { data, setData, post, processing, reset } = useForm({
+    const { showNotification } = useNotification();
+
+    const { data, setData, post, processing, reset, errors } = useForm({
         degree_title: '',
         degree_level_id: '',
         institution_id: '',
@@ -32,113 +47,208 @@ export default function EducationCreate({
         e.preventDefault();
         post(`/education/store/${clientId}`, {
             onSuccess: () => {
+                showNotification('success', 'Education added successfully');
                 reset();
-                onClose();
+                handleClose();
             },
         });
     };
 
+    const handleClose = () => {
+        reset();
+        onClose();
+    };
+
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
-            
-            <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-                
-                <div className="px-5 py-3 border-b border-gray-100 flex justify-between items-center bg-white">
-                    <h3 className="font-bold text-gray-800 text-sm uppercase tracking-tight">Add Education</h3>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
-                        <X size={18} />
-                    </button>
-                </div>
+        <>
+            <div
+                className="fixed inset-0 z-40 bg-crm-backdrop-60/70 transition-opacity duration-300"
+                onClick={handleClose}
+            />
 
-                <form onSubmit={handleSubmit} className="p-5 space-y-3">
-                    
-                    <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Degree Title</label>
-                        <input 
-                            type="text" 
-                            className="w-full border border-gray-200 rounded-lg h-9 px-3 text-sm focus:ring-1 focus:ring-indigo-500 outline-none" 
-                            placeholder="e.g. Bachelor"
-                            onChange={e => setData('degree_title', e.target.value)} 
-                        />
-                    </div>
-
-                    <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Degree Level</label>
-                        <select className="w-full border border-gray-200 rounded-lg h-9 px-2 text-sm outline-none" onChange={e => setData('degree_level_id', e.target.value)}>
-                            <option value="">Select Level</option>
-                            {master_degree_levels.map(lvl => <option key={lvl.id} value={lvl.id}>{lvl.name}</option>)}
-                        </select>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Start Date</label>
-                            <input type="date" className="w-full border border-gray-200 rounded-lg h-9 px-3 text-sm outline-none" onChange={e => setData('course_start', e.target.value)} />
+            <div className="fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl animate-in slide-in-from-right duration-300">
+                <div className="flex h-full w-full flex-col rounded-lg bg-white">
+                    <div className="flex items-center justify-between border-b border-crm-stroke-light px-5 py-4">
+                        <div className="flex items-center gap-2.5">
+                            <Briefcase className="h-4 w-4 text-crm-primary-normal" />
+                            <h3 className="text-sm font-semibold text-crm-grey-h1">
+                                Add Education Background
+                            </h3>
                         </div>
-                        <div>
-                            <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">End Date</label>
-                            <input type="date" className="w-full border border-gray-200 rounded-lg h-9 px-3 text-sm outline-none" onChange={e => setData('course_end', e.target.value)} />
-                        </div>
+                        <button
+                            type="button"
+                            onClick={handleClose}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-crm-grey-h4 transition-colors hover:bg-crm-main-fill-bg"
+                            aria-label="Close"
+                        >
+                            <IconAssets name="close-outline" />
+                        </button>
                     </div>
 
-                    <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Institution</label>
-                        <select className="w-full border border-gray-200 rounded-lg h-9 px-2 text-sm outline-none" onChange={e => setData('institution_id', e.target.value)}>
-                            <option value="">Select Institution</option>
-                            {master_institutions.map(ins => <option key={ins.id} value={ins.id}>{ins.name}</option>)}
-                        </select>
-                    </div>
-
-                    <div>
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1">Subject Area</label>
-                        <select className="w-full border border-gray-200 rounded-lg h-9 px-2 text-sm outline-none" onChange={e => setData('subject_area_id', e.target.value)}>
-                            <option value="">Select Subject Area</option>
-                            {master_subject_areas.map(sub => <option key={sub.id} value={sub.id}>{sub.name}</option>)}
-                        </select>
-                    </div>
-
-                    {/* Academic Score With Radio Button */}
-                    <div className="pt-1">
-                        <label className="block text-[10px] font-bold text-gray-400 uppercase mb-2">Academic Score</label>
-                        <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-3 bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-100">
-                                <label className="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-gray-600">
-                                    <input type="radio" name="stype" checked={data.score_type === 'Percentage'} onChange={() => setData('score_type', 'Percentage')} className="w-3.5 h-3.5 text-indigo-600 focus:ring-0" />
-                                    Percentage
-                                </label>
-                                <label className="flex items-center gap-1.5 cursor-pointer text-xs font-medium text-gray-600">
-                                    <input type="radio" name="stype" checked={data.score_type === 'GPA'} onChange={() => setData('score_type', 'GPA')} className="w-3.5 h-3.5 text-indigo-600 focus:ring-0" />
-                                    GPA
-                                </label>
+                    <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+                        <div className="custom-scrollbar flex-1 space-y-4 overflow-y-auto px-5 py-5">
+                            <div className="space-y-1.5">
+                                <Label className="text-sm font-medium text-crm-grey-h2">
+                                    Degree Title <span className="text-crm-danger-400">*</span>
+                                </Label>
+                                <Input
+                                    type="text"
+                                    value={data.degree_title}
+                                    placeholder="e.g. Bachelor"
+                                    onChange={(e) => setData('degree_title', e.target.value)}
+                                />
+                                {errors.degree_title && (
+                                    <p className="text-sm text-crm-danger-400">{errors.degree_title}</p>
+                                )}
                             </div>
-                            <input 
-                                type="text" 
-                                className="flex-1 border border-gray-200 rounded-lg h-9 px-3 text-sm outline-none focus:border-indigo-400" 
-                                placeholder="Value" 
-                                onChange={e => setData('academic_score', e.target.value)} 
-                            />
-                        </div>
-                    </div>
 
-                    <div className="flex left-end gap-2 pt-4">
-                        <button 
-                            type="submit" 
-                            disabled={processing}
-                            className="px-8 py-2 bg-indigo-600 text-white rounded-lg font-bold text-sm uppercase tracking-wider hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50"
-                        >
-                            {processing ? 'Saving...' : 'Save'}
-                        </button>
-                        <button 
-                            type="button" 
-                            onClick={onClose}
-                            className="px-5 py-2 text-gray-500 rounded-lg font-bold text-sm uppercase hover:bg-gray-50 transition-all"
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                </form>
+                            <div className="space-y-1.5">
+                                <Label className="text-sm font-medium text-crm-grey-h2">
+                                    Degree Level <span className="text-crm-danger-400">*</span>
+                                </Label>
+                                <Select
+                                    value={data.degree_level_id || undefined}
+                                    onValueChange={(value) => setData('degree_level_id', value)}
+                                >
+                                    <SelectTrigger className="text-crm-grey-h1">
+                                        <SelectValue placeholder="Select level" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {master_degree_levels.map((lvl) => (
+                                            <SelectItem key={lvl.id} value={String(lvl.id)}>
+                                                {lvl.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.degree_level_id && (
+                                    <p className="text-sm text-crm-danger-400">{errors.degree_level_id}</p>
+                                )}
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1.5">
+                                    <Label className="text-sm font-medium text-crm-grey-h2">
+                                        Start Date <span className="text-crm-danger-400">*</span>
+                                    </Label>
+                                    <Input
+                                        type="date"
+                                        value={data.course_start}
+                                        onChange={(e) => setData('course_start', e.target.value)}
+                                    />
+                                    {errors.course_start && (
+                                        <p className="text-sm text-crm-danger-400">{errors.course_start}</p>
+                                    )}
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label className="text-sm font-medium text-crm-grey-h2">End Date</Label>
+                                    <Input
+                                        type="date"
+                                        value={data.course_end}
+                                        onChange={(e) => setData('course_end', e.target.value)}
+                                    />
+                                    {errors.course_end && (
+                                        <p className="text-sm text-crm-danger-400">{errors.course_end}</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label className="text-sm font-medium text-crm-grey-h2">
+                                    Institution <span className="text-crm-danger-400">*</span>
+                                </Label>
+                                <Select
+                                    value={data.institution_id || undefined}
+                                    onValueChange={(value) => setData('institution_id', value)}
+                                >
+                                    <SelectTrigger className="text-crm-grey-h1">
+                                        <SelectValue placeholder="Select institution" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {master_institutions.map((ins) => (
+                                            <SelectItem key={ins.id} value={String(ins.id)}>
+                                                {ins.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.institution_id && (
+                                    <p className="text-sm text-crm-danger-400">{errors.institution_id}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label className="text-sm font-medium text-crm-grey-h2">
+                                    Subject Area <span className="text-crm-danger-400">*</span>
+                                </Label>
+                                <Select
+                                    value={data.subject_area_id || undefined}
+                                    onValueChange={(value) => setData('subject_area_id', value)}
+                                >
+                                    <SelectTrigger className="text-crm-grey-h1">
+                                        <SelectValue placeholder="Select subject area" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {master_subject_areas.map((sub) => (
+                                            <SelectItem key={sub.id} value={String(sub.id)}>
+                                                {sub.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.subject_area_id && (
+                                    <p className="text-sm text-crm-danger-400">{errors.subject_area_id}</p>
+                                )}
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label className="text-sm font-medium text-crm-grey-h2">Academic Score</Label>
+                                <div className="flex items-center gap-3">
+                                    <RadioGroup
+                                        value={data.score_type}
+                                        onValueChange={(value) => setData('score_type', value)}
+                                        className="flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-selected-table px-3 py-2"
+                                    >
+                                        <label className="flex items-center gap-2 text-sm text-crm-grey-h2">
+                                            <RadioGroupItem value="Percentage" />
+                                            Percentage
+                                        </label>
+                                        <label className="flex items-center gap-2 text-sm text-crm-grey-h2">
+                                            <RadioGroupItem value="GPA" />
+                                            GPA
+                                        </label>
+                                    </RadioGroup>
+                                    <Input
+                                        type="text"
+                                        value={data.academic_score}
+                                        placeholder="Value"
+                                        onChange={(e) => setData('academic_score', e.target.value)}
+                                        className="flex-1"
+                                    />
+                                </div>
+                                {errors.academic_score && (
+                                    <p className="text-sm text-crm-danger-400">{errors.academic_score}</p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-3 border-t border-crm-stroke-light px-5 py-4">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={handleClose}
+                                disabled={processing}
+                                className="text-crm-primary-normal hover:bg-crm-selected-table hover:text-crm-primary-normal"
+                            >
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={processing}>
+                                {processing ? 'Saving...' : 'Save'}
+                            </Button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </>
     );
 }

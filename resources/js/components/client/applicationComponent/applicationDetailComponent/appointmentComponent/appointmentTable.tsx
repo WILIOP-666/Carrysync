@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Clock, Calendar, User, PenLine, FileText, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 interface Appointment {
     id: number;
@@ -52,13 +53,13 @@ export default function AppointmentTable({ appointments, onAddNew }: Props) {
 
                 {/* Header */}
                 <div className="flex justify-between items-center mb-6">
-                    <button
+                    <Button
                         onClick={() => onAddNew?.()}
                         className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all"
                     >
                         <Plus size={14} />
                         Add New
-                    </button>
+                    </Button>
                 </div>
 
                 {/* Empty Content */}
