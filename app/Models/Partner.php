@@ -52,7 +52,31 @@ class Partner extends Model
         return $this->hasMany(PartnerBranch::class, 'partner_id', 'partner_id');
     }
 
+    public function applications()
+    {
+        return $this->hasMany(Application::class, 'partner_id');
+    }
+
     public function products() {
         return $this->hasMany(Product::class, 'partner_id', 'partner_id');
+    }
+
+    public function notes()
+    {
+        return $this->hasMany(Notes::class, 'partner_id', 'partner_id');
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(Attachment::class, 'partner_id', 'partner_id');
+    }
+
+    public function appointments()
+    {
+        return $this->hasMany(Appointment::class, 'partner_id', 'partner_id');
+    }      
+    
+     public function agreements() {
+        return $this->hasOne(PartnerAgreement::class, 'partner_id', 'partner_id');
     }
 }

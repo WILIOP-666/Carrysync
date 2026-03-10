@@ -7,36 +7,60 @@ use App\Models\Workflow;
 use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use App\Models\PartnerBranch;
+use App\Models\PartnerAgreement;
 use App\Models\Application;
 use App\Models\Product;
+use App\Models\Attachment;
+use App\Models\Appointment;
+use App\Models\Notes;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Carbon;
 
 class PartnersController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $partners = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+            ->withCount([
+                'products',
+                'applications as enrolled'    => fn($q) => $q->where('status', 'enrolled'),
+                'applications as in_progress' => fn($q) => $q->where('status', 'in_progress'),
+            ])
             ->get()
             ->map(function ($partner) {
                 return [
-                    'partner_id' => $partner->partner_id,
-                    'partner_name' => $partner->partner_name,
-                    'email' => $partner->email,
-                    'sync' => 'Auto Synced',
-                    'workflows' => $partner->workflows,
-                    'partner_type' => $partner->partnerType->type ?? 'N/A',
-                    'country' => $partner->country,
-                    'city' => $partner->city,
-                    'products' => 0,
-                    'enrolled' => 0,
-                    'in_progress' => 0,
-                    'added_from' => $partner->created_at->format('Y-m-d'),
+                    'partner_id'                      => $partner->partner_id,
+                    'partner_name'                    => $partner->partner_name,
+                    'email'                           => $partner->email,
+                    'phone'                           => $partner->phone,
+                    'currency'                        => $partner->currency,
+                    'country'                         => $partner->country,
+                    'state'                           => $partner->state,
+                    'city'                            => $partner->city,
+                    'street'                          => $partner->street,
+                    'zip'                             => $partner->zip,
+                    'fax'                             => $partner->fax,
+                    'website'                         => $partner->website,
+                    'master_category_id'              => (string) $partner->master_category_id,
+                    'partner_type_id'                 => (string) $partner->partner_type_id,
+                    'partner_type'                    => $partner->partnerType?->type,
+                    'bussiness_registration_number'   => $partner->bussiness_registration_number,
+                    'commission_report'               => (bool) $partner->commission_report,
+                    'url'                             => $partner->url,
+                    'sync'                            => $partner->sync,
+                    'workflows'                       => $partner->workflows,
+                    'partner_branches'                => $partner->partnerBranches,
+                    'products'                        => $partner->products_count,
+                    'enrolled'                        => $partner->enrolled,
+                    'in_progress'                     => $partner->in_progress,
+                    'added_from'                      => $partner->added_from,
                 ];
             });
 
@@ -46,9 +70,35 @@ class PartnersController extends Controller
                 'value' => (string) $w->workflow_id,
                 'label' => $w->workflow_name,
             ]);
+
+        $masterCategories = MasterCategory::all()->map(fn($c) => [
+            'value' => (string) $c->master_category_id,
+            'label' => $c->category,
+        ]);
+
+        $partnerTypes = PartnerType::all()->map(fn($t) => [
+            'value' => (string) $t->partner_type_id,
+            'label' => $t->type,
+        ]);
+
+        $branches = PartnerBranch::select('partner_branch_id as id', 'branch_name as name')
+            ->distinct()
+            ->get();
+
+        $filters = [
+            'branch'    => $request->get('branch'),
+            'date'      => $request->get('date'),
+            'date_from' => $request->get('date_from'),
+            'date_to'   => $request->get('date_to'),
+        ];
+
         return Inertia::render('partners/index', [
-            'partnersData' => $partners,
-            'workflows' => $workflows,
+            'partnersData'     => $partners,
+            'workflows'        => $workflows,
+            'masterCategories' => $masterCategories,
+            'partnerTypes'     => $partnerTypes,
+            'branches'         => $branches,
+            'filters'          => $filters,
         ]);
     }
 
@@ -121,6 +171,7 @@ class PartnersController extends Controller
             'branches.*.branch_name' => 'required|string|max:255',
             'branches.*.email' => 'required|email|max:255',
             'branches.*.country' => 'required|string|max:255',
+            'branches.*.state' => 'required|string|max:255',
             'branches.*.city' => 'required|string|max:255',
             
         ]);
@@ -164,12 +215,12 @@ class PartnersController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified resource. 
      * Loads the partner with all related data needed for the detail page.
      */
     public function show(string $id)
     {
-        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory','agreements', ])
             ->findOrFail($id);
 
         // -------------------------------------------------------------------
@@ -301,12 +352,49 @@ class PartnersController extends Controller
                 'website'      => $partner->website,
                 'url'          => $partner->url ? Storage::url($partner->url) : null,
                 'workflows'    => $partner->workflows->pluck('workflow_name')->toArray(),
+                'partner_branches' => $partner->partnerBranches,
             ],
             'applications' => $applications,
             'stats'        => $stats,
             'chartData'    => $chartData,
             'products'     => $this->getProducts($id),
             'productStats' => $this->getProductStats($id),
+
+            'superAgents' => User::all()->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->name,
+            ]),
+
+            'contacts' => [],
+
+            'branchOptions' => $partner->partnerBranches->map(fn($b) => [
+                'value' => (string) $b->partner_branch_id,
+                'label' => $b->branch_name,
+            ]),
+
+            'agreements' => $partner->agreement ? [
+                'contract_expiry_date'  => $partner->agreement->contract_expiry_date
+                    ? \Carbon\Carbon::parse($partner->agreement->contract_expiry_date)->format('d-m-Y')
+                    : '',
+                'representing_regions'  => $partner->agreement->representing_regions ?? [],
+                'commission_percentage' => $partner->agreement->commission_percentage ?? '0.00',
+                'default_super_agent'   => (string) ($partner->agreement->default_super_agent_id ?? ''),
+            ] : null,
+
+            'notes' => [], 
+
+            'documents' => [],
+
+            'cloudDocuments' => [],
+
+            'appointments' => [],
+
+            'inviteeOptions' => User::all()->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->name,
+            ]),
+
+            
         ]);
     }
 
@@ -568,5 +656,52 @@ class PartnersController extends Controller
             return redirect()->route('partners.index')
                 ->with('error', 'Failed to delete partner: ' . $e->getMessage());
         }
+    }
+
+    public function storeAgreement(Request $request, string $partner)
+    {
+        dd($request->all());
+
+        $validated = $request->validate([
+            'contract_expiry_date'   => 'nullable|string',
+            'representing_regions'   => 'nullable|array',
+            'commission_percentage'  => 'nullable|numeric|min:0|max:100',
+            'default_super_agent_id' => 'nullable|exists:users,id',
+        ]);
+
+        // ← Convert DD-MM-YYYY to YYYY-MM-DD before storing
+        if (!empty($validated['contract_expiry_date'])) {
+            $validated['contract_expiry_date'] = Carbon::createFromFormat('d-m-Y', $validated['contract_expiry_date'])->format('Y-m-d');
+        }
+
+        PartnerAgreement::updateOrCreate(
+            ['partner_id' => $partner],
+            $validated
+        );
+
+        return back()->with('success', 'Agreement saved.');
+    }
+
+    public function updateAgreement(Request $request, string $partner)
+    {
+
+        $validated = $request->validate([
+            'contract_expiry_date'   => 'nullable|string',
+            'representing_regions'   => 'nullable|array',
+            'commission_percentage'  => 'nullable|numeric|min:0|max:100',
+            'default_super_agent_id' => 'nullable|exists:users,id',
+        ]);
+
+        // ← Convert DD-MM-YYYY to YYYY-MM-DD before storing
+        if (!empty($validated['contract_expiry_date'])) {
+            $validated['contract_expiry_date'] = Carbon::createFromFormat('d-m-Y', $validated['contract_expiry_date'])->format('Y-m-d');
+        }
+
+        $result = PartnerAgreement::updateOrCreate(
+            ['partner_id' => $partner],
+            $validated
+        );
+
+        return back()->with('success', 'Agreement updated.');
     }
 }
