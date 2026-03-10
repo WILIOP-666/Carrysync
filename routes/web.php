@@ -24,7 +24,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
-use App\Http\Controllers\ClientEducationController;
+use App\Http\Controllers\Client\ClientEducationController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DocumentationController;
 

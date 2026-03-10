@@ -484,3 +484,14 @@
     background: none;
     padding: 0;
 }
+
+/* Use custom number indicator icon instead of native browser spinner */
+.crm-number-input::-webkit-inner-spin-button,
+.crm-number-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.crm-number-input {
+    -moz-appearance: textfield;
+}

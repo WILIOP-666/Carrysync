@@ -16,65 +16,47 @@ class DegreeLevel extends Model
     protected function colorStyle(): Attribute
     {
         return Attribute::make(
-            get: fn () => match (strtolower($this->name)) {
-                 
-                'school' =>
-                    'bg-[var(--crm-grey-backdrop)] 
-                    text-[var(--crm-grey-h4)] 
-                    border-[var(--crm-stroke-light)]',
+            get: function () {
+                $normalized = strtolower(trim((string) $this->name));
+                $normalized = preg_replace('/\s+/', ' ', $normalized);
 
-                'high school' =>
-                    'bg-[var(--crm-danger-25)] 
-                    text-[var(--crm-danger-500)] 
-                    border-[var(--crm-danger-100)]',
+                return match (true) {
+                    $normalized === 'school' =>
+                        'bg-[#EEF2F6] text-[#667085] border-[#D0D5DD]',
 
-                'certificate' =>
-                    'bg-[var(--crm-warning-25)] 
-                    text-[var(--crm-warning-500)] 
-                    border-[var(--crm-warning-100)]',
+                    $normalized === 'high school' =>
+                        'bg-[#FEE4E2] text-[#D92D20] border-[#FECDCA]',
 
-                'diploma' =>
-                    'bg-[var(--crm-success-25)] 
-                    text-[var(--crm-success-600)] 
-                    border-[var(--crm-success-100)]',
+                    $normalized === 'certificate' =>
+                        'bg-[#FEF0C7] text-[#B54708] border-[#F9DBAF]',
 
-                'advance diploma' =>
-                    'bg-[var(--crm-primary-normal)]/10 
-                    text-[var(--crm-primary-normal)] 
-                    border-[var(--crm-primary-normal)]/20',
+                    $normalized === 'diploma' =>
+                        'bg-[#D1FADF] text-[#067647] border-[#ABEFC6]',
 
-                'graduate diploma' =>
-                    'bg-[var(--crm-primary-purple)]/10 
-                    text-[var(--crm-primary-purple)] 
-                    border-[var(--crm-primary-purple)]/20',
+                    in_array($normalized, ['advance diploma', 'advanced diploma'], true) =>
+                        'bg-[#F5F3FF] text-[#6B56B8] border-[#6B56B8]',
 
-                'bachelor' =>
-                    'bg-[var(--crm-morning-light)] 
-                    text-[var(--crm-primary-orange)] 
-                    border-[var(--crm-primary-orange)]/20',
+                    $normalized === 'graduate diploma' =>
+                        'bg-[#F5F5F7] text-[#1D0B56] border-[#1D0B56]',
 
-                'master' =>
-                    'bg-[var(--crm-success-50)] 
-                    text-[var(--crm-success-700)] 
-                    border-[var(--crm-success-200)]',
+                    $normalized === 'bachelor' =>
+                        'bg-[#FCE7F3] text-[#BE185D] border-[#FBCFE8]',
 
-                'master research' =>
-                    'bg-[var(--crm-warning-50)] 
-                    text-[var(--crm-warning-600)] 
-                    border-[var(--crm-warning-200)]',
+                    $normalized === 'master' =>
+                        'bg-[#ECFCCB] text-[#3F6212] border-[#BEF264]',
 
-                'phd' =>
-                    'bg-[var(--crm-warning-100)] 
-                    text-[var(--crm-warning-700)] 
-                    border-[var(--crm-warning-300)]',
+                    in_array($normalized, ['master research', 'master (research)'], true) =>
+                        'bg-[#FFF4E5] text-[#F79009] border-[#FED7AA]',
 
-                'non aqf award' =>
-                    'bg-[var(--crm-primary-sky)]/10 
-                    text-[var(--crm-primary-sky)] 
-                    border-[var(--crm-primary-sky)]/20',
+                    in_array($normalized, ['phd', 'ph.d', 'doctorate'], true) =>
+                        'bg-[#FDEAD7] text-[#B25A1D] border-[#E7C09F]',
 
-                default =>
-                    'bg-muted text-muted-foreground border-border',
+                    $normalized === 'non aqf award' =>
+                        'bg-[#E0F7FA] text-[#0E7490] border-[#A5F3FC]',
+
+                    default =>
+                        'bg-muted text-muted-foreground border-border',
+                };
             },
         );
     }

@@ -330,7 +330,7 @@ class ClientController extends Controller
      * Display the specified resource.
      */
 
-    public function show($id)
+    public function show(Request $request, $id)
 {
     // Mengambil data client
     $client = Client::with([
@@ -345,6 +345,12 @@ class ClientController extends Controller
         'englishScores.masterTest',
         'otherScores.masterTest'
     ])->findOrFail($id);
+
+    $perPage = (int) $request->integer('per_page', 5);
+    $allowedPerPage = [5, 10, 15, 20, 50, 100];
+    if (!in_array($perPage, $allowedPerPage, true)) {
+        $perPage = 5;
+    }
 
     return Inertia::render('clients/detail', [
         'client' => [
@@ -380,7 +386,8 @@ class ClientController extends Controller
         'educations' => $client->educations()
                 ->with(['degreeLevel', 'institution', 'subjectArea'])
                 ->latest()
-                ->paginate(5), 
+                ->paginate($perPage)
+                ->withQueryString(), 
         
         // Data tabel Scores
         'english_scores' => $client->englishScores,

@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
-import { Plus, Edit3, Trash2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
-import { Link, router } from '@inertiajs/react';
+import React, { useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import Pagination from '@/components/ui/pagination';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
+import { useNotification } from '@/contexts/NotificationContext';
+import { IconAssets } from '@/components/icon-assets';
 import EducationCreate from '@/components/client/applicationComponent/applicationDetailComponent/educationComponent/educationCreate';
 import EnglishScoreEdit from '@/components/client/applicationComponent/applicationDetailComponent/educationComponent/educationEnglishScoreCreate';
 import OtherScoreEdit from '@/components/client/applicationComponent/applicationDetailComponent/educationComponent/educationOtherTestCreate';
@@ -37,6 +44,11 @@ interface OtherScore {
     score: number;
 }
 
+type DeleteTarget =
+    | { type: 'education'; id: number; label: string }
+    | { type: 'english'; id: number; label: string }
+    | null;
+
 // Update Props untuk menerima objek Pagination
 interface Props {
     clientId: number;
@@ -49,6 +61,7 @@ interface Props {
         }[];
         current_page: number;
         last_page: number;
+        per_page?: number;
         total: number;
         from: number;
         to: number;
@@ -62,9 +75,28 @@ interface Props {
     master_other_tests: any[];
 }
 
+const EDUCATION_COLUMNS = [
+    { label: 'Degree Title', key: 'degree_title' },
+    { label: 'Degree Level', key: 'degree_level.name' },
+    { label: 'Institution', key: 'institution.name' },
+    { label: 'Course Start', key: 'course_start' },
+    { label: 'Course End', key: 'course_end' },
+    { label: 'Subject Area', key: 'subject_area.name' },
+    { label: 'Academic Score', key: 'academic_score' },
+] as const;
+
+type EducationSortKey = (typeof EDUCATION_COLUMNS)[number]['key'];
+
+const getNestedValue = (obj: any, path: string) => path.split('.').reduce((acc, part) => acc && acc[part], obj);
+
+const formatDateSlash = (value?: string) => {
+    if (!value) return '-';
+    return value.replace(/-/g, '/');
+};
+
 export default function Educate({ 
     clientId, 
-    educations, // Sekarang menggunakan educations dari Controller
+    educations,
     english_scores = [], 
     other_scores = [],
     master_degree_levels = [],
@@ -73,11 +105,13 @@ export default function Educate({
     master_english_tests = [],
     master_other_tests = []
 }: Props) {
+    const { showNotification } = useNotification();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEnglishEditOpen, setIsEnglishEditOpen] = useState(false);
     const [isOtherEditOpen, setIsOtherEditOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [selectedEducation, setSelectedEducation] = useState<any>(null);
+    const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
 
     const findEnglishScore = (testName: string) => {
         return english_scores.find(s => s.master_test?.name?.toUpperCase() === testName.toUpperCase());
@@ -87,59 +121,94 @@ export default function Educate({
         return other_scores.find(s => s.master_test?.name?.toUpperCase() === testName.toUpperCase());
     };
 
-    const handleDelete = (id: number) => {
-        if(confirm('Are you sure you want to delete this record?')) {
-            router.delete(`/education/destroy/${id}`, {
-                preserveScroll: true,
-                onSuccess: () => {
-                    console.log('Delete Success!');
-                }
-            });
-        }
-    }
+    const handleDeleteConfirm = () => {
+        if (!deleteTarget) return;
 
-    const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' | null }>({
-    key: '',
+        const route =
+            deleteTarget.type === 'education'
+                ? `/education/destroy/${deleteTarget.id}`
+                : `/education/english-score/destroy/${deleteTarget.id}`;
+
+        const successMessage =
+            deleteTarget.type === 'education'
+                ? 'Education background deleted successfully'
+                : `${deleteTarget.label} score deleted successfully`;
+
+        const errorMessage =
+            deleteTarget.type === 'education'
+                ? 'Failed to delete education background'
+                : `Failed to delete ${deleteTarget.label} score`;
+
+        router.delete(route, {
+            preserveScroll: true,
+            onSuccess: () => showNotification('success', successMessage),
+            onError: () => showNotification('error', errorMessage),
+            onFinish: () => setDeleteTarget(null),
+        });
+    };
+
+    const [sortConfig, setSortConfig] = useState<{ key: EducationSortKey | null; direction: SortDirection }>({
+    key: null,
     direction: null
 });
 
-    // Fungsi untuk mengurutkan data
-    const sortedData = [...educations.data].sort((a, b) => {
+    const sortedData = useMemo(() => [...educations.data].sort((a, b) => {
         if (!sortConfig.key || !sortConfig.direction) return 0;
 
-        // Helper untuk mengambil nested value (seperti edu.degree_level.name)
-        const getValue = (obj: any, path: string) => {
-            return path.split('.').reduce((acc, part) => acc && acc[part], obj);
-        };
+        let valA = getNestedValue(a, sortConfig.key);
+        let valB = getNestedValue(b, sortConfig.key);
 
-        let valA = getValue(a, sortConfig.key);
-        let valB = getValue(b, sortConfig.key);
-
-        // Normalisasi untuk perbandingan
         if (typeof valA === 'string') valA = valA.toLowerCase();
         if (typeof valB === 'string') valB = valB.toLowerCase();
 
         if (valA < valB) return sortConfig.direction === 'asc' ? -1 : 1;
         if (valA > valB) return sortConfig.direction === 'asc' ? 1 : -1;
         return 0;
-    });
+    }), [educations.data, sortConfig.direction, sortConfig.key]);
 
-    const requestSort = (key: string) => {
-        let direction: 'asc' | 'desc' = 'asc';
-        if (sortConfig.key === key && sortConfig.direction === 'asc') {
-            direction = 'desc';
+    const requestSort = (key: EducationSortKey) => {
+        if (sortConfig.key !== key) {
+            setSortConfig({ key, direction: 'asc' });
+            return;
         }
-        setSortConfig({ key, direction });
+        if (sortConfig.direction === 'asc') {
+            setSortConfig({ key, direction: 'desc' });
+            return;
+        }
+        setSortConfig({ key: null, direction: null });
+    };
+
+    const getSortDirection = (key: EducationSortKey): SortDirection => {
+        if (sortConfig.key !== key) return null;
+        return sortConfig.direction;
+    };
+
+    const handleEducationPagination = (page: number, itemsPerPage?: number) => {
+        const params = new URLSearchParams(window.location.search);
+        params.set('tab', 'Education');
+        params.set('page', String(page));
+
+        if (itemsPerPage) {
+            params.set('per_page', String(itemsPerPage));
+        } else if (educations.per_page) {
+            params.set('per_page', String(educations.per_page));
+        }
+
+        router.get(`${window.location.pathname}?${params.toString()}`, {}, {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+        });
     };
 
     return (
-        <div className="min-h-screen bg-[#F3F4F6] p-6">
-            <div className="space-y-6 w-full max-w">
+        <div className="min-h-screen">
+            <div className="space-y-4 w-full max-w">
                 
                 {/* 1. EDUCATION BACKGROUND TABLE */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div className="p-4 flex justify-between items-center border-b border-gray-200">
-                        <h3 className="font-bold text-gray-800 uppercase tracking-tight text-sm">Education Background</h3>
+                <div className="bg-white">
+                    <div className="px-4 pt-4 pb-2 flex justify-between items-center">
+                        <h3 className="text-lg font-semibold text-gray-900">Education Background</h3>
                         <button 
                             onClick={() => setIsModalOpen(true)}
                             className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all"
@@ -148,271 +217,235 @@ export default function Educate({
                         </button>
                     </div>
                     
-                    <div className="p-4">
-                        <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                            <table className="w-full border-collapse text-sm">
-                                <thead className="bg-gray-50 text-gray-500 font-bold uppercase">
-                                    <tr className="text-center">
-                                        {[
-                                            { label: 'Degree Title', key: 'degree_title' },
-                                            { label: 'Degree Level', key: 'degree_level.name' },
-                                            { label: 'Institution', key: 'institution.name' },
-                                            { label: 'Course Start', key: 'course_start' },
-                                            { label: 'Course End', key: 'course_end' },
-                                            { label: 'Subject Area', key: 'subject_area.name' },
-                                            { label: 'Academic Score', key: 'academic_score' },
-                                        ].map((col) => (
-                                            <th 
-                                                key={col.key}
-                                                className="border border-gray-200 p-3 cursor-pointer hover:bg-gray-100 transition-colors"
-                                                onClick={() => requestSort(col.key)}
-                                            >
-                                                <div className="flex items-center justify-center gap-1">
-                                                    {col.label}
-                                                    <div className="flex flex-col text-gray-400">
-                                                        <ChevronUp 
-                                                            size={10} 
-                                                            className={sortConfig.key === col.key && sortConfig.direction === 'asc' ? 'text-indigo-600' : ''} 
-                                                        />
-                                                        <ChevronDown 
-                                                            size={10} 
-                                                            className={sortConfig.key === col.key && sortConfig.direction === 'desc' ? 'text-indigo-600' : ''} 
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </th>
-                                        ))}
-                                        <th className="border border-gray-200 p-3">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-gray-200">
-                                    {/* Gunakan sortedData agar fitur ascending/descending berfungsi */}
-                                    {sortedData.length > 0 ? (
-                                        sortedData.map((edu) => (
-                                            <tr key={edu.id} className="text-left hover:bg-gray-50/50 transition-colors uppercase">
-                                                <td className="border border-gray-200 p-3 text-gray-700 font-medium min-w-[150px] max-w-[200px] break-words">
-                                                    {edu.degree_title}
-                                                </td>
-                                                <td className="border border-gray-200 p-3">
-                                                    <span className={`inline-block w-28 py-1.5 rounded-full border text-sm font-bold uppercase text-center ${edu.degree_level?.color_style || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
-                                                        {edu.degree_level?.name}
-                                                    </span>
-                                                </td>
-                                                <td className="border border-gray-200 p-3 text-gray-500 whitespace-nowrap">
-                                                    {edu.institution?.name || '-'}
-                                                </td>
-                                                <td className="border border-gray-200 p-3 text-gray-400 whitespace-nowrap">
-                                                    {edu.course_start}
-                                                </td>
-                                                <td className="border border-gray-200 p-3 text-gray-400 whitespace-nowrap">
-                                                    {edu.course_end}
-                                                </td>
-                                                <td className="border border-gray-200 p-3 text-gray-600 min-w-[150px] max-w-[200px] break-words">
-                                                    {edu.subject_area?.name || '-'}
-                                                </td>
-                                                <td className="border border-gray-200 p-3 text-gray-700 bg-gray-50/20 whitespace-nowrap">
-                                                    {edu.academic_score}
-                                                </td>
-                                                
-                                                {/* ACTION COLUMN */}
-                                                <td className="border border-gray-200 p-3">
-                                                    <div className="flex items-center justify-center gap-3">
-                                                        <button 
-                                                            onClick={() => {
-                                                                setSelectedEducation(edu); 
-                                                                setIsEditModalOpen(true);
-                                                            }}
-                                                            className="text-gray-400 hover:text-indigo-600 transition-colors"
-                                                        >
-                                                            <Edit3 size={16} />
-                                                        </button>
+                    <div className="px-4 pt-2 pb-4">
+                        <div className="rounded-lg border border-[#E4E7EC] overflow-hidden">
+                            <div className="overflow-x-auto">
+                                <div className="min-w-max">
+                                    <Table className="w-full border-collapse">
+                                        <TableHeader className="bg-crm-selected-table text-crm-grey-h3 font-semibold uppercase">
+                                            <TableRow className="text-center hover:bg-transparent">
+                                                {EDUCATION_COLUMNS.map((col) => (
+                                                    <TableHead 
+                                                        key={col.key}
+                                                        sortable
+                                                        sortDirection={getSortDirection(col.key)}
+                                                        onSort={() => requestSort(col.key)}
+                                                        hideMenu
+                                                        className="p-3 hover:bg-crm-hover-table-selection transition-colors text-center [&>div]:justify-center [&>div>div]:justify-center"
+                                                    >
+                                                        {col.label}
+                                                    </TableHead>
+                                                ))}
+                                                <TableHead className="p-3 text-center">Action</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody className="divide-y divide-crm-stroke-light">
+                                            {sortedData.length > 0 ? (
+                                                sortedData.map((edu) => (
+                                                    <TableRow key={edu.id} className="text-left hover:bg-gray-50/50 transition-colors uppercase">
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h2 font-medium min-w-[150px] max-w-[200px] whitespace-nowrap text-left align-middle">
+                                                            {edu.degree_title}
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-center align-middle">
+                                                            <span className={`inline-flex h-8 w-40 items-center justify-center rounded-full border px-3 text-xs font-semibold uppercase tracking-wide whitespace-nowrap ${edu.degree_level?.color_style || 'bg-crm-selected-table text-crm-grey-h3 border-crm-stroke-light'}`}>
+                                                                {edu.degree_level?.name}
+                                                            </span>
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 whitespace-nowrap text-left align-middle">
+                                                            {edu.institution?.name || '-'}
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle">
+                                                            {formatDateSlash(edu.course_start)}
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle">
+                                                            {formatDateSlash(edu.course_end)}
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 min-w-[150px] max-w-[220px] whitespace-normal break-words text-left align-middle">
+                                                            {edu.subject_area?.name || '-'}
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle">
+                                                            {edu.academic_score === null || edu.academic_score === '' ? '-' : edu.academic_score}
+                                                        </TableCell>
+                                                        
+                                                        {/* ACTION COLUMN */}
+                                                        <TableCell className="p-3">
+                                                            <div className="flex items-center justify-center gap-3">
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    onClick={() => {
+                                                                        setSelectedEducation(edu); 
+                                                                        setIsEditModalOpen(true);
+                                                                    }}
+                                                                    className="h-auto w-auto p-0 text-crm-grey-h4 hover:text-crm-primary-normal transition-colors hover:bg-transparent"
+                                                                >
+                                                                    <IconAssets name="Edit" className="w-6 h-6" />
+                                                                </Button>
 
-                                                        <button 
-                                                            onClick={() => handleDelete(edu.id)}
-                                                            className="text-gray-400 hover:text-red-600 transition-colors"
-                                                        >
-                                                            <Trash2 size={16} />
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))
-                                    ) : (
-                                        <tr>
-                                            <td colSpan={8} className="p-10 text-center text-gray-400 italic bg-gray-50/50">
-                                                No education data found.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        {/* PAGINATION NAVIGATION */}
-                        {educations.total > 5 && (
-                        <div className="mt-4 flex items-center justify-between border-t border-gray-100 pt-4 px-2">
-                            {/* INFO TOTAL DATA */}
-                            <div className="text-sm text-gray-500 font-medium w-40">
-                                Showing <span className="text-gray-800 font-bold">{educations.from}</span> to <span className="text-gray-800 font-bold">{educations.to}</span> of <span className="text-gray-800 font-bold">{educations.total}</span>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    onClick={() =>
+                                                                        setDeleteTarget({
+                                                                            type: 'education',
+                                                                            id: edu.id,
+                                                                            label: edu.degree_title || 'Education',
+                                                                        })
+                                                                    }
+                                                                    className="h-auto w-auto p-0 text-crm-grey-h4 hover:text-crm-danger-500 transition-colors hover:bg-transparent"
+                                                                >
+                                                                    <IconAssets name="Trash" className="w-6 h-6" />
+                                                                </Button>
+                                                            </div>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))
+                                            ) : (
+                                                <TableRow className="hover:bg-transparent">
+                                                    <TableCell colSpan={8} className="p-10 text-center text-crm-grey-h3 italic bg-crm-selected-table">
+                                                        No education data found.
+                                                    </TableCell>
+                                                </TableRow>
+                                            )}
+                                        </TableBody>
+                                    </Table>
+                                    <Pagination
+                                        currentPage={educations.current_page}
+                                        totalPages={Math.max(1, educations.last_page)}
+                                        itemsPerPage={educations.per_page ?? 5}
+                                        onPageChange={(page) => handleEducationPagination(page)}
+                                        onItemsPerPageChange={(items) => handleEducationPagination(1, items)}
+                                        className="px-2"
+                                    />
+                                </div>
                             </div>
-
-                            {/* NOMOR HALAMAN & NAVIGASI (DIPAKSA KE TENGAH) */}
-                            <div className="flex items-center gap-1">
-                                {educations.links.map((link, index) => {
-                                    const isPrevious = link.label.includes('Previous');
-                                    const isNext = link.label.includes('Next');
-                                    const urlWithTab = link.url ? `${link.url}&tab=Education` : '#';
-
-                                    return (
-                                        <Link
-                                            key={index}
-                                            href={urlWithTab}
-                                            preserveScroll
-                                            className={`
-                                                h-8 flex items-center justify-center rounded-lg text-sm font-bold transition-all
-                                                ${link.active 
-                                                    ? 'bg-indigo-600 text-white shadow-sm px-3' 
-                                                    : 'bg-white border border-gray-200 text-gray-500 hover:bg-gray-50 px-3'}
-                                                ${!link.url ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}
-                                                ${(isPrevious || isNext) ? 'px-4' : 'min-w-[32px]'}
-                                            `}
-                                        >
-                                            {isPrevious ? <><ChevronLeft size={14} className="mr-1" /> Previous</> : 
-                                            isNext ? <>Next <ChevronRight size={14} className="ml-1" /></> : 
-                                            <span dangerouslySetInnerHTML={{ __html: link.label }} />}
-                                        </Link>
-                                    );
-                                })}
-                            </div>
-
-                            {/* perbaikan pagination */}
-                            <div className="w-40 hidden md:block"></div>
                         </div>
-                    )}
                     </div>
                 </div>
 
                 {/* 2. ENGLISH TEST SCORES */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-                        <h3 className="font-bold text-gray-800 text-sm uppercase tracking-tight">English Test Scores</h3>
-                        <button onClick={() => setIsEnglishEditOpen(true)}
-                            className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all">
-                            <Edit3 size={12} className="mr-1.5" /> Edit
-                        </button>
+                <div className="bg-white">
+                    <div className="px-4 pt-4 pb-2 flex justify-between items-center">
+                        <h3 className="text-lg font-semibold text-gray-900">English Test Scores</h3>
+                        <Button
+                            type="button"
+                            onClick={() => setIsEnglishEditOpen(true)}
+                            className="h-8 px-3 text-xs font-medium"
+                        >
+                            <IconAssets name="Edit" className="w-3.5 h-3.5 brightness-0 invert" /> Edit
+                        </Button>
                     </div>
-                    <div className="p-4">
-                        <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                            <table className="w-full border-collapse text-sm">
-                                <thead className="bg-gray-50 text-gray-500 font-bold uppercase text-center">
-                                    <tr>
-                                        <th className="border border-gray-200 p-3">English Test Type</th>
-                                        <th className="border border-gray-200 p-3">Speaking</th>
-                                        <th className="border border-gray-200 p-3">Listening</th>
-                                        <th className="border border-gray-200 p-3">Reading</th>
-                                        <th className="border border-gray-200 p-3">Writing</th>
-                                        <th className="border border-gray-200 p-3">Overall</th>
-                                        <th className="border border-gray-200 p-3">Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
+                    <div className="px-4 pt-2 pb-4">
+                        <div className="overflow-x-auto rounded-lg border border-[#E4E7EC]">
+                            <Table className="w-full border-collapse">
+                                <TableHeader className="bg-crm-selected-table text-crm-grey-h3 font-semibold uppercase">
+                                    <TableRow className="text-center hover:bg-transparent">
+                                        <TableHead className="p-3 text-center">English Test Type</TableHead>
+                                        <TableHead className="p-3 text-center">Speaking</TableHead>
+                                        <TableHead className="p-3 text-center">Listening</TableHead>
+                                        <TableHead className="p-3 text-center">Reading</TableHead>
+                                        <TableHead className="p-3 text-center">Writing</TableHead>
+                                        <TableHead className="p-3 text-center">Overall</TableHead>
+                                        <TableHead className="p-3 text-center">Action</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody className="divide-y divide-crm-stroke-light">
                                     {master_english_tests.map((master) => {
                                         const score = findEnglishScore(master.name);
                                         return (
-                                            <tr key={master.id} className="hover:bg-gray-50/50 transition-colors">
-                                                <td className="border border-gray-200 p-4 text-left text-gray-700 font-bold uppercase tracking-widest bg-gray-50/10 whitespace-nowrap">
+                                            <TableRow key={master.id} className="hover:bg-crm-hover-table-selection transition-colors">
+                                                <TableCell className="p-4 text-left text-xs text-crm-grey-h2 font-semibold uppercase tracking-wide whitespace-nowrap">
                                                     {master.name}
-                                                </td>
-                                                <td className="border border-gray-200 p-4 text-center text-gray-600">
+                                                </TableCell>
+                                                <TableCell className="p-4 text-center text-xs text-crm-grey-h3">
                                                     {score?.speaking && Number(score.speaking) !== 0 ? score.speaking : '-'}
-                                                </td>
-                                                <td className="border border-gray-200 p-4 text-center text-gray-600">
+                                                </TableCell>
+                                                <TableCell className="p-4 text-center text-xs text-crm-grey-h3">
                                                     {score?.listening && Number(score.listening) !== 0 ? score.listening : '-'}
-                                                </td>
-                                                <td className="border border-gray-200 p-4 text-center text-gray-600">
+                                                </TableCell>
+                                                <TableCell className="p-4 text-center text-xs text-crm-grey-h3">
                                                     {score?.reading && Number(score.reading) !== 0 ? score.reading : '-'}
-                                                </td>
-                                                <td className="border border-gray-200 p-4 text-center text-gray-600">
+                                                </TableCell>
+                                                <TableCell className="p-4 text-center text-xs text-crm-grey-h3">
                                                     {score?.writing && Number(score.writing) !== 0 ? score.writing : '-'}
-                                                </td>
-                                                <td className="border border-gray-200 p-4 text-center text-gray-600">
+                                                </TableCell>
+                                                <TableCell className="p-4 text-center text-xs text-crm-grey-h3">
                                                     {score?.overall_score && Number(score.overall_score) !== 0 ? score.overall_score : '-'}
-                                                </td>
+                                                </TableCell>
 
-                                                <td className="border border-gray-200 p-3">
+                                                <TableCell className="p-3">
                                                     <div className="flex items-center justify-center gap-3">
                                                         {score ? (
-                                                            <button 
+                                                            <Button
                                                                 type="button"
-                                                                className="text-gray-400 hover:text-red-600 transition-all duration-200 p-2 hover:bg-red-50 rounded-lg"
+                                                                variant="ghost"
+                                                                className="h-auto w-auto p-0 text-crm-grey-h4 hover:text-crm-danger-500 transition-colors hover:bg-transparent"
                                                                 title={`Delete ${master.name} score`}
-                                                                onClick={() => {
-                                                                    if(confirm(`Are you sure you want to delete your ${master.name} scores? This action cannot be undone.`)) {
-                                                                        router.delete(`/education/english-score/destroy/${score.id}`, {
-                                                                            preserveScroll: true,
-                                                                            onSuccess: () => {
-                                                                                console.log('Berhasil dihapus dari server');
-                                                                            },
-                                                                            onError: (err) => {
-                                                                                console.error('Gagal hapus:', err);
-                                                                            }
-                                                                        });
-                                                                    }
-                                                                }}
+                                                                onClick={() =>
+                                                                    setDeleteTarget({
+                                                                        type: 'english',
+                                                                        id: score.id,
+                                                                        label: master.name,
+                                                                    })
+                                                                }
                                                             >
-                                                                <Trash2 size={16} />
-                                                            </button>
+                                                                <IconAssets name="Trash" className="w-6 h-6" />
+                                                            </Button>
                                                         ) : (
-                                                            <span className="text-gray-600 italic">-</span>
+                                                            <span className="text-crm-grey-h3 italic">-</span>
                                                         )}
                                                     </div>
-                                                </td>
-                                            </tr>
+                                                </TableCell>
+                                            </TableRow>
                                         );
                                     })}
-                                </tbody>
-                            </table>
+                                </TableBody>
+                            </Table>
                         </div>
                     </div>
                 </div>
 
                 {/* 3. OTHER TEST SCORES */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-                        <h3 className="font-bold text-gray-800 text-sm uppercase tracking-tight">Other Test Scores</h3>
-                        <button 
+                <div className="bg-white">
+                    <div className="px-4 pt-4 pb-2 flex justify-between items-center">
+                        <h3 className="text-lg font-semibold text-gray-900">Other Test Scores</h3>
+                        <Button
+                            type="button"
                             onClick={() => setIsOtherEditOpen(true)}
-                            className="flex items-center gap-2 rounded-md bg-[var(--crm-primary-normal)] px-3 py-2 text-xs font-medium text-white hover:bg-[var(--crm-primary-dark-hover)] transition-all">
-                            <Edit3 size={12} className="mr-1.5" /> Edit
-                        </button>
+                            className="h-8 px-3 text-xs font-medium"
+                        >
+                            <IconAssets name="Edit" className="w-3.5 h-3.5 brightness-0 invert" /> Edit
+                        </Button>
                     </div>
-                    <div className="p-4">
-                        <div className="overflow-x-auto border border-gray-100 rounded-lg">
-                            <table className="w-full border-collapse text-sm">
-                                <thead>
-                                    <tr className="bg-gray-50 text-gray-500 uppercase">
-                                        <th className="border border-gray-200 p-4 text-center bg-white text-gray-900 font-extrabold" rowSpan={2}>
+                    <div className="px-4 pt-2 pb-4">
+                        <div className="overflow-x-auto rounded-lg border border-[#E4E7EC]">
+                            <Table className="w-full border-collapse">
+                                <TableHeader className="bg-crm-selected-table text-crm-grey-h3 font-semibold uppercase">
+                                    <TableRow className="text-center hover:bg-transparent">
+                                        <TableHead
+                                            rowSpan={2}
+                                            className="p-4 text-center text-xs text-crm-grey-h2 font-bold bg-white"
+                                        >
                                             Overall Scores
-                                        </th>
-                                        {/* GANTI MAP MANUAL DENGAN MASTER DATA */}
+                                        </TableHead>
                                         {master_other_tests.map(master => (
-                                            <th key={master.id} className="border border-gray-200 p-3 font-bold uppercase">
+                                            <TableHead key={master.id} className="p-3 text-xs text-center font-semibold uppercase">
                                                 {master.name}
-                                            </th>
+                                            </TableHead>
                                         ))}
-                                    </tr>
-                                    <tr className="text-center">
+                                    </TableRow>
+                                    <TableRow className="text-center hover:bg-transparent bg-white">
                                         {master_other_tests.map(master => {
                                             const score = findOtherScore(master.name);
                                             return (
-                                                <td key={master.id} className="border border-gray-200 p-3 text-gray-700 text-sm bg-white whitespace-nowrap">
-                                                    {score?.score ?? <span className="text-gray-600 font-normal">-</span>}
-                                                </td>
+                                                <TableHead key={master.id} className="p-3 text-xs text-crm-grey-h2 bg-white whitespace-nowrap text-center font-medium normal-case">
+                                                    {score?.score ?? <span className="text-crm-grey-h3 font-normal">-</span>}
+                                                </TableHead>
                                             );
                                         })}
-                                    </tr>
-                                </thead>
-                            </table>
+                                    </TableRow>
+                                </TableHeader>
+                            </Table>
                         </div>
                     </div>
                 </div>
@@ -458,6 +491,34 @@ export default function Educate({
                     existing_scores={other_scores}
                 />
             )}
+
+            <ConfirmationDialog
+                open={!!deleteTarget}
+                onOpenChange={(open) => {
+                    if (!open) setDeleteTarget(null);
+                }}
+                title={
+                    deleteTarget?.type === 'education'
+                        ? 'Delete Education'
+                        : 'Delete English Score'
+                }
+                description={
+                    <>
+                        Are you sure you want to delete{' '}
+                        <span className="font-semibold text-gray-900">
+                            "{deleteTarget?.label}"
+                        </span>
+                        ?
+                        <br />
+                        <span className="text-sm text-gray-500">
+                            This action cannot be undone.
+                        </span>
+                    </>
+                }
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={handleDeleteConfirm}
+            />
         </div>
     );
 }
