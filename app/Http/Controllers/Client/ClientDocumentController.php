@@ -9,6 +9,7 @@ use App\Models\WorkflowStages;
 use App\Models\ApplicationStage;
 use App\Models\Activity;
 use App\Models\ActivityAttachment;
+use App\Models\Document;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -276,5 +277,63 @@ class ClientDocumentController extends Controller
         }
 
         return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
+    }
+
+    public function getClientDocuments(string $clientId)
+    {
+        $document = Document::where('client_id', $clientId)->with('uploadedBy')->get();
+
+        $documentsList = $document->map(function ($doc) {
+            return [
+                'id' => (string)$doc->id,
+                'document_name' => $doc->document_name,
+                'file' => $doc->file ? asset('storage/' . $doc->file) : null,
+                'uploaded_by' => $doc->uploadedBy ? $doc->uploadedBy->name : 'N/A',
+                'created_at' => $doc->created_at,
+            ];
+        });
+
+        return inertia('clients/documentsTab/index', [
+            'documents' => $documentsList,
+        ]);
+    }
+
+    // Document Store
+    public function storeClientDocument(Request $request, string $clientId)
+    {
+        $request->validate([
+            'document_name' => 'required|string|max:255',
+            'file' => 'required|file|max:30720',
+        ]);
+
+        $path = $request->file('file')->store("clients/{$clientId}/documents", 'public');
+
+        $document = Document::create([
+            'user_id' => auth()->id(),
+            'client_id' => $clientId,
+            'document_name' => $request->document_name,
+            'file' => $path,
+        ]);
+
+        return response()->json([
+            'message' => 'Document created successfully',
+            'document' => $document,
+        ]);
+    }
+
+    // Document Delete
+    public function destroyClientDocument(string $clientId, string $id)
+    {
+        $document = Document::where('client_id', $clientId)
+            ->where('id', $id)
+            ->firstOrFail();
+
+        if ($document->file && Storage::disk('public')->exists($document->file)) {
+            Storage::disk('public')->delete($document->file);
+        }
+
+        $document->delete();
+
+        return back()->with('success', 'Document deleted successfully');
     }
 }

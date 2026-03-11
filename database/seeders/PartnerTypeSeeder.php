@@ -13,7 +13,7 @@ class PartnerTypeSeeder extends Seeder
     {
         $now = Carbon::now();
 
-        DB::table('partner_types')->insert([
+        $data = [
             ['master_category_id'=>1, 'type' => 'Institution', 'created_at' => $now, 'updated_at' => $now],
             ['master_category_id'=>1, 'type' => 'University', 'created_at' => $now, 'updated_at' => $now],
             ['master_category_id'=>1, 'type' => 'College', 'created_at' => $now, 'updated_at' => $now],
@@ -44,6 +44,19 @@ class PartnerTypeSeeder extends Seeder
             ['master_category_id'=>12, 'type' => 'Nomination', 'created_at' => $now, 'updated_at' => $now],
             ['master_category_id'=>13, 'type' => 'Services Provider', 'created_at' => $now, 'updated_at' => $now],
             ['master_category_id'=>13, 'type' => 'Internal Other Department', 'created_at' => $now, 'updated_at' => $now],
-        ]);
+        ];
+
+        foreach ($data as $item) {
+            DB::table('partner_types')->updateOrInsert(
+                [
+                    'master_category_id' => $item['master_category_id'],
+                    'type'               => $item['type']
+                ],
+                [
+                    'created_at' => $item['created_at'],
+                    'updated_at' => $item['updated_at']
+                ]
+            );
+        }
     }
 }

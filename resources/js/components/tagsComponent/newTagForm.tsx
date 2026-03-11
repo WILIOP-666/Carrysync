@@ -23,7 +23,7 @@ export default function NewTagForm({ onSave, onCancel }: NewTagFormProps) {
     };
 
     return (
-        <div className="flex items-center gap-4 px-6 py-3 bg-gray-50/50 animate-in fade-in slide-in-from-top-1 border-t border-gray-100 relative">
+        <div className="flex items-center gap-4 px-6 py-3 bg-crm-grey-backdrop animate-in fade-in slide-in-from-top-1 border-t border-crm-stroke-light relative">
             <div className="relative">
                 <div className="relative">
                     <ColorSelector
@@ -39,7 +39,7 @@ export default function NewTagForm({ onSave, onCancel }: NewTagFormProps) {
                 <Input
                     autoFocus
                     placeholder="Enter Status Name Here (Press Enter)"
-                    className="h-9 border-none bg-transparent shadow-none focus-visible:ring-0 px-0 text-sm placeholder:text-gray-400"
+                    className="h-9 border-none bg-transparent shadow-none focus-visible:ring-0 px-0 text-sm placeholder:text-crm-grey-muted-text"
                     value={newItemName}
                     onChange={(e) => setNewItemName(e.target.value)}
                     onKeyDown={(e) => {
@@ -48,7 +48,7 @@ export default function NewTagForm({ onSave, onCancel }: NewTagFormProps) {
                     }}
                 />
             </div>
-            <button onClick={onCancel} className="text-gray-400 hover:text-red-500 transition-colors p-1"><X className="size-4" /></button>
+            <button onClick={onCancel} className="text-crm-grey-muted-text hover:text-crm-grey-h1 hover:bg-crm-stroke-light rounded-md transition-colors p-1"><X className="size-4" /></button>
         </div>
     );
 }

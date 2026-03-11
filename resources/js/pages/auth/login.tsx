@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
 import { register } from '@/routes';
+import auth from '@/routes/auth';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import { Form, Head } from '@inertiajs/react';
@@ -139,6 +140,29 @@ export default function Login({
                                 </TextLink>
                             </div>
                         )}
+
+                        <div className="relative my-4">
+                            <div className="absolute inset-0 flex items-center">
+                                <span className="w-full border-t border-neutral-800" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-[#0a0a0a] px-2 text-gray-500">Or continue with</span>
+                            </div>
+                        </div>
+
+                        <Button
+                            variant="outline"
+                            type="button"
+                            className="w-full bg-transparent border-neutral-800 hover:border-neutral-700 hover:bg-neutral-900 hover:text-white text-white flex gap-3 items-center justify-center py-6"
+                            onClick={() => window.location.href = auth.microsoft.redirect().url}>
+                            <svg className="h-5 w-5" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg">
+                                <path fill="#f3f3f3" d="M0 0h11v11H0z"/>
+                                <path fill="#f3f3f3" d="M12 0h11v11H12z"/>
+                                <path fill="#f3f3f3" d="M0 12h11v11H0z"/>
+                                <path fill="#f3f3f3" d="M12 12h11v11H12z"/>
+                            </svg>
+                            Sign in with Microsoft
+                        </Button>
                     </>
                 )}
             </Form>

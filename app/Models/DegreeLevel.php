@@ -16,19 +16,47 @@ class DegreeLevel extends Model
     protected function colorStyle(): Attribute
     {
         return Attribute::make(
-            get: fn () => match (strtolower($this->name)) {
-                'school'            => 'bg-slate-50 text-slate-600 border-slate-200',
-                'high school'       => 'bg-red-50 text-red-600 border-red-200',
-                'certificate'       => 'bg-orange-50 text-orange-600 border-orange-200',
-                'diploma'           => 'bg-emerald-50 text-emerald-600 border-emerald-200',
-                'advance diploma'   => 'bg-indigo-50 text-indigo-600 border-indigo-200',
-                'graduate diploma'  => 'bg-purple-50 text-purple-600 border-purple-200',
-                'bachelor'          => 'bg-rose-50 text-rose-600 border-rose-200',
-                'master'            => 'bg-lime-50 text-lime-700 border-lime-200',
-                'master research'   => 'bg-orange-50 text-orange-700 border-orange-300',
-                'phd'               => 'bg-orange-100 text-orange-800 border-orange-400',
-                'non aqf award'     => 'bg-cyan-50 text-cyan-600 border-cyan-200',
-                default             => 'bg-gray-100 text-gray-700 border-gray-200',
+            get: function () {
+                $normalized = strtolower(trim((string) $this->name));
+                $normalized = preg_replace('/\s+/', ' ', $normalized);
+
+                return match (true) {
+                    $normalized === 'school' =>
+                        'bg-[#EEF2F6] text-[#667085] border-[#D0D5DD]',
+
+                    $normalized === 'high school' =>
+                        'bg-[#FEE4E2] text-[#D92D20] border-[#FECDCA]',
+
+                    $normalized === 'certificate' =>
+                        'bg-[#FEF0C7] text-[#B54708] border-[#F9DBAF]',
+
+                    $normalized === 'diploma' =>
+                        'bg-[#D1FADF] text-[#067647] border-[#ABEFC6]',
+
+                    in_array($normalized, ['advance diploma', 'advanced diploma'], true) =>
+                        'bg-[#F5F3FF] text-[#6B56B8] border-[#6B56B8]',
+
+                    $normalized === 'graduate diploma' =>
+                        'bg-[#F5F5F7] text-[#1D0B56] border-[#1D0B56]',
+
+                    $normalized === 'bachelor' =>
+                        'bg-[#FCE7F3] text-[#BE185D] border-[#FBCFE8]',
+
+                    $normalized === 'master' =>
+                        'bg-[#ECFCCB] text-[#3F6212] border-[#BEF264]',
+
+                    in_array($normalized, ['master research', 'master (research)'], true) =>
+                        'bg-[#FFF4E5] text-[#F79009] border-[#FED7AA]',
+
+                    in_array($normalized, ['phd', 'ph.d', 'doctorate'], true) =>
+                        'bg-[#FDEAD7] text-[#B25A1D] border-[#E7C09F]',
+
+                    $normalized === 'non aqf award' =>
+                        'bg-[#E0F7FA] text-[#0E7490] border-[#A5F3FC]',
+
+                    default =>
+                        'bg-muted text-muted-foreground border-border',
+                };
             },
         );
     }

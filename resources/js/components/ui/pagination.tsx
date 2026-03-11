@@ -61,6 +61,7 @@ export default function Pagination({
     className,
 }: PaginationProps) {
     const pages = buildPages(currentPage, totalPages)
+    const pageSizeOptions = Array.from(new Set([5, 10, 15, 20, 50, 100, itemsPerPage])).sort((a, b) => a - b)
 
     const goTo = (page: number) => {
         if (page < 1 || page > totalPages || page === currentPage) return
@@ -104,7 +105,7 @@ export default function Pagination({
                             <SelectValue placeholder={itemsPerPage} />
                         </SelectTrigger>
                         <SelectContent>
-                            {[10, 15, 20, 50, 100].map(val => (
+                            {pageSizeOptions.map(val => (
                                 <SelectItem key={val} value={String(val)} className="text-xs">
                                     {val}
                                 </SelectItem>

@@ -40,6 +40,21 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::authenticateUsing(function ($request) {
+            $user = \App\Models\User::where('email', $request->email)->first();
+
+            if ($user && \Illuminate\Support\Facades\Hash::check($request->password, $user->password)) {
+                if (strtolower($user->status) === 'inactive') {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        Fortify::username() => 'Your account is currently inactive. Please contact your team administrator.',
+                    ]);
+                }
+                return $user;
+            }
+
+            return null;
+        });
     }
 
     /**
