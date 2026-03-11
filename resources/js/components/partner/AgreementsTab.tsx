@@ -118,6 +118,7 @@ export function AgreementsTab({
     regionOptions = DEFAULT_REGIONS,
     superAgentOptions = [],
 }: AgreementsTabProps) {
+    
     const [form, setForm] = useState<AgreementData>({
         contractExpiryDate: initialData.contractExpiryDate ?? "",
         representingRegions: initialData.representingRegions ?? [],
@@ -126,6 +127,15 @@ export function AgreementsTab({
     });
     const [dateError, setDateError] = useState("");
     const [processing, setProcessing] = useState(false);
+
+    useEffect(() => {
+        setForm({
+            contractExpiryDate: initialData.contractExpiryDate ?? "",
+            representingRegions: initialData.representingRegions ?? [],
+            commissionPercentage: initialData.commissionPercentage ?? "0.00",
+            defaultSuperAgent: initialData.defaultSuperAgent ?? "",
+        });
+    }, [initialData]);
 
     // If any initial data exists → update, else → create
     const isExisting = !!(
@@ -195,8 +205,8 @@ export function AgreementsTab({
                                 value={form.contractExpiryDate}
                                 onChange={(e) => handleDateChange(e.target.value)}
                                 className={`w-full rounded-md border py-2 pl-9 pr-3 text-sm placeholder-gray-400 focus:outline-none focus:ring-1 ${dateError
-                                        ? "border-red-400 focus:border-red-400 focus:ring-red-200"
-                                        : "border-gray-200 focus:border-indigo-400 focus:ring-indigo-200"
+                                    ? "border-red-400 focus:border-red-400 focus:ring-red-200"
+                                    : "border-gray-200 focus:border-indigo-400 focus:ring-indigo-200"
                                     }`}
                             />
                         </div>
