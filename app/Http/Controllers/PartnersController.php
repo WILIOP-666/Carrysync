@@ -365,7 +365,18 @@ class PartnersController extends Controller
                 'label' => $u->name,
             ]),
 
-            'contacts' => [],
+            'contacts' => $partner->contacts()->with('branch')->get()->map(fn($c) => [
+                'id'           => $c->id,
+                'first_name'   => explode(' ', $c->name, 2)[0],
+                'last_name'    => explode(' ', $c->name, 2)[1] ?? '',
+                'email'        => $c->email,
+                'phone'        => $c->phone,
+                'fax'          => $c->fax,
+                'department'   => $c->department,
+                'position'     => $c->position,
+                'branch'       => $c->branch?->branch_name,
+                'contact_type' => $c->is_primary ? 'Primary Contact' : 'Secondary',
+            ]),
 
             'branchOptions' => $partner->partnerBranches->map(fn($b) => [
                 'value' => (string) $b->partner_branch_id,
@@ -703,5 +714,38 @@ class PartnersController extends Controller
         );
 
         return back()->with('success', 'Agreement updated.');
+    }
+
+    public function storeContact(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'name'       => 'required|string|max:255',
+            'email'      => 'required|email|max:255',
+            'branch_id'  => 'required|exists:partner_branches,partner_branch_id',
+            'phone'      => 'nullable|string|max:50',
+            'fax'        => 'nullable|string|max:50',
+            'department' => 'nullable|string|max:255',
+            'position'   => 'nullable|string|max:255',
+            'is_primary' => 'boolean',
+        ]);
+
+        // Demote existing primary before setting a new one
+        if (!empty($validated['is_primary'])) {
+            PartnerContact::where('partner_id', $partnerId)
+                ->update(['is_primary' => false]);
+        }
+
+        PartnerContact::create([...$validated, 'partner_id' => $partnerId]);
+
+        return back()->with('success', 'Contact added.');
+    }
+
+    public function destroyContact(string $partnerId, string $contactId)
+    {
+        PartnerContact::where('partner_id', $partnerId)
+            ->where('id', $contactId)
+            ->delete();
+
+        return back()->with('success', 'Contact deleted.');
     }
 }

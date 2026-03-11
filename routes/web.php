@@ -94,6 +94,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{partner}', 'destroy')->name('destroy');
         Route::post('/{partner}/agreement', 'storeAgreement')->name('agreement.store');
         Route::put('/{partner}/agreement', 'updateAgreement')->name('agreement.update');
+        Route::post('/partners/{partner}/contacts', [PartnersController::class, 'storeContact']);
+        Route::delete('/partners/{partner}/contacts/{contact}', [PartnersController::class, 'destroyContact']);
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {

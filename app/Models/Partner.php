@@ -79,4 +79,9 @@ class Partner extends Model
     public function agreement() {
         return $this->hasOne(PartnerAgreement::class, 'partner_id', 'partner_id');
     }
+
+    public function contacts()
+    {
+        return $this->hasMany(PartnerContact::class, 'partner_id', 'partner_id');
+    }   
 }
