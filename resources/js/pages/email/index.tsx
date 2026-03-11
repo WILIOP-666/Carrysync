@@ -55,6 +55,7 @@ export default function EmailSettings() {
     const [copiedId, setCopiedId] = useState<number | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [isSaving, setIsSaving] = useState(false);
 
     const [formData, setFormData] = useState<FormData>({
         emailId: '',
@@ -179,6 +180,7 @@ export default function EmailSettings() {
     };
 
     const handleSaveNewEmailAccount = () => {
+        setIsSaving(true);
         router.post(
             '/settings/email',
             {
@@ -192,6 +194,7 @@ export default function EmailSettings() {
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    
                     setAddDialogOpen(false);
                     setFormData({
                         emailId: '',
@@ -202,6 +205,12 @@ export default function EmailSettings() {
                         emailSignature: '',
                         attachments: [],
                     });
+                },
+                onError: () => {
+                    console.error('Failed to save new email account');
+                },
+                onFinish: () => {
+                    setIsSaving(false);
                 },
             },
         );
@@ -332,6 +341,7 @@ export default function EmailSettings() {
                 onFormDataChange={setFormData}
                 onSave={handleSaveNewEmailAccount}
                 availableUsers={availableUsers}
+                isSaving={isSaving}
             />
         </AppLayout>
     );
