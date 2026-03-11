@@ -88,7 +88,6 @@ interface PartnerSummary {
   url: string | null;
   workflows: string[];
   partner_branches?: Branch[];
-  agreement?: AgreementInfo;
 }
 
 interface SuperAgentOption {
@@ -103,6 +102,7 @@ interface PageProps {
   chartData: ChartPoint[];
   products: ProductRow[];
   productStats: ProductStats;
+  agreement: AgreementInfo | null;
   superAgents?: SuperAgentOption[];
   contacts?: Contact[];
   branchOptions?: Array<{ value: string; label: string }>;
@@ -307,6 +307,7 @@ function TabContent({
 export default function show() {
   const props = usePage<PageProps>().props as PageProps;
   const { partner, applications, stats, chartData, products, productStats } = props;
+  const agreement = props.agreement as AgreementInfo | null;
   const superAgents: SuperAgentOption[] = (props.superAgents as SuperAgentOption[]) ?? [];
   const contacts: Contact[] = (props.contacts as Contact[]) ?? [];
   const branchOptions: Array<{ value: string; label: string }> = (props.branchOptions as Array<{ value: string; label: string }>) ?? [];
@@ -325,7 +326,7 @@ export default function show() {
       <div className="min-h-screen bg-white">
 
         {/* Back button */}
-        <div className="border-b border-gray-100 px-4 sm:px-6 lg:px-8 py-2">
+        <div className="border-b border-gray-100 px-6 sm:px-6 py-2">
           <Link
             href="/partners"
             className="inline-flex items-center gap-1.5 text-sm text-crm-grey-h3 hover:text-crm-primary-normal transition-colors"
@@ -344,7 +345,7 @@ export default function show() {
           avatarUrl={partner.url ?? undefined}
         />
         <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        <div className="w-full px-6 sm:px-6 py-6">
           <TabContent
             activeTab={activeTab}
             applications={applications}
@@ -353,7 +354,7 @@ export default function show() {
             products={products}
             productStats={productStats}
             branches={partner.partner_branches ?? []}
-            agreement={partner.agreement}
+            agreement={agreement ?? undefined}
             superAgents={superAgents}
             partnerId={partner.partner_id}
             contacts={contacts}

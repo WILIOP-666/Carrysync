@@ -220,7 +220,7 @@ class PartnersController extends Controller
      */
     public function show(string $id)
     {
-        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory','agreements', ])
+        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory','agreement', ])
             ->findOrFail($id);
 
         // -------------------------------------------------------------------
@@ -372,9 +372,9 @@ class PartnersController extends Controller
                 'label' => $b->branch_name,
             ]),
 
-            'agreements' => $partner->agreement ? [
+            'agreement' => $partner->agreement ? [
                 'contract_expiry_date'  => $partner->agreement->contract_expiry_date
-                    ? \Carbon\Carbon::parse($partner->agreement->contract_expiry_date)->format('d-m-Y')
+                    ? Carbon::parse($partner->agreement->contract_expiry_date)->format('d-m-Y')
                     : '',
                 'representing_regions'  => $partner->agreement->representing_regions ?? [],
                 'commission_percentage' => $partner->agreement->commission_percentage ?? '0.00',

@@ -76,7 +76,7 @@ class Partner extends Model
         return $this->hasMany(Appointment::class, 'partner_id', 'partner_id');
     }      
     
-     public function agreements() {
+    public function agreement() {
         return $this->hasOne(PartnerAgreement::class, 'partner_id', 'partner_id');
     }
 }
