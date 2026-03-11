@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Download, Cloud, Monitor } from "lucide-react";
 import UploadDocumentModal from "@/components/partner/UploadDocumentModal";
-import NPSCloudPickerModal, { type CloudDocument } from "@/components/partner/cloudpickermodal";
+import NPSCloudPickerModal, { type CloudDocument } from "@/components/partner/CloudPickerModal";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
