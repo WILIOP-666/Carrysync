@@ -1,6 +1,5 @@
 import AddPartnerModal from './create';
 import EditPartnerModal from './edit';
-import DeletePartnerButton from '@/components/DeletePartnerButton';
 import PartnerFilter from '@/components/partner/PartnerFilter';
 import type { ActiveFilter } from '@/components/partner/PartnerFilter';
 import { Button } from '@/components/ui/button';
@@ -25,6 +24,7 @@ import {
     MessageSquare,
     MoreHorizontal,
     Plus,
+    Trash2,
 } from 'lucide-react';
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import Pagination from '@/components/ui/pagination';
@@ -57,7 +57,6 @@ interface Partner {
 interface MasterCategory { value: string; label: string; }
 interface PartnerType { value: string; label: string; }
 
-/** Parse "DD-MM-YYYY" and return a universal readable string, e.g. "24 Sep 2023" */
 function formatDate(ddmmyyyy: string): string {
     const [day, month, year] = ddmmyyyy.split('-').map(Number);
     if (!day || !month || !year) return ddmmyyyy;
@@ -66,10 +65,9 @@ function formatDate(ddmmyyyy: string): string {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
-    }).format(date); // e.g. "24 Sep 2023"
+    }).format(date);
 }
 
-/** Active server-side filter state echoed back from the controller */
 interface Filters {
     branch: string | null;
     date: string | null;
@@ -175,6 +173,13 @@ export default function Index() {
 
     const getSortDir = (col: string): SortDirection => (sortColumn === col ? sortDir : null);
 
+    const handleDeletePartner = (partner: Partner) => {
+        if (!confirm(`Delete "${partner.partner_name}"? This cannot be undone.`)) return;
+        router.delete(route('partners.destroy', { partner: partner.partner_id }), {
+            preserveScroll: true,
+        });
+    };
+
     const filteredAndSorted = useMemo(() => {
         let result = [...partnersData];
         const q = globalFilter.trim().toLowerCase();
@@ -217,7 +222,6 @@ export default function Index() {
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Partners" />
 
-            {/* Header — matches Applications page exactly */}
             <HeaderContent
                 title="Partners"
                 iconName="buildings-2"
@@ -230,7 +234,6 @@ export default function Index() {
                 onDateRangeChange={handleDateRangeChange}
             />
 
-            {/* Filters */}
             <div className="px-4 border-b border-gray-200 bg-white">
                 <PartnerFilter
                     searchQuery={globalFilter}
@@ -239,7 +242,6 @@ export default function Index() {
                 />
             </div>
 
-            {/* Main Content — matches Applications page layout */}
             <div className="flex flex-col h-full px-6 py-4">
                 <div className="mb-3">
                     <Button
@@ -312,8 +314,11 @@ export default function Index() {
                                                     <DropdownMenuItem onClick={() => setEditingPartner(partner)}>
                                                         <Edit className="h-4 w-4 mr-2" /> Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem asChild>
-                                                        <DeletePartnerButton partnerId={partner.partner_id} partnerName={partner.partner_name} />
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleDeletePartner(partner)}
+                                                        className="text-red-600 focus:bg-red-50 focus:text-red-600"
+                                                    >
+                                                        <Trash2 className="h-4 w-4 mr-2" /> Delete
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem onClick={() => console.log('Send email to:', partner.email)}>
@@ -346,7 +351,6 @@ export default function Index() {
                 </div>
             </div>
 
-            {/* Modals */}
             <AddPartnerModal
                 open={isModalOpen}
                 onOpenChange={setIsModalOpen}

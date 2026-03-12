@@ -8,6 +8,7 @@ use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use App\Models\PartnerBranch;
 use App\Models\PartnerAgreement;
+use App\Models\PartnerContact;
 use App\Models\Application;
 use App\Models\Product;
 use App\Models\Attachment;
@@ -366,7 +367,7 @@ class PartnersController extends Controller
             ]),
 
             'contacts' => $partner->contacts()->with('branch')->get()->map(fn($c) => [
-                'id'           => $c->id,
+                'contact_id'   => $c->contact_id,
                 'first_name'   => explode(' ', $c->name, 2)[0],
                 'last_name'    => explode(' ', $c->name, 2)[1] ?? '',
                 'email'        => $c->email,
@@ -392,9 +393,23 @@ class PartnersController extends Controller
                 'default_super_agent'   => (string) ($partner->agreement->default_super_agent_id ?? ''),
             ] : null,
 
-            'notes' => [], 
+            'notes' => $partner->notes()->with('createdBy')->get()->map(fn($n) => [
+                'id'                        => $n->note_id,
+                'title'                     => $n->title,
+                'description'               => $n->description ?? '',
+                'last_modified_by_initials' => $n->createdBy
+                                                ? strtoupper(substr($n->createdBy->name, 0, 1))
+                                                : 'U',
+                'last_modified_at'          => $n->updated_at->format('d M Y'),
+            ]), 
 
-            'documents' => [],
+            'documents' => $partner->attachments()->get()->map(fn($a) => [
+                'id'   => $a->attachment_id,
+                'name' => $a->file_name,
+                'size' => $a->formatted_size ?? number_format($a->file_size / 1024, 1) . ' KB',
+                'url'  => Storage::url($a->url),
+                'type' => $a->file_type,
+            ]),
 
             'cloudDocuments' => [],
 
@@ -743,9 +758,49 @@ class PartnersController extends Controller
     public function destroyContact(string $partnerId, string $contactId)
     {
         PartnerContact::where('partner_id', $partnerId)
-            ->where('id', $contactId)
+            ->where('contact_id', $contactId)
             ->delete();
 
         return back()->with('success', 'Contact deleted.');
+    }
+
+    public function storeNote(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        Notes::create([
+            'partner_id'  => $partnerId,
+            'title'       => $validated['title'],
+            'description' => $validated['description'] ?? '',
+            'created_by'  => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Note added.');
+    }
+
+    public function updateNote(Request $request, string $partnerId, string $noteId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        Notes::where('partner_id', $partnerId)
+            ->where('note_id', $noteId)
+            ->update($validated);
+
+        return back()->with('success', 'Note updated.');
+    }
+
+    public function destroyNote(string $partnerId, string $noteId)
+    {
+        Notes::where('partner_id', $partnerId)
+            ->where('note_id', $noteId)
+            ->delete();
+
+        return back()->with('success', 'Note deleted.');
     }
 }

@@ -1,5 +1,5 @@
 // components/partner/AddNoteModal.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { router } from "@inertiajs/react";
@@ -64,6 +64,11 @@ export default function AddNoteModal({
     const [content, setContent] = useState(editingNote?.description ?? "");
     const [processing, setProcessing] = useState(false);
     const [showPlaceholders, setShowPlaceholders] = useState(false);
+
+    useEffect(() => {
+        setTitle(editingNote?.title ?? "");
+        setContent(editingNote?.description ?? "");
+    }, [editingNote]);
 
     const PLACEHOLDERS = [
         "{{partner_name}}",

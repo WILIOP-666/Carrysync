@@ -15,6 +15,7 @@ class Notes extends Model
 
     protected $fillable = [
         'application_id',
+        'partner_id',
         'workflow_id',
         'stages_id',
         'created_by',
@@ -63,5 +64,10 @@ class Notes extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(Partner::class, 'partner_id', 'partner_id');
     }
 }

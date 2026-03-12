@@ -34,25 +34,6 @@ function getValue(row: ProductRow, key: SortKey): string {
     return String(row[key] ?? "");
 }
 
-const REVENUE_TYPE_COLORS: Record<string, { bg: string; color: string }> = {
-    fixed: { bg: "#EEF2FF", color: "#4338CA" },
-    percentage: { bg: "#F0FDF4", color: "#15803D" },
-    commission: { bg: "#FFF7ED", color: "#C2410C" },
-};
-
-function RevenueBadge({ type }: { type: string }) {
-    const lower = type?.toLowerCase() ?? "";
-    const style = REVENUE_TYPE_COLORS[lower] ?? { bg: "#F3F4F6", color: "#374151" };
-    return (
-        <span
-            className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap capitalize"
-            style={{ backgroundColor: style.bg, color: style.color }}
-        >
-            {type || "—"}
-        </span>
-    );
-}
-
 export function ProductTable({ products }: ProductTableProps) {
     const [sortKey, setSortKey] = useState<SortKey | null>(null);
     const [sortDir, setSortDir] = useState<SortDirection>(null);
@@ -61,7 +42,6 @@ export function ProductTable({ products }: ProductTableProps) {
     const [searchQuery, setSearchQuery] = useState("");
     const [activeFilters, setActiveFilters] = useState<ProductActiveFilter[]>([]);
 
-    // ── Derive unique filter options from data ────────────────────────────────
     const filterOptions = useMemo(() => {
         const productTypes = [...new Set(products.map(p => p.product_type).filter(Boolean))].sort();
         const revenueTypes = [...new Set(products.map(p => p.revenue_type).filter(Boolean))].sort();
@@ -71,15 +51,9 @@ export function ProductTable({ products }: ProductTableProps) {
     }, [products]);
 
     function handleSort(key: SortKey) {
-        if (sortKey !== key) {
-            setSortKey(key);
-            setSortDir("asc");
-        } else if (sortDir === "asc") {
-            setSortDir("desc");
-        } else {
-            setSortDir(null);
-            setSortKey(null);
-        }
+        if (sortKey !== key) { setSortKey(key); setSortDir("asc"); }
+        else if (sortDir === "asc") { setSortDir("desc"); }
+        else { setSortDir(null); setSortKey(null); }
         setPage(1);
     }
 
@@ -87,11 +61,9 @@ export function ProductTable({ products }: ProductTableProps) {
         return sortKey === key ? sortDir : null;
     }
 
-    // ── Filter + Sort ─────────────────────────────────────────────────────────
     const filtered = useMemo(() => {
         let result = [...products];
 
-        // Global search
         const q = searchQuery.trim().toLowerCase();
         if (q) {
             result = result.filter(r =>
@@ -102,26 +74,19 @@ export function ProductTable({ products }: ProductTableProps) {
             );
         }
 
-        // Active filters (AND across fields, OR within values)
         for (const filter of activeFilters) {
             if (filter.values.length === 0) continue;
             result = result.filter(r => {
                 switch (filter.field) {
-                    case "product_type":
-                        return filter.values.includes(r.product_type ?? "");
-                    case "revenue_type":
-                        return filter.values.includes(r.revenue_type ?? "");
-                    case "intake_month":
-                        return filter.values.includes(r.intake_month ?? "");
-                    case "branches":
-                        return r.branches.some(b => filter.values.includes(b));
-                    default:
-                        return true;
+                    case "product_type": return filter.values.includes(r.product_type ?? "");
+                    case "revenue_type": return filter.values.includes(r.revenue_type ?? "");
+                    case "intake_month": return filter.values.includes(r.intake_month ?? "");
+                    case "branches": return r.branches.some(b => filter.values.includes(b));
+                    default: return true;
                 }
             });
         }
 
-        // Sort
         if (sortKey && sortDir) {
             result.sort((a, b) => {
                 const av = getValue(a, sortKey).toLowerCase();
@@ -166,7 +131,6 @@ export function ProductTable({ products }: ProductTableProps) {
 
     return (
         <div className="bg-white rounded-lg border border-crm-stroke-light">
-            {/* Title + Filter bar */}
             <div className="px-4 border-b border-crm-stroke-light relative z-10">
                 <h3 className="text-sm font-semibold text-crm-grey-h1 py-3">Product List</h3>
                 <ProductTableFilter
@@ -203,28 +167,39 @@ export function ProductTable({ products }: ProductTableProps) {
                                         {row.name}
                                     </TableCell>
                                     <TableCell>{row.product_type || "—"}</TableCell>
+
+                                    {/* Revenue Type — workflow-style pill */}
                                     <TableCell>
-                                        <RevenueBadge type={row.revenue_type} />
+                                        {row.revenue_type ? (
+                                            <span className="inline-flex items-center px-2 py-0.5 rounded border border-crm-stroke-light bg-white text-xs text-crm-grey-h2 whitespace-nowrap">
+                                                {row.revenue_type.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
+                                            </span>
+                                        ) : "—"}
                                     </TableCell>
+
                                     <TableCell>{row.duration || "—"}</TableCell>
                                     <TableCell>{row.intake_month || "—"}</TableCell>
+
+                                    {/* Enrolled — matches #E6DA3D stat card color */}
                                     <TableCell>
                                         <span
                                             className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-semibold"
-                                            style={{ backgroundColor: "#D1FAE5", color: "#065F46" }}
-                                        >
-                                            {/* TODO : change the value of Enrolled when know what is the value of Enrolled */}
-                                            {row.in_progress}
-                                        </span>
-                                    </TableCell>
-                                    <TableCell>
-                                        <span
-                                            className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-semibold"
-                                            style={{ backgroundColor: "#FEF3C7", color: "#92400E" }}
+                                            style={{ backgroundColor: "#E6DA3D33", color: "#6B6000" }}
                                         >
                                             {row.in_progress}
                                         </span>
                                     </TableCell>
+
+                                    {/* In Progress — matches #FAB55B stat card color */}
+                                    <TableCell>
+                                        <span
+                                            className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-semibold"
+                                            style={{ backgroundColor: "#FAB55B33", color: "#7A3B00" }}
+                                        >
+                                            {row.in_progress}
+                                        </span>
+                                    </TableCell>
+
                                     <TableCell>
                                         <div className="flex gap-1 flex-wrap max-w-[220px]">
                                             {row.branches.length === 0 && <span className="text-crm-grey-h3">—</span>}

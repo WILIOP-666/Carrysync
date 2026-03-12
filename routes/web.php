@@ -27,6 +27,7 @@ use App\Http\Controllers\ServiceSettingsController;
 use App\Http\Controllers\Client\ClientEducationController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\DocumentationController;
+use App\Http\Controllers\AttachmentController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -94,8 +95,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{partner}', 'destroy')->name('destroy');
         Route::post('/{partner}/agreement', 'storeAgreement')->name('agreement.store');
         Route::put('/{partner}/agreement', 'updateAgreement')->name('agreement.update');
-        Route::post('/partners/{partner}/contacts', [PartnersController::class, 'storeContact']);
-        Route::delete('/partners/{partner}/contacts/{contact}', [PartnersController::class, 'destroyContact']);
+        Route::post('/{partner}/contacts', 'storeContact')->name('contacts.store');
+        Route::delete('/{partner}/contacts/{contact}', 'destroyContact')->name('contacts.destroy');
+        Route::post('/{partner}/notes', 'storeNote')->name('notes.store');
+        Route::put('/{partner}/notes/{note}', 'updateNote')->name('notes.update');
+        Route::delete('/{partner}/notes/{note}', 'destroyNote')->name('notes.destroy');
+        Route::post('/{partner}/documents', [AttachmentController::class, 'storeForPartner'])->name('documents.store');
+        Route::delete('/{partner}/documents/{attachment}', [AttachmentController::class, 'destroyForPartner'])->name('documents.destroy');
+        Route::get('/{partner}/documents/download-all', [AttachmentController::class, 'downloadAllForPartner'])->name('documents.download-all');
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {

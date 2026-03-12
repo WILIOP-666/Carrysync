@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Plus, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AddContactModal from "@/components/partner/AddContactModal";
+import { router } from "@inertiajs/react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export interface Contact {
-    id: number | string;
+    contact_id: number | string;
     first_name: string;
     last_name: string;
     email?: string;
@@ -30,7 +31,6 @@ function getInitials(first: string, last: string) {
     return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
 }
 
-// Deterministic avatar bg color based on initials
 const AVATAR_COLORS = [
     "#818CF8", "#60A5FA", "#34D399", "#F472B6",
     "#FB923C", "#A78BFA", "#2DD4BF", "#FACC15",
@@ -42,13 +42,8 @@ function avatarColor(name: string) {
     return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-const BRANCH_COLORS: Record<string, { bg: string; text: string }> = {
-    default: { bg: "#FEF3C7", text: "#92400E" },
-};
-
 function branchStyle(color?: string): { bg: string; text: string } {
-    if (!color) return BRANCH_COLORS.default;
-    // If hex provided, derive a lighter tint for bg
+    if (!color) return { bg: "#FEF3C7", text: "#92400E" };
     return { bg: color + "33", text: color };
 }
 
@@ -57,12 +52,8 @@ function branchStyle(color?: string): { bg: string; text: string } {
 function EmptyContacts({ onAdd }: { onAdd?: () => void }) {
     return (
         <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-gray-200 bg-white">
-            <button
-                onClick={onAdd}
-                className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-12 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40"
-            >
-                {/* Dot grid icon */}
-                <svg width="36" height="36" viewBox="0 0 36 36" fill="none" className="mb-1">
+            <div className="flex flex-col items-center gap-2 text-center">
+                <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
                     <circle cx="11" cy="11" r="3" fill="#CBD5E1" />
                     <circle cx="18" cy="11" r="3" fill="#CBD5E1" />
                     <circle cx="25" cy="11" r="3" fill="#CBD5E1" />
@@ -74,10 +65,13 @@ function EmptyContacts({ onAdd }: { onAdd?: () => void }) {
                     <circle cx="25" cy="25" r="3" fill="#CBD5E1" />
                 </svg>
                 <p className="text-sm font-medium text-gray-600">No Contacts Found</p>
-                <p className="text-xs font-medium text-indigo-600 underline underline-offset-2">
+                <button
+                    onClick={onAdd}
+                    className="text-xs font-medium text-indigo-600 underline underline-offset-2 hover:text-indigo-800"
+                >
                     Click to add a new contact
-                </p>
-            </button>
+                </button>
+            </div>
         </div>
     );
 }
@@ -87,9 +81,11 @@ function EmptyContacts({ onAdd }: { onAdd?: () => void }) {
 function ContactCard({
     contact,
     onEmail,
+    onDelete,
 }: {
     contact: Contact;
     onEmail?: (c: Contact) => void;
+    onDelete?: (c: Contact) => void;
 }) {
     const initials = getInitials(contact.first_name, contact.last_name);
     const bgColor = avatarColor(initials);
@@ -98,7 +94,19 @@ function ContactCard({
     const bStyle = branchStyle(contact.branch_color);
 
     return (
-        <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md">
+        <div className="group relative flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:shadow-md">
+
+            {/* Delete button — only visible on hover */}
+            <button
+                onClick={() => onDelete?.(contact)}
+                className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-gray-300 opacity-0 shadow-sm ring-1 ring-gray-200 transition-all duration-150 hover:bg-red-50 hover:text-red-500 hover:ring-red-200 group-hover:opacity-100"
+                title="Delete contact"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                </svg>
+            </button>
+
             {/* Avatar + name + badge */}
             <div className="flex items-start gap-3">
                 <div
@@ -113,8 +121,8 @@ function ContactCard({
                     </p>
                     <span
                         className={`mt-0.5 inline-block rounded px-2 py-0.5 text-[10px] font-semibold ${isPrimary
-                                ? "bg-indigo-100 text-indigo-700"
-                                : "bg-gray-100 text-gray-500"
+                            ? "bg-indigo-100 text-indigo-700"
+                            : "bg-gray-100 text-gray-500"
                             }`}
                     >
                         {contact.contact_type}
@@ -171,12 +179,22 @@ function ContactCard({
 export function ContactsTab({ contacts, partnerId, branchOptions = [], onEmailContact }: ContactsTabProps) {
     const [modalOpen, setModalOpen] = useState(false);
 
+    const handleDeleteContact = (contact: Contact) => {
+        if (!confirm(`Delete ${contact.first_name} ${contact.last_name}?`)) return;
+
+        router.delete(`/partners/${partnerId}/contacts/${contact.contact_id}`, {  // ← was contact.id
+            preserveScroll: true,
+        });
+    };
+
     return (
         <div className="space-y-4">
             {/* Add button */}
             <div>
                 <Button
-                    className="h-8 gap-1.5 bg-indigo-600 text-xs text-white hover:bg-indigo-700"
+                    variant="default"
+                    size="sm"
+                    className="gap-1.5 text-xs"
                     onClick={() => setModalOpen(true)}
                 >
                     <Plus className="h-3.5 w-3.5" />
@@ -191,9 +209,10 @@ export function ContactsTab({ contacts, partnerId, branchOptions = [], onEmailCo
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                     {contacts.map((contact) => (
                         <ContactCard
-                            key={contact.id}
+                            key={contact.contact_id ?? `contact-${contact.first_name}-${contact.last_name}`}  // ← was contact.id
                             contact={contact}
                             onEmail={onEmailContact}
+                            onDelete={handleDeleteContact}
                         />
                     ))}
                 </div>

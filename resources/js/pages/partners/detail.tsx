@@ -34,6 +34,7 @@ import {
   EnrolledIcon,
 } from "@/components/partner/Icons";
 import type { ProductRow } from "@/components/partner/ProductTable";
+import { router } from "@inertiajs/react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -140,7 +141,7 @@ function ApplicationsTab({
         <StatCard icon={<ProgressIcon />} label="In Progress" value={String(stats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard icon={<CompletedIcon />} label="Completed" value={String(stats.completed)} iconBgColor="#75E0A7" />
         <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
-        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.enrolled)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.in_progress)} iconBgColor="#E6DA3D" />
       </div>
       <YearlyChart data={chartData} />
       <div className="max-h-[600px] overflow-y-auto">
@@ -171,7 +172,7 @@ function ProductsTab({
           value={String(productStats.total)}
           iconBgColor="#818CF8"
         />
-        <StatCard icon={<EnrolledIcon />} label="Total Enrolled" value={String(productStats.enrolled)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Total Enrolled" value={String(productStats.in_progress)} iconBgColor="#E6DA3D" />
         <StatCard icon={<ProgressIcon />} label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard
           icon={
@@ -272,8 +273,13 @@ function TabContent({
       <NotesTermsTab
         notes={notes}
         partnerId={partnerId}
-        onDelete={(id) => console.log("Delete note", id)}
-        onEdit={(note) => console.log("Edit note", note)}
+        onDelete={(id) => {
+          if (!confirm("Delete this note?")) return;
+          router.delete(`/partners/${partnerId}/notes/${id}`, {
+            preserveScroll: true,
+          });
+        }}
+        onEdit={(note) => console.log("Edit note", note)} // edit is handled inside AddNoteModal already
       />
     );
   }
