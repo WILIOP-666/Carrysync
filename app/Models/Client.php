@@ -10,6 +10,7 @@ use App\Models\EducationBackground;
 use App\Models\EnglishTestScore;
 use App\Models\OtherTestScore;
 use App\Models\Application;
+use App\Models\InterestedService;
 use App\Models\OfficeBranch;
 use App\Models\User;
 use App\Models\Document;
@@ -38,10 +39,10 @@ class Client extends Model
     ];
 
     protected $casts = [
-    'dob' => 'date',
-    'created_at' => 'datetime',
-    'updated_at' => 'datetime',
-];
+        'dob' => 'date',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+    ];
 
 
 
@@ -60,14 +61,6 @@ class Client extends Model
     public function englishScores(): HasMany
     {
         return $this->hasMany(EnglishTestScore::class, 'client_id', 'client_id');
-    }
-
-    /**
-     * Relasi ke Documents
-     */
-    public function documents(): HasMany
-    {
-        return $this->hasMany(Document::class, 'client_id', 'client_id');
     }
 
     /**
@@ -104,6 +97,22 @@ class Client extends Model
     }
 
     /**
+     * Relasi ke Documents
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class, 'client_id', 'client_id');
+    }
+
+    /**
+     * Get the interested services for the client.
+     */
+    public function interestedServices(): HasMany
+    {
+        return $this->hasMany(InterestedService::class, 'client_id', 'client_id');
+    }
+
+    /**
      * Get the user (assignee) for the client.
      */
     public function assignee(): BelongsTo
@@ -119,7 +128,7 @@ class Client extends Model
         return $this->belongsTo(OfficeBranch::class, 'office_branch_id', 'office_branch_id');
     }
 
-     /**
+    /**
      * Scope a query to only include active clients.
      */
     public function scopeActive($query)
