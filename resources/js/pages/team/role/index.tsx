@@ -36,6 +36,10 @@ interface PageProps {
     branches?: any[];
 }
 
+type DeleteContext =
+    | { type: 'single'; id: number; name: string }
+    | { type: 'bulk'; ids: number[] };
+
 function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps) {
     const DEFAULT_ITEMS_PER_PAGE = 10;
     const [openAddRole, setOpenAddRole] = useState(false);
@@ -44,7 +48,7 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
     const { showNotification } = useNotification();
-    const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
+    const [deleteContext, setDeleteContext] = useState<DeleteContext | null>(null);
 
     // Sorting & Pagination State
     const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
@@ -235,19 +239,26 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
     const handleConfirmDelete = () => {
         if (!deleteContext) return;
 
-        if (deleteContext.type === 'single') {
-            router.delete(`/roles/${deleteContext.id}`, {
-                preserveScroll: true,
-                replace: true,
-                onSuccess: () => {
-                    setDeleteContext(null);
-                },
-                onError: (errors) => {
-                    showNotification('error', errors.error || 'Failed to delete role');
-                    setDeleteContext(null);
-                },
-            });
-        } else {
+            if (deleteContext.type === 'single') {
+                const deletedRoleId = deleteContext.id;
+
+                router.delete(`/roles/${deletedRoleId}`, {
+                    preserveScroll: true,
+                    replace: true,
+                    onSuccess: () => {
+                        showNotification('success', 'Role deleted successfully!');
+                        setSelectedRoles((currentSelectedRoles) =>
+                            currentSelectedRoles.filter((roleId) => roleId !== deletedRoleId)
+                        );
+                        setDeleteContext(null);
+                    },
+                    onError: (errors) => {
+                        showNotification('error', errors.error || 'Failed to delete role');
+                        setDeleteContext(null);
+                    },
+                });
+            } else {
+
             // BULK DELETE - Backend Endpoint
             router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
                 preserveScroll: true,
