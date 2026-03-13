@@ -12,6 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { X, HelpCircle, Upload } from 'lucide-react';
 import { useState } from 'react';
+import { FollowerSelector } from '../common/FollowerSelector';
+import RichTextEditor from '../RichTextEditor';
 
 interface FormData {
     emailId: string;
@@ -173,105 +175,30 @@ export function EmailAccountForm({
             {/* User Sharing Section */}
             <div className="space-y-4 bg-white p-6 rounded-lg">
                 <h3 className="font-semibold text-base text-gray-900">User Sharing</h3>
-                <div className="space-y-2">
-                    <Label htmlFor={`${idPrefix}selectUsers`} className="text-gray-700 font-medium">
-                        Select Users <span className="text-red-500">*</span>
-                    </Label>
-                    <div className="relative">
-                        <Input
-                            id={`${idPrefix}selectUsers`}
-                            placeholder="Add users"
-                            value={userSearch}
-                            onChange={(e) => setUserSearch(e.target.value)}
-                            onFocus={() => setShowUserSelect(true)}
-                            onBlur={() => setTimeout(() => setShowUserSelect(false), 200)}
-                        />
-                        {showUserSelect && userSearch && (
-                            <div className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-md shadow-lg z-10">
-                                {filteredUsers.length > 0 ? (
-                                    <ul className="max-h-40 overflow-y-auto">
-                                        {filteredUsers.map((user) => (
-                                            <li
-                                                key={user.id}
-                                                onClick={() => addUser(user)}
-                                                className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm text-gray-700"
-                                            >
-                                                {user.name}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <div className="px-3 py-2 text-sm text-gray-500">
-                                        No users found
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                    {formData.selectedUsers.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
-                            {formData.selectedUsers.map((user) => (
-                                <Badge key={user.id} variant="secondary" className="gap-1">
-                                    {user.name}
-                                    <X
-                                        className="w-3 h-3 cursor-pointer"
-                                        onClick={() => removeUser(user.id)}
-                                    />
-                                </Badge>
-                            ))}
-                        </div>
-                    )}
-                </div>
+                
+                <FollowerSelector
+                    label="Select Users *"
+                    hint="Users who can access this email account"
+                    users={users} // Daftar semua user yang tersedia
+                    selectedFollowers={formData.selectedUsers} // Data user yang sudah dipilih
+                    onAddFollower={(user : any) => addUser(user as any)} 
+                    onRemoveFollower={(id : any) => removeUser(id as number)}
+                    placeholder="Search and add users"
+                />
             </div>
 
             <hr className="border-gray-200" />
 
             {/* Company Email Signature Section */}
+            {/* Company Email Signature Section */}
             <div className="space-y-4 bg-white p-6 rounded-lg">
                 <h3 className="font-semibold text-base text-gray-900">Company Email Signature</h3>
-                <div className="border rounded-lg">
-                    {/* Toolbar */}
-                    <div className="flex items-center flex-wrap gap-1 p-3 border-b bg-gray-50 rounded-t-lg">
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Bold">
-                            <strong>B</strong>
-                        </button>
-                        <button className="p-1.5 hover:bg-gray-200 rounded italic" title="Italic">
-                            I
-                        </button>
-                        <button className="p-1.5 hover:bg-gray-200 rounded underline" title="Underline">
-                            U
-                        </button>
-                        <div className="w-px h-6 bg-gray-300 mx-1" />
-                        <button className="p-1.5 hover:bg-gray-200 rounded text-sm" title="Heading">
-                            H
-                        </button>
-                        <div className="w-px h-6 bg-gray-300 mx-1" />
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Align Left">
-                            ≡
-                        </button>
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Align Center">
-                            ⫶
-                        </button>
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Align Right">
-                            ≡
-                        </button>
-                        <div className="w-px h-6 bg-gray-300 mx-1" />
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Link">
-                            🔗
-                        </button>
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Image">
-                            🖼
-                        </button>
-                        <button className="p-1.5 hover:bg-gray-200 rounded" title="Quote">
-                            "
-                        </button>
-                    </div>
-                    {/* Editor */}
-                    <textarea
+                
+                {/* Memanggil komponen Lexical RichTextEditor */}
+                <div className="border-0">
+                    <RichTextEditor
                         value={formData.emailSignature}
-                        onChange={(e) => setFormData({ emailSignature: e.target.value })}
-                        placeholder="Insert text here…"
-                        className="w-full h-40 p-3 border-0 focus:outline-none focus:ring-0 resize-none"
+                        onChange={(value) => setFormData({ emailSignature: value })}
                     />
                 </div>
             </div>

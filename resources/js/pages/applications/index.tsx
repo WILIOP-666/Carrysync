@@ -1,20 +1,36 @@
-import React, { useMemo, useCallback } from 'react';
-import { cn } from '@/lib/utils';
-import AppLayout from '@/layouts/app-layout';
-import { Head, usePage, router } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import type { SortDirection } from '@/components/ui/table';
-import { Checkbox } from '@/components/ui/checkbox';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
-import HeaderContent from '@/components/ui/header-content';
-import type { Branch, DateFilterValue, DateRange } from '@/components/ui/header-content';
-import Pagination from '../../components/ui/pagination';
-import CustomFilter from '@/components/client/applicationComponent/customFilter';
 import AddApplicationModal from '@/components/client/applicationComponent/addApplication';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import CustomFilter from '@/components/client/applicationComponent/customFilter';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import type {
+    Branch,
+    DateFilterValue,
+    DateRange,
+} from '@/components/ui/header-content';
+import HeaderContent from '@/components/ui/header-content';
+import type { SortDirection } from '@/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
+import { cn } from '@/lib/utils';
 import { formatUTCDate } from '@/lib/utils/date';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import Pagination from '../../components/ui/pagination';
 
 interface Application {
     id: string;
@@ -39,7 +55,6 @@ interface ActiveFilter {
 }
 
 const DEFAULT_ITEMS_PER_PAGE = 10;
-
 
 /** Parse "DD-MM-YYYY" and return a universal readable string, e.g. "24 Sep 2023" */
 function formatDate(ddmmyyyy: string): string {
@@ -73,17 +88,28 @@ interface PageProps {
 }
 
 export default function ApplicationsIndexPage() {
-    const { applications, branches, filters, workflows, partners, products, clients } = usePage<PageProps>().props;
+    const {
+        applications,
+        branches,
+        filters,
+        workflows,
+        partners,
+        products,
+        clients,
+    } = usePage<PageProps>().props;
 
     // ── Server-side filter state (initialised from echoed props) ─────────────
-    const [selectedBranch, setSelectedBranch] = React.useState<string>(filters.branch ?? 'all');
-    const [selectedDate, setSelectedDate] = React.useState<DateFilterValue | null>(
-        (filters.date as DateFilterValue) ?? null
+    const [selectedBranch, setSelectedBranch] = React.useState<string>(
+        filters.branch ?? 'all',
     );
+    const [selectedDate, setSelectedDate] =
+        React.useState<DateFilterValue | null>(
+            (filters.date as DateFilterValue) ?? null,
+        );
     const [dateRange, setDateRange] = React.useState<DateRange | null>(
         filters.date_from && filters.date_to
             ? { from: filters.date_from, to: filters.date_to }
-            : null
+            : null,
     );
 
     /**
@@ -92,30 +118,47 @@ export default function ApplicationsIndexPage() {
      * Copy this pattern to any other page that uses HeaderContent filters.
      */
     const applyServerFilters = useCallback(
-        (overrides: Partial<{
-            branch: string;
-            date: string | null;
-            date_from: string | null;
-            date_to: string | null;
-        }>) => {
+        (
+            overrides: Partial<{
+                branch: string;
+                date: string | null;
+                date_from: string | null;
+                date_to: string | null;
+            }>,
+        ) => {
             const params: Record<string, string | undefined> = {
                 branch: overrides.branch ?? selectedBranch,
-                date: overrides.date !== undefined ? (overrides.date ?? undefined) : (selectedDate ?? undefined),
-                date_from: overrides.date_from !== undefined ? (overrides.date_from ?? undefined) : (dateRange?.from ?? undefined),
-                date_to: overrides.date_to !== undefined ? (overrides.date_to ?? undefined) : (dateRange?.to ?? undefined),
+                date:
+                    overrides.date !== undefined
+                        ? (overrides.date ?? undefined)
+                        : (selectedDate ?? undefined),
+                date_from:
+                    overrides.date_from !== undefined
+                        ? (overrides.date_from ?? undefined)
+                        : (dateRange?.from ?? undefined),
+                date_to:
+                    overrides.date_to !== undefined
+                        ? (overrides.date_to ?? undefined)
+                        : (dateRange?.to ?? undefined),
             };
 
             // Strip 'all' and undefined so the URL stays clean
             if (params.branch === 'all') delete params.branch;
-            Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
+            Object.keys(params).forEach(
+                (k) => params[k] === undefined && delete params[k],
+            );
 
-            router.get(route('applications.index'), params as Record<string, string>, {
-                preserveState: true,
-                preserveScroll: true,
-                replace: true,
-            });
+            router.get(
+                route('applications.index'),
+                params as Record<string, string>,
+                {
+                    preserveState: true,
+                    preserveScroll: true,
+                    replace: true,
+                },
+            );
         },
-        [selectedBranch, selectedDate, dateRange]
+        [selectedBranch, selectedDate, dateRange],
     );
 
     /** Branch changed → update local state + trigger server filter */
@@ -137,22 +180,35 @@ export default function ApplicationsIndexPage() {
     /** Custom range confirmed → trigger server filter */
     const handleDateRangeChange = (range: DateRange) => {
         setDateRange(range);
-        applyServerFilters({ date: 'custom', date_from: range.from, date_to: range.to });
+        applyServerFilters({
+            date: 'custom',
+            date_from: range.from,
+            date_to: range.to,
+        });
     };
+    //-select table-//
 
     // ── Sort state ───────────────────────────────────────────────────────────
     const [sortColumn, setSortColumn] = React.useState<string | null>(null);
     const [sortDir, setSortDir] = React.useState<SortDirection>(null);
 
     const handleSort = (col: string) => {
-        if (sortColumn !== col) { setSortColumn(col); setSortDir('asc'); }
-        else if (sortDir === 'asc') setSortDir('desc');
-        else { setSortDir(null); setSortColumn(null); }
+        if (sortColumn !== col) {
+            setSortColumn(col);
+            setSortDir('asc');
+        } else if (sortDir === 'asc') setSortDir('desc');
+        else {
+            setSortDir(null);
+            setSortColumn(null);
+        }
     };
 
-    const getSortDir = (col: string): SortDirection => sortColumn === col ? sortDir : null;
+    const getSortDir = (col: string): SortDirection =>
+        sortColumn === col ? sortDir : null;
 
-    const [itemsPerPage, setItemsPerPage] = React.useState(DEFAULT_ITEMS_PER_PAGE);
+    const [itemsPerPage, setItemsPerPage] = React.useState(
+        DEFAULT_ITEMS_PER_PAGE,
+    );
     const [currentPage, setCurrentPage] = React.useState(1);
 
     const handleItemsPerPageChange = (newItems: number) => {
@@ -162,7 +218,9 @@ export default function ApplicationsIndexPage() {
 
     // ── Application list state ───────────────────────────────────────────────
     const [searchQuery, setSearchQuery] = React.useState('');
-    const [activeFilters, setActiveFilters] = React.useState<ActiveFilter[]>([]);
+    const [activeFilters, setActiveFilters] = React.useState<ActiveFilter[]>(
+        [],
+    );
     const [showModal, setShowModal] = React.useState(false);
     const [editingId, setEditingId] = React.useState<string | null>(null);
     const [newApplication, setNewApplication] = React.useState({
@@ -183,25 +241,31 @@ export default function ApplicationsIndexPage() {
         // 1. Search (across workflow, product, partner)
         const q = searchQuery.trim().toLowerCase();
         if (q) {
-            result = result.filter(a =>
-                a.workflow.toLowerCase().includes(q) ||
-                a.product.toLowerCase().includes(q) ||
-                a.partner.toLowerCase().includes(q)
+            result = result.filter(
+                (a) =>
+                    a.workflow.toLowerCase().includes(q) ||
+                    a.product.toLowerCase().includes(q) ||
+                    a.partner.toLowerCase().includes(q),
             );
         }
 
         // 2. Custom filters — OR within a field, AND across fields
         for (const f of activeFilters) {
             if (f.values.length === 0) continue;
-            result = result.filter(a => {
-                return f.values.some(val => {
+            result = result.filter((a) => {
+                return f.values.some((val) => {
                     const v = val.toLowerCase();
                     switch (f.field) {
-                        case 'workflow': return a.workflow.toLowerCase().includes(v);
-                        case 'status': return a.status.toLowerCase() === v;
-                        case 'partner': return a.partner.toLowerCase().includes(v);
-                        case 'product': return a.product.toLowerCase().includes(v);
-                        default: return true;
+                        case 'workflow':
+                            return a.workflow.toLowerCase().includes(v);
+                        case 'status':
+                            return a.status.toLowerCase() === v;
+                        case 'partner':
+                            return a.partner.toLowerCase().includes(v);
+                        case 'product':
+                            return a.product.toLowerCase().includes(v);
+                        default:
+                            return true;
                     }
                 });
             });
@@ -210,9 +274,55 @@ export default function ApplicationsIndexPage() {
         // 3. Sort
         if (sortColumn && sortDir) {
             result.sort((a, b) => {
-                const aVal = String(a[sortColumn as keyof Application]);
-                const bVal = String(b[sortColumn as keyof Application]);
-                const cmp = aVal.localeCompare(bVal);
+                const valA = a[sortColumn as keyof Application];
+                const valB = b[sortColumn as keyof Application];
+
+                // --- A. Sorting Khusus Tanggal ---
+                if (
+                    sortColumn === 'startedDate' ||
+                    sortColumn === 'lastUpdatedDate'
+                ) {
+                    // Fungsi pembantu untuk mem-parsing DD-MM-YYYY atau YYYY-MM-DD ke timestamp
+                    const parseDate = (dStr: string) => {
+                        if (!dStr) return 0;
+                        // Cek jika formatnya DD-MM-YYYY (tanggal di depan)
+                        if (
+                            dStr.includes('-') &&
+                            dStr.split('-')[0].length === 2
+                        ) {
+                            const [day, month, year] = dStr
+                                .split('-')
+                                .map(Number);
+                            return new Date(year, month - 1, day).getTime();
+                        }
+                        // Fallback jika formatnya YYYY-MM-DD atau ISO
+                        return new Date(dStr).getTime();
+                    };
+
+                    const timeA = parseDate(valA as string);
+                    const timeB = parseDate(valB as string);
+
+                    return sortDir === 'asc' ? timeA - timeB : timeB - timeA;
+                }
+
+                // --- B. Sorting Khusus Angka (contoh: salesForecast) ---
+                if (sortColumn === 'salesForecast') {
+                    // Hapus karakter non-angka seperti $, Rp, atau koma agar bisa di-parse
+                    const numA =
+                        parseFloat(String(valA).replace(/[^0-9.-]+/g, '')) || 0;
+                    const numB =
+                        parseFloat(String(valB).replace(/[^0-9.-]+/g, '')) || 0;
+
+                    return sortDir === 'asc' ? numA - numB : numB - numA;
+                }
+
+                // --- C. Sorting Normal Teks (Alfabet) ---
+                const strA = String(valA || '');
+                const strB = String(valB || '');
+                const cmp = strA.localeCompare(strB, undefined, {
+                    numeric: true,
+                });
+
                 return sortDir === 'asc' ? cmp : -cmp;
             });
         }
@@ -220,11 +330,14 @@ export default function ApplicationsIndexPage() {
         return result;
     }, [applications, searchQuery, activeFilters, sortColumn, sortDir]);
 
-    const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
+    const totalPages = Math.max(
+        1,
+        Math.ceil(filteredAndSorted.length / itemsPerPage),
+    );
     const safePage = Math.min(currentPage, totalPages);
     const pagedRows = filteredAndSorted.slice(
         (safePage - 1) * itemsPerPage,
-        safePage * itemsPerPage
+        safePage * itemsPerPage,
     );
 
     // Reset to page 1 whenever filters/search change
@@ -252,6 +365,17 @@ export default function ApplicationsIndexPage() {
         setShowModal(true);
     };
 
+    const handleDelete = (id: string) => {
+        if (window.confirm('Are you sure want to delete this application')) {
+            router.delete(`/applications/${id}`, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedIds((prev) => prev.filter((selectedIds) => selectedIds !== id));
+                }
+            });
+        }
+    }
+
     const handleCloseModal = () => {
         setShowModal(false);
         setEditingId(null);
@@ -267,6 +391,31 @@ export default function ApplicationsIndexPage() {
         });
     };
 
+    //--pagination--//
+
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            const pageIds = applications.map((app) => app.id);
+            setSelectedIds((prev) =>
+                Array.from(new Set([...prev, ...pageIds])),
+            );
+        } else {
+            const pageIds = applications.map((app) => app.id);
+            setSelectedIds((prev) =>
+                prev.filter((id) => !pageIds.includes(id)),
+            );
+        }
+    };
+
+    const handleSelectOne = (id: string, checked: boolean) => {
+        if (checked) {
+            setSelectedIds((prev) => [...prev, id]);
+        } else {
+            setSelectedIds((prev) => prev.filter((item) => item !== id));
+        }
+    };
+
     return (
         <AppLayout breadcrumbs={[]}>
             <Head title="Applications" />
@@ -279,9 +428,10 @@ export default function ApplicationsIndexPage() {
                 selectedDate={selectedDate}
                 dateRange={dateRange}
                 onDateChange={handleDateChange}
-                onDateRangeChange={handleDateRangeChange} />
+                onDateRangeChange={handleDateRangeChange}
+            />
 
-            <div className="flex flex-col h-full px-6">
+            <div className="flex h-full flex-col px-6">
                 {/* Filters and Actions */}
                 <CustomFilter
                     searchQuery={searchQuery}
@@ -291,84 +441,214 @@ export default function ApplicationsIndexPage() {
                 />
 
                 {/* Table */}
-                <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
+                <div className="overflow-hidden rounded-xl border border-[#E4E7EC] bg-white shadow-sm">
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>
-                                    <Checkbox />
+                                    <Checkbox
+                                        checked={
+                                            pagedRows.length > 0 &&
+                                            pagedRows.every((app) =>
+                                                selectedIds.includes(app.id),
+                                            )
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            handleSelectAll(!!checked)
+                                        }
+                                    />
                                 </TableHead>
-                                <TableHead sortable sortDirection={getSortDir('applicationName')} onSort={() => handleSort('applicationName')}>Application Name</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('clientName')} onSort={() => handleSort('clientName')}>Client Name</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('workflow')} onSort={() => handleSort('workflow')}>Workflow</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('product')} onSort={() => handleSort('product')}>Product</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('salesForecast')} onSort={() => handleSort('salesForecast')}>Sales Forecast</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('status')} onSort={() => handleSort('status')}>Status</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('startedDate')} onSort={() => handleSort('startedDate')}>Started Date</TableHead>
-                                <TableHead sortable sortDirection={getSortDir('lastUpdatedDate')} onSort={() => handleSort('lastUpdatedDate')}>Last Updated</TableHead>
-                                <TableHead className="w-12 text-center">Actions</TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir(
+                                        'applicationName',
+                                    )}
+                                    onSort={() => handleSort('applicationName')}
+                                >
+                                    Application Name
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir('clientName')}
+                                    onSort={() => handleSort('clientName')}
+                                >
+                                    Client Name
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir('workflow')}
+                                    onSort={() => handleSort('workflow')}
+                                >
+                                    Workflow
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir('product')}
+                                    onSort={() => handleSort('product')}
+                                >
+                                    Product
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir('salesForecast')}
+                                    onSort={() => handleSort('salesForecast')}
+                                >
+                                    Sales Forecast
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir('status')}
+                                    onSort={() => handleSort('status')}
+                                >
+                                    Status
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir('startedDate')}
+                                    onSort={() => handleSort('startedDate')}
+                                >
+                                    Started Date
+                                </TableHead>
+                                <TableHead
+                                    sortable
+                                    sortDirection={getSortDir(
+                                        'lastUpdatedDate',
+                                    )}
+                                    onSort={() => handleSort('lastUpdatedDate')}
+                                >
+                                    Last Updated
+                                </TableHead>
+                                <TableHead className="w-12 text-center">
+                                    Actions
+                                </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {pagedRows.map((application: Application) => (
-                                <TableRow key={application.id} className="hover:bg-gray-50">
+                                <TableRow
+                                    key={application.id}
+                                    className="hover:bg-gray-50"
+                                >
                                     <TableCell>
-                                        <Checkbox />
+                                        <Checkbox 
+                                        checked={selectedIds.includes(application.id)}
+                                        onCheckedChange={(checked) => handleSelectOne(application.id, !!checked)}
+                                        />
                                     </TableCell>
                                     <TableCell className="max-w-40">
-                                        <a href={`/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`} className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal">
-                                            <span className="text-xs truncate" title={application.product}>{application.product}</span>
-                                            <span className="text-[8px] truncate text-crm-grey-h3" title={application.partner}>{application.partner}</span>
+                                        <a
+                                            href={`/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`}
+                                            className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal"
+                                        >
+                                            <span
+                                                className="truncate text-xs"
+                                                title={application.applicationName}
+                                            >
+                                                {application.applicationName}
+                                            </span>
+                                            <span
+                                                className="truncate text-[8px] text-crm-grey-h3"
+                                                title={application.partner}
+                                            >
+                                                {application.partner}
+                                            </span>
                                         </a>
                                     </TableCell>
                                     <TableCell className="max-w-40">
                                         <div className="flex items-center gap-2 overflow-hidden">
                                             <Avatar className="h-6 w-6 rounded-full">
-                                                <AvatarFallback>{application.clientName.charAt(0).toUpperCase()}</AvatarFallback>
+                                                <AvatarFallback>
+                                                    {application.clientName
+                                                        .charAt(0)
+                                                        .toUpperCase()}
+                                                </AvatarFallback>
                                             </Avatar>
-                                            <span className="text-xs truncate" title={application.clientName}>{application.clientName}</span>
+                                            <span
+                                                className="truncate text-xs"
+                                                title={application.clientName}
+                                            >
+                                                {application.clientName}
+                                            </span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="max-w-40">
                                         <div className="flex items-center gap-2 overflow-hidden">
-                                            <span className="text-xs truncate" title={application.workflow}>{application.workflow}</span>
+                                            <span
+                                                className="truncate text-xs"
+                                                title={application.workflow}
+                                            >
+                                                {application.workflow}
+                                            </span>
                                         </div>
                                     </TableCell>
                                     <TableCell className="max-w-40">
-                                        <div className="text-xs truncate" title={application.product}>{application.product}</div>
+                                        <div
+                                            className="truncate text-xs"
+                                            title={application.product}
+                                        >
+                                            {application.product}
+                                        </div>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="text-xs">{application.salesForecast}</div>
+                                        <div className="text-xs">
+                                            {application.salesForecast}
+                                        </div>
                                     </TableCell>
-                                    <TableCell className={cn(
-                                        "px-4 py-2 w-44 text-gray-900",
-                                        application.status === 'In Progress' ? 'bg-purple-100' :
-                                            application.status === 'At halt' ? 'bg-crm-warning-100' :
-                                                application.status === 'Discontinued' ? 'bg-crm-danger-100' :
-                                                    application.status === 'Completed' ? 'bg-crm-success-100' : ''
-                                    )}>
+                                    <TableCell
+                                        className={cn(
+                                            'w-44 px-4 py-2 text-gray-900',
+                                            application.status === 'In Progress'
+                                                ? 'bg-purple-100'
+                                                : application.status ===
+                                                    'At halt'
+                                                  ? 'bg-crm-warning-100'
+                                                  : application.status ===
+                                                      'Discontinued'
+                                                    ? 'bg-crm-danger-100'
+                                                    : application.status ===
+                                                        'Completed'
+                                                      ? 'bg-crm-success-100'
+                                                      : '',
+                                        )}
+                                    >
                                         {application.status}
                                     </TableCell>
                                     <TableCell>
-                                        <div className="text-xs">{formatUTCDate(application.startedDate)}</div>
+                                        <div className="text-xs">
+                                            {formatUTCDate(
+                                                application.startedDate,
+                                            )}
+                                        </div>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="text-xs">{formatUTCDate(application.lastUpdatedDate)}</div>
+                                        <div className="text-xs">
+                                            {formatUTCDate(
+                                                application.lastUpdatedDate,
+                                            )}
+                                        </div>
                                     </TableCell>
                                     <TableCell>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                >
                                                     <MoreHorizontal className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => handleEdit(application)}>
-                                                    <Edit className="h-4 w-4 mr-2" />
+                                                <DropdownMenuItem
+                                                    onClick={() =>
+                                                        handleEdit(application)
+                                                    }
+                                                >
+                                                    <Edit className="mr-2 h-4 w-4" />
                                                     Edit
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem className="text-red-600">
-                                                    <Trash2 className="h-4 w-4 mr-2" />
+                                                <DropdownMenuItem className="text-red-600"
+                                                onClick={() => handleDelete(application.id)}>
+                                                    <Trash2 className="mr-2 h-4 w-4" />
                                                     Delete
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>

@@ -175,7 +175,7 @@ export default function AddApplicationModal({
                             {/* Product Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Application Name <span className="text-crm-danger-400">*</span>
+                                    Product <span className="text-crm-danger-400">*</span>
                                 </label>
                                 <Select
                                     value={data.product_id}
@@ -339,8 +339,9 @@ export default function AddApplicationModal({
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
                                     Started Date
                                 </label>
-                                <div className="relative">
-                                    <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-crm-grey-h4" />
+                                <div className="flex flex-col gap-2">
+                                <div className="relative flex flex-col">
+                                    <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-crm-grey-h4"/>
                                     <Input
                                         id="started_date"
                                         type="date"
@@ -349,7 +350,13 @@ export default function AddApplicationModal({
                                             setData('started_date', e.target.value)
                                         }
                                         className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
+                                        
                                     />
+                                </div>
+                                
+                                    <h1 className="text-sm text-crm-grey-h5">
+                                        DD/MM/YYYY
+                                    </h1>
                                 </div>
                                 {errors.started_date && (
                                     <p className="text-sm text-crm-danger-400">
