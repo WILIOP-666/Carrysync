@@ -14,10 +14,20 @@ export interface ActiveFilter {
 }
 
 interface CustomFilterProps {
-    searchQuery: string;
-    setSearchQuery: (query: string) => void;
-    setShowModal: (show: boolean) => void;
+    searchQuery?: string;
+    setSearchQuery?: (query: string) => void;
+    setShowModal?: (show: boolean) => void;
     onFiltersChange?: (filters: ActiveFilter[]) => void;
+    filterFields?: { key: string; label: string }[];
+    statusOptions?: { value: string; dot?: string }[];
+    workflowOptions?: string[];
+    partnerOptions?: { id: number | string; name: string }[];
+    productOptions?: { id: number | string; name: string }[];
+    hideSearch?: boolean;
+    hideNewButton?: boolean;
+    newButtonLabel?: string;
+    searchPlaceholder?: string;
+    prefixNode?: React.ReactNode;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -106,6 +116,11 @@ interface FiltersDropdownProps {
     textInputs: Record<string, string>;
     setTextInputs: React.Dispatch<React.SetStateAction<Record<string, string>>>;
     onTextApply: (field: string, label: string) => void;
+    filterFields: { key: string; label: string }[];
+    statusOptions: { value: string; dot?: string }[];
+    workflowOptions: string[];
+    partnerOptions?: { id: number | string; name: string }[];
+    productOptions?: { id: number | string; name: string }[];
 }
 
 function FiltersDropdown({
@@ -116,6 +131,11 @@ function FiltersDropdown({
     textInputs,
     setTextInputs,
     onTextApply,
+    filterFields,
+    statusOptions,
+    workflowOptions,
+    partnerOptions,
+    productOptions,
 }: FiltersDropdownProps) {
     const { open, setOpen, ref } = useDropdown();
     const [expandedField, setExpandedField] = useState<string | null>(null);
@@ -179,7 +199,7 @@ function FiltersDropdown({
 
                         {/* Field list */}
                         <div className="py-1">
-                            {FILTER_FIELDS.map(({ key, label }) => {
+                            {filterFields.map(({ key, label }) => {
                                 const isExpanded = expandedField === key;
                                 const fieldIsActive = hasActiveValues(key);
                                 const activeValues = getFieldFilter(key)?.values ?? [];
@@ -229,7 +249,7 @@ function FiltersDropdown({
                                             <div className="bg-[#FAFAFA] border-t border-[#F2F4F7] px-3 py-2 space-y-0.5">
 
                                                 {/* Workflow checkboxes */}
-                                                {key === 'workflow' && WORKFLOW_OPTIONS.map(opt => (
+                                                {key === 'workflow' && workflowOptions.map(opt => (
                                                     <CheckboxItem
                                                         key={opt}
                                                         label={opt}
@@ -239,7 +259,7 @@ function FiltersDropdown({
                                                 ))}
 
                                                 {/* Status checkboxes */}
-                                                {key === 'status' && STATUS_OPTIONS.map(({ value: val, dot }) => (
+                                                {key === 'status' && statusOptions.map(({ value: val, dot }) => (
                                                     <CheckboxItem
                                                         key={val}
                                                         label={val}
@@ -249,8 +269,28 @@ function FiltersDropdown({
                                                     />
                                                 ))}
 
+                                                {/* Product checkboxes */}
+                                                {key === 'product' && productOptions && productOptions.map(opt => (
+                                                    <CheckboxItem
+                                                        key={opt.id}
+                                                        label={opt.name}
+                                                        checked={isValueChecked(key, opt.id.toString())}
+                                                        onChange={() => onToggleValue(key, label, opt.id.toString())}
+                                                    />
+                                                ))}
+
+                                                {/* Partner checkboxes */}
+                                                {key === 'partner' && partnerOptions && partnerOptions.map(opt => (
+                                                    <CheckboxItem
+                                                        key={opt.id}
+                                                        label={opt.name}
+                                                        checked={isValueChecked(key, opt.id.toString())}
+                                                        onChange={() => onToggleValue(key, label, opt.id.toString())}
+                                                    />
+                                                ))}
+
                                                 {/* Partner / Product text + apply */}
-                                                {(key === 'partner' || key === 'product') && (
+                                                {((key === 'partner' && !partnerOptions) || (key === 'product' && !productOptions)) && (
                                                     <div className="flex gap-2 pt-1 pb-0.5">
                                                         <Input
                                                             placeholder={`Type ${label.toLowerCase()}…`}
@@ -295,10 +335,20 @@ function FiltersDropdown({
 // ── Main Export ───────────────────────────────────────────────────────────────
 
 export default function CustomFilter({
-    searchQuery,
+    searchQuery = '',
     setSearchQuery,
     setShowModal,
     onFiltersChange,
+    filterFields = FILTER_FIELDS,
+    statusOptions = STATUS_OPTIONS,
+    workflowOptions = WORKFLOW_OPTIONS,
+    partnerOptions,
+    productOptions,
+    hideSearch = false,
+    hideNewButton = false,
+    newButtonLabel = "New Application",
+    searchPlaceholder = "Search Application",
+    prefixNode,
 }: CustomFilterProps) {
     const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
     const [textInputs, setTextInputs] = useState<Record<string, string>>({});
@@ -356,16 +406,20 @@ export default function CustomFilter({
         <div className="flex justify-between items-center py-4">
             {/* Left */}
             <div className="flex items-center gap-3">
+                {prefixNode}
+
                 {/* Search */}
-                <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-                    <Input
-                        placeholder="Search Application"
-                        className="pl-10 w-64"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                </div>
+                {!hideSearch && (
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
+                        <Input
+                            placeholder={searchPlaceholder}
+                            className="pl-10 w-64"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery?.(e.target.value)}
+                        />
+                    </div>
+                )}
 
                 {/* Filters */}
                 <FiltersDropdown
@@ -376,14 +430,21 @@ export default function CustomFilter({
                     textInputs={textInputs}
                     setTextInputs={setTextInputs}
                     onTextApply={applyText}
+                    filterFields={filterFields}
+                    statusOptions={statusOptions}
+                    workflowOptions={workflowOptions}
+                    partnerOptions={partnerOptions}
+                    productOptions={productOptions}
                 />
             </div>
 
             {/* Right */}
-            <Button className="gap-2" onClick={() => setShowModal(true)}>
-                <Plus className="h-4 w-4" />
-                New Application
-            </Button>
+            {!hideNewButton && setShowModal && (
+                <Button className="gap-2" onClick={() => setShowModal(true)}>
+                    <Plus className="h-4 w-4" />
+                    {newButtonLabel}
+                </Button>
+            )}
         </div>
     );
 }

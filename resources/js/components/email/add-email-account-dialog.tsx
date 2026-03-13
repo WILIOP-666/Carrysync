@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { EmailAccountForm, type FormData } from './email-account-form';
+import { Loader2 } from 'lucide-react';
 
 interface AddEmailAccountDialogProps {
     open: boolean;
@@ -15,6 +16,7 @@ interface AddEmailAccountDialogProps {
     onFormDataChange: (data: FormData) => void;
     onSave: () => void;
     availableUsers?: Array<{ id: number; name: string }>;
+    isSaving?: boolean;
 }
 
 export function AddEmailAccountDialog({
@@ -24,6 +26,7 @@ export function AddEmailAccountDialog({
     onFormDataChange,
     onSave,
     availableUsers = [],
+    isSaving = false,
 }: AddEmailAccountDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -46,11 +49,25 @@ export function AddEmailAccountDialog({
                 </div>
                 
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}
+                        disabled={isSaving}>
+                            
                         Cancel
                     </Button>
-                    <Button onClick={onSave} className="bg-primary">
-                        Add Email
+                    <Button 
+                        onClick={onSave} 
+                        className="bg-primary min-w-[120px]" 
+                        disabled={isSaving}
+                    >
+                        {/* Tambahkan logika kondisi di sini */}
+                        {isSaving ? (
+                            <>
+                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                Saving...
+                            </>
+                        ) : (
+                            'Add Email'
+                        )}
                     </Button>
                 </DialogFooter>
             </DialogContent>

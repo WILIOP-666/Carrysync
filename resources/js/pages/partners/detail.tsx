@@ -7,9 +7,26 @@ import { YearlyChart } from "@/components/partner/YearlyChart";
 import { ClientTable } from "@/components/partner/ClientTable";
 import { ProductTable } from "@/components/partner/ProductTable";
 import { ComingSoon } from "@/components/partner/ComingSoon";
+import { BranchesTab } from "@/components/partner/BranchesTab";
+import { AgreementsTab } from "@/components/partner/AgreementsTab";
+import { ContactsTab } from "@/components/partner/ContactsTab";
+import { DocumentsTab, type PartnerDocument } from "@/components/partner/DocumentTab";
+import type { CloudDocument } from "@/components/partner/CloudPickerModal";
+import type { Contact } from "@/components/partner/ContactsTab";
+import { NotesTermsTab } from "@/components/partner/NotesTermsTab";
+import type { Note } from "@/components/partner/NotesTermsTab";
+import type { Branch } from "@/components/partner/BranchesTab";
+import { AccountsTab } from "@/components/partner/AccountsTab";
+import type { Invoice } from "@/components/partner/AccountsTab";
+import { AppointmentsTab, type Appointment } from "@/components/partner/AppointmentsTab";
+import { ConversationsTab } from "@/components/partner/ConversationsTab";
+import type { Conversation } from "@/components/partner/ConversationsTab";
+import { TasksTab } from "@/components/partner/TasksTab";
+import type { Task } from "@/components/partner/TasksTab";
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
-import { Head, usePage } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
+import { ChevronLeft } from "lucide-react";
 import {
   ProgressIcon,
   CompletedIcon,
@@ -55,6 +72,13 @@ export interface ChartPoint {
   discontinued: number;
 }
 
+export interface AgreementInfo {
+  contract_expiry_date?: string;
+  representing_regions?: string[];
+  commission_percentage?: string;
+  default_super_agent?: string;
+}
+
 interface PartnerSummary {
   partner_id: number;
   partner_name: string;
@@ -63,6 +87,12 @@ interface PartnerSummary {
   website: string;
   url: string | null;
   workflows: string[];
+  partner_branches?: Branch[];
+}
+
+interface SuperAgentOption {
+  value: string;
+  label: string;
 }
 
 interface PageProps {
@@ -72,6 +102,18 @@ interface PageProps {
   chartData: ChartPoint[];
   products: ProductRow[];
   productStats: ProductStats;
+  agreement: AgreementInfo | null;
+  superAgents?: SuperAgentOption[];
+  contacts?: Contact[];
+  branchOptions?: Array<{ value: string; label: string }>;
+  notes?: Note[];
+  documents?: PartnerDocument[];
+  cloudDocuments?: CloudDocument[];
+  appointments?: Appointment[];
+  inviteeOptions?: Array<{ value: string; label: string }>;
+  invoices?: Invoice[];
+  conversations?: Conversation[];
+  tasks?: Task[];
   [key: string]: unknown;
 }
 
@@ -95,10 +137,10 @@ function ApplicationsTab({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={<ProgressIcon />}    label="In Progress"  value={String(stats.in_progress)}  iconBgColor="#FAB55B" />
-        <StatCard icon={<CompletedIcon />}   label="Completed"    value={String(stats.completed)}    iconBgColor="#75E0A7" />
+        <StatCard icon={<ProgressIcon />} label="In Progress" value={String(stats.in_progress)} iconBgColor="#FAB55B" />
+        <StatCard icon={<CompletedIcon />} label="Completed" value={String(stats.completed)} iconBgColor="#75E0A7" />
         <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
-        <StatCard icon={<EnrolledIcon />}    label="Enrolled"     value={String(stats.enrolled)}     iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.enrolled)} iconBgColor="#E6DA3D" />
       </div>
       <YearlyChart data={chartData} />
       <div className="max-h-[600px] overflow-y-auto">
@@ -117,7 +159,6 @@ function ProductsTab({
 }) {
   return (
     <div className="space-y-6">
-      {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           icon={
@@ -130,8 +171,8 @@ function ProductsTab({
           value={String(productStats.total)}
           iconBgColor="#818CF8"
         />
-        <StatCard icon={<EnrolledIcon />}    label="Total Enrolled"    value={String(productStats.enrolled)}    iconBgColor="#E6DA3D" />
-        <StatCard icon={<ProgressIcon />}    label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
+        <StatCard icon={<EnrolledIcon />} label="Total Enrolled" value={String(productStats.enrolled)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<ProgressIcon />} label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard
           icon={
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke="currentColor" strokeWidth={2}>
@@ -143,8 +184,6 @@ function ProductsTab({
           iconBgColor="#6EE7B7"
         />
       </div>
-
-      {/* Product table */}
       <ProductTable products={products} />
     </div>
   );
@@ -157,6 +196,21 @@ function TabContent({
   chartData,
   products,
   productStats,
+  branches,
+  agreement,
+  superAgents,
+  partnerId,
+  contacts,
+  branchOptions,
+  notes,
+  documents,
+  cloudDocuments,
+  appointments,
+  inviteeOptions,
+  partnerName,
+  invoices,
+  conversations,
+  tasks,
 }: {
   activeTab: string;
   applications: ApplicationRow[];
@@ -164,6 +218,21 @@ function TabContent({
   chartData: ChartPoint[];
   products: ProductRow[];
   productStats: ProductStats;
+  branches: Branch[];
+  agreement?: AgreementInfo;
+  superAgents?: SuperAgentOption[];
+  partnerId: number;
+  contacts: Contact[];
+  branchOptions: Array<{ value: string; label: string }>;
+  notes: Note[];
+  documents: PartnerDocument[];
+  cloudDocuments: CloudDocument[];
+  appointments: Appointment[];
+  inviteeOptions: Array<{ value: string; label: string }>;
+  partnerName: string;
+  invoices: Invoice[];
+  conversations: Conversation[];
+  tasks: Task[];
 }) {
   if (activeTab === "Applications") {
     return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
@@ -171,20 +240,102 @@ function TabContent({
   if (activeTab === "Products") {
     return <ProductsTab products={products} productStats={productStats} />;
   }
+  if (activeTab === "Branches") {
+    return <BranchesTab branches={branches} />;
+  }
+  if (activeTab === "Agreements") {
+    return (
+      <AgreementsTab
+        partnerId={partnerId}
+        initialData={{
+          contractExpiryDate: agreement?.contract_expiry_date ?? "",
+          representingRegions: agreement?.representing_regions ?? [],
+          commissionPercentage: agreement?.commission_percentage ?? "0.00",
+          defaultSuperAgent: agreement?.default_super_agent ?? "",
+        }}
+        superAgentOptions={superAgents}
+      />
+    );
+  }
+  if (activeTab === "Contacts") {
+    return (
+      <ContactsTab
+        contacts={contacts}
+        partnerId={partnerId}
+        branchOptions={branchOptions}
+        onEmailContact={(c) => console.log("Email contact", c)}
+      />
+    );
+  }
+  if (activeTab === "Notes & Terms") {
+    return (
+      <NotesTermsTab
+        notes={notes}
+        partnerId={partnerId}
+        onDelete={(id) => console.log("Delete note", id)}
+        onEdit={(note) => console.log("Edit note", note)}
+      />
+    );
+  }
+  if (activeTab === "Documents") {
+    return <DocumentsTab documents={documents} cloudDocuments={cloudDocuments} partnerId={partnerId} />;
+  }
+  if (activeTab === "Appointments") {
+    return (
+      <AppointmentsTab
+        appointments={appointments}
+        partnerId={partnerId}
+        partnerName={partnerName}
+        inviteeOptions={inviteeOptions}
+      />
+    );
+  }
+  if (activeTab === "Accounts") {
+    return <AccountsTab invoices={invoices} partnerId={partnerId} />;
+  }
+  if (activeTab === "Conversations") {
+    return <ConversationsTab conversations={conversations} partnerId={partnerId} />;
+  }
+  if (activeTab === "Tasks") {
+    return <TasksTab tasks={tasks} partnerId={partnerId} />;
+  }
   return <ComingSoon tabName={activeTab} />;
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 export default function show() {
-  const { partner, applications, stats, chartData, products, productStats } =
-    usePage<PageProps>().props;
+  const props = usePage<PageProps>().props as PageProps;
+  const { partner, applications, stats, chartData, products, productStats } = props;
+  const agreement = props.agreement as AgreementInfo | null;
+  const superAgents: SuperAgentOption[] = (props.superAgents as SuperAgentOption[]) ?? [];
+  const contacts: Contact[] = (props.contacts as Contact[]) ?? [];
+  const branchOptions: Array<{ value: string; label: string }> = (props.branchOptions as Array<{ value: string; label: string }>) ?? [];
+  const notes: Note[] = (props.notes as Note[]) ?? [];
+  const documents: PartnerDocument[] = (props.documents as PartnerDocument[]) ?? [];
+  const cloudDocuments: CloudDocument[] = (props.cloudDocuments as CloudDocument[]) ?? [];
+  const appointments: Appointment[] = (props.appointments as Appointment[]) ?? [];
+  const inviteeOptions: Array<{ value: string; label: string }> = (props.inviteeOptions as Array<{ value: string; label: string }>) ?? [];
+  const invoices: Invoice[] = (props.invoices as Invoice[]) ?? [];
+  const conversations: Conversation[] = (props.conversations as Conversation[]) ?? [];
+  const tasks: Task[] = (props.tasks as Task[]) ?? [];
   const [activeTab, setActiveTab] = useState("Applications");
-
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
       <Head title={partner.partner_name} />
       <div className="min-h-screen bg-white">
+
+        {/* Back button */}
+        <div className="border-b border-gray-100 px-6 sm:px-6 py-2">
+          <Link
+            href="/partners"
+            className="inline-flex items-center gap-1.5 text-sm text-crm-grey-h3 hover:text-crm-primary-normal transition-colors"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Back to Partners
+          </Link>
+        </div>
+
         <OrgHeader
           name={partner.partner_name}
           email={partner.email}
@@ -194,7 +345,7 @@ export default function show() {
           avatarUrl={partner.url ?? undefined}
         />
         <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
+        <div className="w-full px-6 sm:px-6 py-6">
           <TabContent
             activeTab={activeTab}
             applications={applications}
@@ -202,6 +353,21 @@ export default function show() {
             chartData={chartData}
             products={products}
             productStats={productStats}
+            branches={partner.partner_branches ?? []}
+            agreement={agreement ?? undefined}
+            superAgents={superAgents}
+            partnerId={partner.partner_id}
+            contacts={contacts}
+            branchOptions={branchOptions}
+            notes={notes}
+            documents={documents}
+            cloudDocuments={cloudDocuments}
+            appointments={appointments}
+            inviteeOptions={inviteeOptions}
+            partnerName={partner.partner_name}
+            invoices={invoices}
+            conversations={conversations}
+            tasks={tasks}
           />
         </div>
       </div>

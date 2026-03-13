@@ -9,6 +9,7 @@ export interface User {
     name: string;
     email: string;
     avatar?: string;
+    office_branch_id?: number;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;
@@ -59,5 +60,5 @@ export interface NavGroup {
 export { }; // Ensure it's treated as a module
 
 declare global {
-    var route: (name?: string, params?: any, absolute?: boolean) => string;
+    var route: (name?: string, params?: unknown, absolute?: boolean) => string;
 }

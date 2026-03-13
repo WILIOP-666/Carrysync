@@ -1,31 +1,23 @@
 import Dropzone from '@/components/Dropzone';
+import { IconAssets } from '@/components/icon-assets';
 import { Button } from '@/components/ui/button';
 import CurrencySelect from '@/components/ui/currency-select';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import SelectPills from '@/components/ui/select-pills';
-import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
-import AppLayout from '@/layouts/app-layout';
 import partners from '@/routes/partners';
-import { type BreadcrumbItem } from '@/types';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
-import { Head, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { City, Country, State } from 'country-state-city';
-import { Plus, Trash2 } from 'lucide-react';
-import { useMemo } from 'react';
+import { Building2, ChevronDown, Plus, Search, Trash2, X } from 'lucide-react';
+import { FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
-import ReactSelect, { components } from 'react-select';
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Branch {
-    partner_branch_id?: number | undefined;
+    partner_branch_id?: number;
     branch_name: string;
     email: string;
     country: string;
@@ -36,73 +28,227 @@ interface Branch {
 interface Partner {
     partner_id: number;
     partner_name: string;
-    master_category_id: string;
-    partner_type_id: string;
-    phone: string;
-    currency: string;
-    country: string;
-    state: string;
-    city: string;
-    bussiness_registration_number: string;
-    commission_report: boolean;
-    street: string;
-    zip: string;
     email: string;
-    fax: string;
-    website: string;
+    country?: string;
+    state?: string;
+    city?: string;
+    master_category_id?: string;
+    partner_type_id?: string;
+    phone?: string;
+    currency?: string;
+    bussiness_registration_number?: string;
+    commission_report?: boolean;
+    street?: string;
+    zip?: string;
+    fax?: string;
+    website?: string;
     url?: string;
-    workflows: Array<{ workflow_id: string }>;
-    partner_branches: Branch[];
+    workflows?: Array<{ workflow_id: string | number }>;
+    partner_branches?: Branch[];
 }
 
-interface EditProps {
+interface EditPartnerModalProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     partner: Partner;
     workflows?: Array<{ value: string; label: string }>;
     masterCategories?: Array<{ value: string; label: string }>;
     partnerTypes?: Array<{ value: string; label: string }>;
 }
 
-interface SelectOption {
+// ── Shared helpers ────────────────────────────────────────────────────────────
+
+const nativeSelectClass =
+    'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
+
+interface SearchableSelectOption {
     value: string;
     label: string;
 }
 
-interface CountryOption extends SelectOption {
-    flag: string;
+function SearchableSelect({
+    value,
+    onChange,
+    onClear,
+    options,
+    disabled,
+    placeholder,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    onClear: () => void;
+    options: SearchableSelectOption[];
+    disabled?: boolean;
+    placeholder: string;
+}) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const containerRef = useRef<HTMLDivElement>(null);
+    const searchRef = useRef<HTMLInputElement>(null);
+
+    const selectedLabel = useMemo(
+        () => options.find((o) => o.value === value)?.label ?? '',
+        [options, value],
+    );
+
+    const filtered = useMemo(() => {
+        if (!search) return options;
+        const lower = search.toLowerCase();
+        return options.filter((o) => o.label.toLowerCase().includes(lower));
+    }, [options, search]);
+
+    useEffect(() => {
+        if (open) {
+            setSearch('');
+            setTimeout(() => searchRef.current?.focus(), 50);
+        }
+    }, [open]);
+
+    useEffect(() => {
+        const handler = (e: MouseEvent) => {
+            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, []);
+
+    const handleSelect = (optValue: string) => {
+        onChange(optValue);
+        setOpen(false);
+        setSearch('');
+    };
+
+    const handleClear = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        onClear();
+        setOpen(false);
+    };
+
+    return (
+        <div ref={containerRef} className="relative w-full">
+            <button
+                type="button"
+                disabled={disabled}
+                onClick={() => !disabled && setOpen((p) => !p)}
+                className={[
+                    'flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background',
+                    'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                    'disabled:cursor-not-allowed disabled:opacity-50',
+                    open ? 'border-crm-primary-normal ring-2 ring-crm-primary-normal/20' : '',
+                ].join(' ')}
+            >
+                <span className={value ? 'text-crm-grey-h1' : 'text-crm-grey-h5'}>
+                    {value ? selectedLabel : placeholder}
+                </span>
+                <span className="flex items-center gap-1 text-crm-grey-h4">
+                    {value && !disabled && (
+                        <span
+                            role="button"
+                            tabIndex={-1}
+                            onClick={handleClear}
+                            className="flex h-4 w-4 items-center justify-center rounded-full hover:text-crm-grey-h2"
+                        >
+                            <X className="h-3 w-3" />
+                        </span>
+                    )}
+                    <ChevronDown className={`h-4 w-4 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+                </span>
+            </button>
+
+            {open && (
+                <div className="absolute left-0 top-full z-[100] mt-1 w-full rounded-md border border-crm-stroke-light bg-white shadow-lg">
+                    <div className="flex items-center gap-2 border-b border-crm-stroke-light px-3 py-2">
+                        <Search className="h-3.5 w-3.5 shrink-0 text-crm-grey-h4" />
+                        <input
+                            ref={searchRef}
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Search..."
+                            className="w-full bg-transparent text-sm text-crm-grey-h1 placeholder:text-crm-grey-h5 outline-none"
+                        />
+                        {search && (
+                            <button type="button" onClick={() => setSearch('')} className="text-crm-grey-h4 hover:text-crm-grey-h2">
+                                <X className="h-3 w-3" />
+                            </button>
+                        )}
+                    </div>
+                    <ul className="max-h-48 overflow-y-auto py-1">
+                        {filtered.length === 0 ? (
+                            <li className="px-3 py-2 text-xs text-crm-grey-h4">No results found</li>
+                        ) : (
+                            filtered.map((opt) => (
+                                <li
+                                    key={opt.value}
+                                    onClick={() => handleSelect(opt.value)}
+                                    className={[
+                                        'cursor-pointer px-3 py-2 text-sm hover:bg-crm-main-fill-bg',
+                                        opt.value === value
+                                            ? 'bg-crm-primary-normal/5 font-medium text-crm-primary-normal'
+                                            : 'text-crm-grey-h1',
+                                    ].join(' ')}
+                                >
+                                    {opt.label}
+                                </li>
+                            ))
+                        )}
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
 }
 
-// Custom option component with flag
-const CountryOptionComponent = (props: any) => (
-    <components.Option {...props}>
-        <div className="flex items-center gap-2">
-            <span className="text-xl">{props.data.flag}</span>
-            <span>{props.data.label}</span>
+function SectionHeading({ children }: { children: React.ReactNode }) {
+    return (
+        <div className="pb-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-crm-grey-h4">
+                {children}
+            </p>
         </div>
-    </components.Option>
-);
+    );
+}
 
-// Custom single value component with flag
-const CountrySingleValue = (props: any) => (
-    <components.SingleValue {...props}>
-        <div className="flex items-center gap-2">
-            <span className="text-xl">{props.data.flag}</span>
-            <span>{props.data.label}</span>
+function Field({
+    label,
+    required,
+    hint,
+    error,
+    children,
+}: {
+    label: string;
+    required?: boolean;
+    hint?: string;
+    error?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="space-y-1.5">
+            <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
+                {label}
+                {required && <span className="text-crm-danger-400">*</span>}
+            </label>
+            {children}
+            {hint && !error && <p className="text-xs text-crm-grey-h4">{hint}</p>}
+            {error && <p className="text-sm text-crm-danger-400">{error}</p>}
         </div>
-    </components.SingleValue>
-);
+    );
+}
 
-export default function Edit({
+// ── Main component ────────────────────────────────────────────────────────────
+
+export default function EditPartnerModal({
+    open,
+    onOpenChange,
     partner,
     workflows = [],
     masterCategories = [],
     partnerTypes = [],
-}: EditProps) {
-    const breadcrumbs: BreadcrumbItem[] = [
-        { title: 'Partners', href: '/partners' },
-        { title: 'Edit Partner', href: partners.edit(partner.partner_id).url },
-    ];
-
-    const { data, setData, post, processing, errors } = useForm({
+}: EditPartnerModalProps) {
+    console.log('partner prop:', partner);
+    const { data, setData, post, processing, errors, reset } = useForm({
         _method: 'PUT',
         files: [] as File[],
         phone: partner.phone || '',
@@ -113,566 +259,475 @@ export default function Edit({
         master_category_id: partner.master_category_id?.toString() || '',
         partner_type_id: partner.partner_type_id?.toString() || '',
         partner_name: partner.partner_name || '',
-        workflows:
-            partner.workflows?.map((w) => w.workflow_id.toString()) || [],
-        bussiness_registration_number:
-            partner.bussiness_registration_number || '',
+        workflows: partner.workflows?.map((w) => w.workflow_id.toString()) || [],
+        bussiness_registration_number: partner.bussiness_registration_number || '',
         commission_report: partner.commission_report || false,
         street: partner.street || '',
         zip: partner.zip || '',
         email: partner.email || '',
         fax: partner.fax || '',
         website: partner.website || '',
-        branches: partner.partner_branches?.map((b) => ({
-            partner_branch_id: b.partner_branch_id,
-            branch_name: b.branch_name,
-            email: b.email,
-            country: b.country,
-            state: b.state || '',
-            city: b.city,
-        })) || [
-            {
-                partner_branch_id: undefined,
-                branch_name: '',
-                email: '',
-                country: '',
-                state: '',
-                city: '',
-            },
-        ],
+        branches: partner.partner_branches?.length
+            ? partner.partner_branches.map((b) => ({
+                partner_branch_id: b.partner_branch_id,
+                branch_name: b.branch_name,
+                email: b.email,
+                country: b.country,
+                state: b.state || '',
+                city: b.city,
+            }))
+            : [{ partner_branch_id: undefined, branch_name: '', email: '', country: '', state: '', city: '' }],
     });
 
-    // Memoize country options with flags
-    const countryOptions = useMemo<CountryOption[]>(
-        () =>
-            Country.getAllCountries().map((country) => ({
-                value: country.isoCode,
-                label: country.name,
-                flag: country.flag,
-            })),
-        [],
-    );
+    const drawerRef = useRef<HTMLDivElement>(null);
 
-    // Memoize state options for main address
-    const stateOptions = useMemo<SelectOption[]>(() => {
-        if (!data.country) return [];
-        return State.getStatesOfCountry(data.country).map((state) => ({
-            value: state.isoCode,
-            label: state.name,
-        }));
-    }, [data.country]);
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && open) handleClose(); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [open]);
 
-    // Memoize city options for main address
-    const cityOptions = useMemo<SelectOption[]>(() => {
-        if (!data.country || !data.state) return [];
-        return City.getCitiesOfState(data.country, data.state).map((city) => ({
-            value: city.name,
-            label: city.name,
-        }));
-    }, [data.country, data.state]);
+    const handleClose = () => { reset(); onOpenChange(false); };
 
-    // Get state options for a specific branch
-    const getBranchStateOptions = (countryCode: string): SelectOption[] => {
-        if (!countryCode) return [];
-        return State.getStatesOfCountry(countryCode).map((state) => ({
-            value: state.isoCode,
-            label: state.name,
-        }));
-    };
-
-    // Get city options for a specific branch
-    const getBranchCityOptions = (
-        countryCode: string,
-        stateCode: string,
-    ): SelectOption[] => {
-        if (!countryCode || !stateCode) return [];
-        return City.getCitiesOfState(countryCode, stateCode).map((city) => ({
-            value: city.name,
-            label: city.name,
-        }));
-    };
-
-    // Custom styles for react-select to match shadcn
-    const selectStyles = {
-        control: (base: any, state: any) => ({
-            ...base,
-            minHeight: '40px',
-            borderColor: state.isFocused ? '#000' : '#e5e7eb',
-            boxShadow: state.isFocused ? '0 0 0 1px #000' : 'none',
-            '&:hover': {
-                borderColor: '#000',
-            },
-        }),
-        menu: (base: any) => ({
-            ...base,
-            zIndex: 50,
-        }),
-        option: (base: any, state: any) => ({
-            ...base,
-            backgroundColor: state.isSelected
-                ? '#000'
-                : state.isFocused
-                  ? '#f3f4f6'
-                  : 'white',
-            color: state.isSelected ? 'white' : '#000',
-            '&:active': {
-                backgroundColor: '#000',
-            },
-        }),
-    };
-
-    function submit(e: React.FormEvent) {
+    const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
         post(partners.update(partner.partner_id).url, {
             preserveScroll: true,
+            onSuccess: () => { reset(); onOpenChange(false); },
+            onError: (errs) => console.error('Form errors:', errs),
         });
-    }
+    };
 
-    const addBranch = () => {
+    // ── Location options ──────────────────────────────────────────────────────
+    const allCountries = useMemo(() => Country.getAllCountries(), []);
+
+    const countryOptions = useMemo(
+        () => allCountries.map((c) => ({ value: c.isoCode, label: c.name })),
+        [allCountries],
+    );
+
+    const stateOptions = useMemo(
+        () => data.country
+            ? State.getStatesOfCountry(data.country).map((s) => ({ value: s.isoCode, label: s.name }))
+            : [],
+        [data.country],
+    );
+
+    const cityOptions = useMemo(
+        () => data.country && data.state
+            ? City.getCitiesOfState(data.country, data.state).map((c) => ({ value: c.name, label: c.name }))
+            : [],
+        [data.country, data.state],
+    );
+
+    const getBranchStateOptions = (countryCode: string) =>
+        countryCode
+            ? State.getStatesOfCountry(countryCode).map((s) => ({ value: s.isoCode, label: s.name }))
+            : [];
+
+    const getBranchCityOptions = (countryCode: string, stateCode: string) =>
+        countryCode && stateCode
+            ? City.getCitiesOfState(countryCode, stateCode).map((c) => ({ value: c.name, label: c.name }))
+            : [];
+
+    // ── Branch helpers ────────────────────────────────────────────────────────
+    const addBranch = () =>
         setData('branches', [
             ...data.branches,
             { partner_branch_id: undefined, branch_name: '', email: '', country: '', state: '', city: '' },
         ]);
-    };
 
-    const removeBranch = (index: number) => {
+    const removeBranch = (index: number) =>
         setData('branches', data.branches.filter((_, i) => i !== index));
+
+    const updateBranch = (index: number, field: keyof Branch, value: string) => {
+        const updated = [...data.branches];
+        (updated[index] as any)[field] = value;
+        if (field === 'country') { updated[index].state = ''; updated[index].city = ''; }
+        if (field === 'state') { updated[index].city = ''; }
+        setData('branches', updated);
     };
 
-    const updateBranch = (index: number, field: keyof Branch, value: string | number) => {
-        const newBranches = [...data.branches];
-        (newBranches[index] as any)[field] = value;
-
-        if (field === 'country') {
-            newBranches[index].state = '';
-            newBranches[index].city = '';
-        }
-        if (field === 'state') {
-            newBranches[index].city = '';
-        }
-
-        setData('branches', newBranches);
-    };
-
-    // Handle country change for main address
-    const handleCountryChange = (option: CountryOption | null) => {
-        setData({ ...data, country: option?.value || '', state: '', city: '' });
-    };
-
-    // Handle state change for main address
-    const handleStateChange = (option: SelectOption | null) => {
-        setData({ ...data, state: option?.value || '', city: '' });
-    };
-
+    // ── Render ────────────────────────────────────────────────────────────────
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={`Edit ${partner.partner_name}`} />
+        <>
+            {/* Backdrop */}
+            <div
+                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+                    }`}
+                onClick={handleClose}
+            />
 
-            <div className="bg-white">
-                <div className="mx-auto max-w-5xl px-6 py-8">
-                    <div className="mb-6">
-                        <h1 className="text-2xl font-bold text-gray-900">
-                            Edit Partner
-                        </h1>
-                        <p className="mt-1 text-sm text-gray-500">
-                            Update the information below to modify the partner details.
-                        </p>
+            {/* Drawer */}
+            <div
+                ref={drawerRef}
+                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-transform duration-300 ease-in-out ${open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'
+                    }`}
+            >
+                <div className="flex h-full flex-col rounded-lg bg-white">
+
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-crm-stroke-light px-5 py-4">
+                        <div className="flex items-center gap-2.5">
+                            <Building2 className="h-4 w-4 text-crm-primary-normal" />
+                            <h2 className="text-sm font-semibold text-crm-grey-h1">Edit Partner</h2>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleClose}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-crm-grey-h4 transition-colors hover:bg-crm-main-fill-bg"
+                            aria-label="Close"
+                        >
+                            <IconAssets name="close-outline" />
+                        </button>
                     </div>
 
-                    <form onSubmit={submit} className="space-y-8">
-                        {/* Primary Information Section */}
-                        <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Primary Information
-                            </h2>
+                    {/* Body */}
+                    <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+                        <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5">
 
-                            {/* Profile Pic */}
-                            <div>
-                                <Label>Profile Picture</Label>
+                            {/* ── Primary Information ──────────────────────── */}
+                            <SectionHeading>Primary Information</SectionHeading>
+
+                            {/* Profile Picture */}
+                            <Field label="Profile Picture" error={errors.files as string}>
                                 {partner.url && (
-                                    <div className="mb-2">
+                                    <div className="mb-2 flex items-center gap-3">
                                         <img
                                             src={`/storage/${partner.url}`}
                                             alt="Current profile"
-                                            className="h-20 w-20 rounded-lg object-cover"
+                                            className="h-12 w-12 rounded-lg object-cover ring-1 ring-crm-stroke-light"
                                         />
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            Current image
-                                        </p>
+                                        <p className="text-xs text-crm-grey-h4">Current image — upload a new one to replace it</p>
                                     </div>
                                 )}
                                 <Dropzone onChange={(files) => setData('files', files)} />
-                                {errors.files && (
-                                    <p className="mt-1 text-sm text-red-600">{errors.files}</p>
-                                )}
-                            </div>
+                            </Field>
 
-                            <Separator />
-
-                            {/* FIRST ROW */}
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div className="grid grid-cols-2 gap-4">
+                                {/* Master Category */}
                                 <div>
-                                    <Label htmlFor="master_category_id">Master Category</Label>
-                                    <Select
+                                    <Label>Master Category</Label>
+                                    <select
                                         value={data.master_category_id}
-                                        onValueChange={(val) => setData('master_category_id', val)}
+                                        onChange={(e) => setData('master_category_id', e.target.value)}
+                                        className={nativeSelectClass}
                                     >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select master category" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {masterCategories.map((category) => (
-                                                <SelectItem key={category.value} value={category.value}>
-                                                    {category.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                        <option value="">Select category</option>
+                                        {masterCategories.map((c) => (
+                                            <option key={c.value} value={c.value}>{c.label}</option>
+                                        ))}
+                                    </select>
                                     {errors.master_category_id && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.master_category_id}</p>
+                                        <p className="mt-1 text-sm text-crm-danger-400">{errors.master_category_id}</p>
                                     )}
                                 </div>
 
+                                {/* Partner Type */}
                                 <div>
-                                    <Label htmlFor="partner_type_id">Partner Type</Label>
-                                    <Select
+                                    <Label>Partner Type</Label>
+                                    <select
                                         value={data.partner_type_id}
-                                        onValueChange={(val) => setData('partner_type_id', val)}
+                                        onChange={(e) => setData('partner_type_id', e.target.value)}
+                                        className={nativeSelectClass}
                                     >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select partner type" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {partnerTypes.map((type) => (
-                                                <SelectItem key={type.value} value={type.value}>
-                                                    {type.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                        <option value="">Select type</option>
+                                        {partnerTypes.map((t) => (
+                                            <option key={t.value} value={t.value}>{t.label}</option>
+                                        ))}
+                                    </select>
                                     {errors.partner_type_id && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.partner_type_id}</p>
+                                        <p className="mt-1 text-sm text-crm-danger-400">{errors.partner_type_id}</p>
                                     )}
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="partner_name">Partner Name</Label>
-                                    <Input
-                                        id="partner_name"
-                                        value={data.partner_name}
-                                        onChange={(e) => setData('partner_name', e.target.value)}
-                                    />
                                 </div>
                             </div>
 
-                            {/* SECOND ROW */}
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div>
-                                    <Label htmlFor="workflows">Service Workflow</Label>
-                                    <SelectPills
-                                        options={workflows}
-                                        value={data.workflows}
-                                        onChange={(val) => setData('workflows', val)}
-                                        placeholder="Search workflows eg. Education-Australia"
-                                    />
-                                    {errors.workflows && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.workflows}</p>
-                                    )}
-                                </div>
+                            {/* Partner Name */}
+                            <Field label="Partner Name" required error={errors.partner_name}>
+                                <Input
+                                    value={data.partner_name}
+                                    onChange={(e) => setData('partner_name', e.target.value)}
+                                    placeholder="Enter partner name"
+                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
+                                    required
+                                />
+                            </Field>
 
-                                <div>
+                            {/* Service Workflow */}
+                            <Field label="Service Workflow" error={errors.workflows as string}>
+                                <SelectPills
+                                    options={workflows}
+                                    value={data.workflows}
+                                    onChange={(val) => setData('workflows', val)}
+                                    placeholder="Search workflows..."
+                                />
+                            </Field>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <Field label="Currency">
                                     <CurrencySelect
                                         value={data.currency}
                                         onChange={(val: string) => setData('currency', val)}
                                     />
-                                </div>
-                            </div>
-
-                            {/* THIRD ROW */}
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div>
-                                    <Label>Bussiness Registration Number</Label>
+                                </Field>
+                                <Field label="Business Reg. Number">
                                     <Input
                                         value={data.bussiness_registration_number}
-                                        onChange={(e) =>
-                                            setData('bussiness_registration_number', e.target.value)
-                                        }
+                                        onChange={(e) => setData('bussiness_registration_number', e.target.value)}
+                                        placeholder="Enter registration number"
+                                        className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
-                                </div>
-
-                                <div className="flex items-center space-x-2">
-                                    <Switch
-                                        id="commission_report"
-                                        checked={data.commission_report}
-                                        onCheckedChange={(val) => setData('commission_report', val)}
-                                    />
-                                    <Label htmlFor="commission_report" className="cursor-pointer font-normal">
-                                        Show this on commission Invoice Report.
-                                    </Label>
-                                </div>
+                                </Field>
                             </div>
-                        </div>
 
-                        <Separator />
+                            {/* Commission Report Toggle */}
+                            <div className="flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3">
+                                <Switch
+                                    id="commission_report"
+                                    checked={data.commission_report}
+                                    onCheckedChange={(val) => setData('commission_report', val)}
+                                />
+                                <Label htmlFor="commission_report" className="cursor-pointer text-sm font-normal text-crm-grey-h2">
+                                    Show on commission invoice report
+                                </Label>
+                            </div>
 
-                        {/* Address and Contact Details Section */}
-                        <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Address and Contact Details
-                            </h2>
+                            {/* ── Address & Contact ─────────────────────────── */}
+                            <div className="border-t border-crm-stroke-light pt-4">
+                                <SectionHeading>Address &amp; Contact</SectionHeading>
+                            </div>
 
-                            {/* ADDRESS — cascading Country / State / City */}
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div className="grid grid-cols-3 gap-3">
                                 <div>
-                                    <Label htmlFor="country">Country</Label>
-                                    <ReactSelect
-                                        id="country"
+                                    <Label>Country</Label>
+                                    <SearchableSelect
+                                        value={data.country}
                                         options={countryOptions}
-                                        value={countryOptions.find((opt) => opt.value === data.country) ?? null}
-                                        onChange={handleCountryChange}
+                                        onChange={(val) => setData({ ...data, country: val, state: '', city: '' })}
+                                        onClear={() => setData({ ...data, country: '', state: '', city: '' })}
                                         placeholder="Select country"
-                                        styles={selectStyles}
-                                        components={{
-                                            Option: CountryOptionComponent,
-                                            SingleValue: CountrySingleValue,
-                                        }}
-                                        isClearable
-                                        isSearchable
                                     />
-                                    {errors.country && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.country}</p>
-                                    )}
+                                    {errors.country && <p className="mt-1 text-sm text-crm-danger-400">{errors.country}</p>}
                                 </div>
-
                                 <div>
-                                    <Label htmlFor="state">State</Label>
-                                    <ReactSelect
-                                        id="state"
+                                    <Label>State</Label>
+                                    <SearchableSelect
+                                        value={data.state}
                                         options={stateOptions}
-                                        value={stateOptions.find((opt) => opt.value === data.state) ?? null}
-                                        onChange={handleStateChange}
+                                        onChange={(val) => setData({ ...data, state: val, city: '' })}
+                                        onClear={() => setData({ ...data, state: '', city: '' })}
+                                        disabled={!data.country}
                                         placeholder={data.country ? 'Select state' : 'Select country first'}
-                                        styles={selectStyles}
-                                        isClearable
-                                        isSearchable
-                                        isDisabled={!data.country}
                                     />
-                                    {errors.state && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.state}</p>
-                                    )}
+                                    {errors.state && <p className="mt-1 text-sm text-crm-danger-400">{errors.state}</p>}
                                 </div>
-
                                 <div>
-                                    <Label htmlFor="city">City</Label>
-                                    <ReactSelect
-                                        id="city"
+                                    <Label>City</Label>
+                                    <SearchableSelect
+                                        value={data.city}
                                         options={cityOptions}
-                                        value={cityOptions.find((opt) => opt.value === data.city) ?? null}
-                                        onChange={(option) => setData('city', option?.value || '')}
+                                        onChange={(val) => setData('city', val)}
+                                        onClear={() => setData('city', '')}
+                                        disabled={!data.state}
                                         placeholder={data.state ? 'Select city' : 'Select state first'}
-                                        styles={selectStyles}
-                                        isClearable
-                                        isSearchable
-                                        isDisabled={!data.state}
                                     />
-                                    {errors.city && (
-                                        <p className="mt-1 text-sm text-red-600">{errors.city}</p>
-                                    )}
+                                    {errors.city && <p className="mt-1 text-sm text-crm-danger-400">{errors.city}</p>}
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div>
-                                    <Label htmlFor="street">Street</Label>
+                            <div className="grid grid-cols-2 gap-4">
+                                <Field label="Street">
                                     <Input
-                                        id="street"
                                         value={data.street}
                                         onChange={(e) => setData('street', e.target.value)}
+                                        placeholder="Street address"
+                                        className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="zip">ZIP Code</Label>
+                                </Field>
+                                <Field label="ZIP Code">
                                     <Input
-                                        id="zip"
                                         value={data.zip}
                                         onChange={(e) => setData('zip', e.target.value)}
+                                        placeholder="ZIP / Postal code"
+                                        className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
-                                </div>
+                                </Field>
                             </div>
 
-                            {/* CONTACT */}
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                                <div>
-                                    <Label htmlFor="phone">Phone</Label>
-                                    <PhoneInput
-                                        country={'au'}
-                                        value={data.phone}
-                                        onChange={(val) => setData('phone', val)}
-                                        inputStyle={{ width: '100%' }}
-                                        enableSearch={true}
-                                        searchPlaceholder="Search country..."
-                                        searchStyle={{
-                                            width: '100%',
-                                            padding: '8px',
-                                            marginBottom: '8px',
-                                        }}
-                                    />
-                                </div>
-
-                                <div>
-                                    <Label htmlFor="email">Email</Label>
+                            <div className="grid grid-cols-2 gap-4">
+                                <Field label="Phone">
+                                    <div className="phone-input-wrapper">
+                                        <PhoneInput
+                                            country="au"
+                                            value={data.phone}
+                                            onChange={(val) => setData('phone', val)}
+                                            enableSearch
+                                            searchPlaceholder="Search country..."
+                                            inputStyle={{
+                                                width: '100%',
+                                                height: '40px',
+                                                fontSize: '14px',
+                                                fontFamily: 'inherit',
+                                                color: 'var(--crm-grey-h1, #111827)',
+                                                backgroundColor: 'var(--crm-grey-light-input, #f9fafb)',
+                                                border: '1px solid var(--crm-stroke-hard, #d1d5db)',
+                                                borderRadius: '6px',
+                                                paddingLeft: '52px',
+                                                boxShadow: 'none',
+                                                outline: 'none',
+                                            }}
+                                            buttonStyle={{
+                                                backgroundColor: 'var(--crm-grey-light-input, #f9fafb)',
+                                                border: '1px solid var(--crm-stroke-hard, #d1d5db)',
+                                                borderRight: 'none',
+                                                borderRadius: '6px 0 0 6px',
+                                                padding: '0 8px',
+                                            }}
+                                            dropdownStyle={{
+                                                fontFamily: 'inherit',
+                                                fontSize: '14px',
+                                                borderRadius: '6px',
+                                                border: '1px solid var(--crm-stroke-light, #e5e7eb)',
+                                                boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+                                            }}
+                                            searchStyle={{
+                                                fontFamily: 'inherit',
+                                                fontSize: '13px',
+                                                border: '1px solid var(--crm-stroke-hard, #d1d5db)',
+                                                borderRadius: '4px',
+                                                padding: '6px 8px',
+                                                width: 'calc(100% - 16px)',
+                                                margin: '4px 8px',
+                                            }}
+                                        />
+                                        <style>{`
+                                            .phone-input-wrapper .react-tel-input .form-control:focus {
+                                                border-color: var(--crm-primary-normal, #2563eb) !important;
+                                                box-shadow: 0 0 0 2px color-mix(in srgb, var(--crm-primary-normal, #2563eb) 20%, transparent) !important;
+                                            }
+                                            .phone-input-wrapper .react-tel-input .flag-dropdown:hover,
+                                            .phone-input-wrapper .react-tel-input .flag-dropdown.open {
+                                                background-color: var(--crm-grey-light-input, #f9fafb) !important;
+                                                border-color: var(--crm-stroke-hard, #d1d5db) !important;
+                                            }
+                                            .phone-input-wrapper .react-tel-input .selected-flag:hover,
+                                            .phone-input-wrapper .react-tel-input .selected-flag:focus {
+                                                background-color: transparent !important;
+                                            }
+                                            .phone-input-wrapper .react-tel-input .country-list .country.highlight,
+                                            .phone-input-wrapper .react-tel-input .country-list .country:hover {
+                                                background-color: #f3f4f6 !important;
+                                            }
+                                        `}</style>
+                                    </div>
+                                </Field>
+                                <Field label="Email" error={errors.email}>
                                     <Input
-                                        id="email"
                                         type="email"
                                         value={data.email}
                                         onChange={(e) => setData('email', e.target.value)}
+                                        placeholder="email@example.com"
+                                        className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
-                                </div>
+                                </Field>
+                            </div>
 
-                                <div>
-                                    <Label htmlFor="fax">Fax</Label>
+                            <div className="grid grid-cols-2 gap-4">
+                                <Field label="Fax">
                                     <Input
-                                        id="fax"
                                         value={data.fax}
                                         onChange={(e) => setData('fax', e.target.value)}
+                                        placeholder="Fax number"
+                                        className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
-                                </div>
+                                </Field>
+                                <Field label="Website">
+                                    <Input
+                                        value={data.website}
+                                        onChange={(e) => setData('website', e.target.value)}
+                                        placeholder="https://example.com"
+                                        className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
+                                    />
+                                </Field>
                             </div>
 
-                            <div>
-                                <Label htmlFor="website">Website</Label>
-                                <Input
-                                    id="website"
-                                    value={data.website}
-                                    onChange={(e) => setData('website', e.target.value)}
-                                />
+                            {/* ── Branch Information ───────────────────────── */}
+                            <div className="border-t border-crm-stroke-light pt-4">
+                                <SectionHeading>Branch Information</SectionHeading>
                             </div>
-                        </div>
-
-                        <Separator />
-
-                        {/* Branch Section */}
-                        <div className="space-y-6">
-                            <h2 className="text-lg font-semibold text-gray-900">
-                                Branch Information
-                            </h2>
 
                             {data.branches.map((branch, index) => {
                                 const branchStateOptions = getBranchStateOptions(branch.country);
                                 const branchCityOptions = getBranchCityOptions(branch.country, branch.state);
 
                                 return (
-                                    <div
-                                        key={index}
-                                        className="space-y-4 rounded-lg border border-gray-200 p-4"
-                                    >
+                                    <div key={index} className="space-y-3 rounded-lg border border-crm-stroke-light p-4">
                                         <div className="flex items-center justify-between">
-                                            <h3 className="text-sm font-medium text-gray-700">
-                                                Branch {index + 1}
-                                            </h3>
+                                            <span className="text-xs font-semibold text-crm-grey-h3">Branch {index + 1}</span>
                                             {data.branches.length > 1 && (
-                                                <Button
+                                                <button
                                                     type="button"
-                                                    variant="ghost"
-                                                    size="sm"
                                                     onClick={() => removeBranch(index)}
-                                                    className="text-red-500 hover:bg-red-50 hover:text-red-700"
+                                                    className="flex items-center gap-1 text-xs text-crm-danger-400 hover:text-crm-danger-500"
                                                 >
-                                                    <Trash2 className="mr-1 h-4 w-4" />
-                                                    Remove
-                                                </Button>
+                                                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                                                </button>
                                             )}
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                        <div className="grid grid-cols-2 gap-3">
                                             <div>
-                                                <Label htmlFor={`branch_name_${index}`}>
-                                                    Name{' '}
-                                                    {index === 0 && (
-                                                        <span className="text-red-500">*</span>
-                                                    )}
-                                                </Label>
+                                                <Label>Branch Name {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <Input
-                                                    id={`branch_name_${index}`}
                                                     value={branch.branch_name}
-                                                    onChange={(e) =>
-                                                        updateBranch(index, 'branch_name', e.target.value)
-                                                    }
+                                                    onChange={(e) => updateBranch(index, 'branch_name', e.target.value)}
+                                                    placeholder="Branch name"
+                                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
                                             </div>
-
                                             <div>
-                                                <Label htmlFor={`branch_email_${index}`}>
-                                                    Email Address{' '}
-                                                    {index === 0 && (
-                                                        <span className="text-red-500">*</span>
-                                                    )}
-                                                </Label>
+                                                <Label>Email {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <Input
-                                                    id={`branch_email_${index}`}
                                                     type="email"
-                                                    placeholder="Enter Email Address"
                                                     value={branch.email}
-                                                    onChange={(e) =>
-                                                        updateBranch(index, 'email', e.target.value)
-                                                    }
+                                                    onChange={(e) => updateBranch(index, 'email', e.target.value)}
+                                                    placeholder="Branch email"
+                                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
                                             </div>
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                        <div className="grid grid-cols-3 gap-3">
                                             <div>
-                                                <Label htmlFor={`branch_country_${index}`}>Country</Label>
-                                                <ReactSelect
-                                                    id={`branch_country_${index}`}
+                                                <Label>Country</Label>
+                                                <SearchableSelect
+                                                    value={branch.country}
                                                     options={countryOptions}
-                                                    value={countryOptions.find((opt) => opt.value === branch.country) ?? null}
-                                                    onChange={(option) =>
-                                                        updateBranch(index, 'country', option?.value || '')
-                                                    }
+                                                    onChange={(val) => updateBranch(index, 'country', val)}
+                                                    onClear={() => updateBranch(index, 'country', '')}
                                                     placeholder="Select country"
-                                                    styles={selectStyles}
-                                                    components={{
-                                                        Option: CountryOptionComponent,
-                                                        SingleValue: CountrySingleValue,
-                                                    }}
-                                                    isClearable
-                                                    isSearchable
                                                 />
                                             </div>
-
                                             <div>
-                                                <Label htmlFor={`branch_state_${index}`}>State</Label>
-                                                <ReactSelect
-                                                    id={`branch_state_${index}`}
+                                                <Label>State</Label>
+                                                <SearchableSelect
+                                                    value={branch.state}
                                                     options={branchStateOptions}
-                                                    value={branchStateOptions.find((opt) => opt.value === branch.state) ?? null}
-                                                    onChange={(option) =>
-                                                        updateBranch(index, 'state', option?.value || '')
-                                                    }
-                                                    placeholder={branch.country ? 'Select state' : 'Select country first'}
-                                                    styles={selectStyles}
-                                                    isClearable
-                                                    isSearchable
-                                                    isDisabled={!branch.country}
+                                                    onChange={(val) => updateBranch(index, 'state', val)}
+                                                    onClear={() => updateBranch(index, 'state', '')}
+                                                    disabled={!branch.country}
+                                                    placeholder={branch.country ? 'Select state' : 'Country first'}
                                                 />
                                             </div>
-
                                             <div>
-                                                <Label htmlFor={`branch_city_${index}`}>City</Label>
-                                                <ReactSelect
-                                                    id={`branch_city_${index}`}
+                                                <Label>City</Label>
+                                                <SearchableSelect
+                                                    value={branch.city}
                                                     options={branchCityOptions}
-                                                    value={branchCityOptions.find((opt) => opt.value === branch.city) ?? null}
-                                                    onChange={(option) =>
-                                                        updateBranch(index, 'city', option?.value || '')
-                                                    }
-                                                    placeholder={branch.state ? 'Select city' : 'Select state first'}
-                                                    styles={selectStyles}
-                                                    isClearable
-                                                    isSearchable
-                                                    isDisabled={!branch.state}
+                                                    onChange={(val) => updateBranch(index, 'city', val)}
+                                                    onClear={() => updateBranch(index, 'city', '')}
+                                                    disabled={!branch.state}
+                                                    placeholder={branch.state ? 'Select city' : 'State first'}
                                                 />
                                             </div>
                                         </div>
@@ -680,35 +735,35 @@ export default function Edit({
                                 );
                             })}
 
-                            <Button
+                            <button
                                 type="button"
-                                variant="outline"
                                 onClick={addBranch}
-                                className="w-full border-dashed"
+                                className="flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-crm-stroke-hard py-2.5 text-xs font-medium text-crm-grey-h3 hover:border-crm-primary-normal hover:text-crm-primary-normal"
                             >
-                                <Plus className="mr-2 h-4 w-4" />
+                                <Plus className="h-3.5 w-3.5" />
                                 Add Another Branch
-                            </Button>
+                            </button>
+
                         </div>
 
-                        <Separator />
-
-                        {/* ACTION BUTTONS */}
-                        <div className="flex justify-end gap-3 border-t border-gray-200 pt-6">
+                        {/* Footer */}
+                        <div className="flex items-center justify-end gap-3 border-t border-crm-stroke-light px-5 py-4">
                             <Button
                                 type="button"
-                                variant="outline"
-                                onClick={() => window.history.back()}
+                                variant="ghost"
+                                onClick={handleClose}
+                                disabled={processing}
+                                className="text-crm-primary-normal hover:bg-crm-main-fill-bg hover:text-crm-primary-normal"
                             >
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={processing}>
-                                {processing ? 'Updating...' : 'Update Partner'}
+                            <Button type="submit" variant="default" disabled={processing}>
+                                {processing ? 'Updating…' : 'Update Partner'}
                             </Button>
                         </div>
                     </form>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }
