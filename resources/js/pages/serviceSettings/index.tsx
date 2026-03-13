@@ -243,7 +243,7 @@ function ServiceSettingsContent({ initialData, initialTab, masterCategories, all
     };
 
     // --- LOGIC FILTER & PAGINATION (FIXED: Single Block) ---
-    let processedData = [...data];
+    const processedData = [...data];
 
     // 1. Sorting
     if (sortConfig) {
