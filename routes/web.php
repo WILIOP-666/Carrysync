@@ -130,6 +130,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Get all activities
         Route::get('/{application}/activities', [ClientActivityController::class, 'index'])
             ->name('applications.activities.index');
+        Route::get('/{application}/timeline-activities', [ClientActivityController::class, 'timelineActivities'])
+            ->name('applications.timeline-activities');
         
         // Stage management
         Route::get('/{application}/stages', [ClientActivityController::class, 'getStages'])
@@ -179,6 +181,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Task management (for application workflow tabs)
         Route::get('/{application}/tasks', [ClientTaskController::class, 'index'])
             ->name('applications.tasks.index');
+        Route::get('/{application}/tasks/{task}', [ClientTaskController::class, 'show'])
+            ->name('applications.tasks.show');
         Route::post('/{application}/tasks', [ClientTaskController::class, 'store'])
             ->name('applications.tasks.store');
         Route::put('/{application}/tasks/{task}', [ClientTaskController::class, 'update'])
@@ -239,6 +243,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('manage-email.')->group(function(){
         Route::get('/', 'index')->name('index');
+        Route::get('/search-contacts', 'searchContacts')->name('search-contacts');
     });
 
     Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {

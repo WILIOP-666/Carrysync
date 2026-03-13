@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\ApplicationStage;
 use App\Models\Activity; 
 use App\Models\Notes;
+use App\Enums\ActivityType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -96,19 +97,19 @@ class ClientNotesController extends Controller
             ]);
 
             // Create corresponding activity
-            $activity = Activity::create([
-                'application_id' => $application->application_id,
-                'stage_id' => $currentStage?->stage_id,
-                'user_id' => auth()->id(),
-                'activity_type' => 'note',
-                'title' => $validated['title'],
-                'description' => $validated['description'],
-                'metadata' => json_encode([
+            $activity = Activity::logNoteAction(
+                (int)$application->application_id,
+                $currentStage?->stage_id,
+                auth()->id(),
+                ActivityType::NOTE_CREATED,
+                $validated['title'],
+                $validated['description'],
+                [
                     'note_id' => $note->note_id,
                     'category' => $validated['category'] ?? 'General',
                     'tags' => $validated['tags'] ?? [],
-                ]),
-            ]);
+                ]
+            );
 
             return response()->json([
                 'message' => 'Note created successfully',
@@ -150,14 +151,18 @@ class ClientNotesController extends Controller
                 'is_pinned' => $validated['is_pinned'] ?? $note->is_pinned,
             ]);
 
-            // ALSO update the corresponding activity if it exists
-            Activity::where('application_id', $application)
-                ->where('activity_type', 'note')
-                ->where('title', $note->title)
-                ->update([
-                    'title' => $validated['title'],
-                    'description' => $validated['description'],
-                ]);
+            // Log the update activity
+            Activity::logNoteAction(
+                (int)$application,
+                $note->stages_id,
+                auth()->id(),
+                ActivityType::NOTE_UPDATED,
+                $validated['title'],
+                $validated['description'],
+                [
+                    'note_id' => $note->note_id,
+                ]
+            );
 
             return response()->json([
                 'message' => 'Note updated successfully',
@@ -194,11 +199,18 @@ class ClientNotesController extends Controller
                 ->where('note_id', $noteId)
                 ->firstOrFail();
 
-            // ALSO delete the corresponding activity if it exists
-            Activity::where('application_id', $applicationId)
-                ->where('activity_type', 'note')
-                ->where('title', $note->title)
-                ->delete();
+            // Log the deletion activity (Audit log)
+            Activity::logNoteAction(
+                (int)$applicationId,
+                $note->stages_id,
+                auth()->id(),
+                ActivityType::NOTE_DELETED,
+                $note->title,
+                "Note was deleted: {$note->title}",
+                [
+                    'note_id' => $note->note_id,
+                ]
+            );
 
             $note->delete();
 

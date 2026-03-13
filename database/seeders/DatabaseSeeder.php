@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Role;
 use App\Models\OfficeBranch;
 use Illuminate\Database\Seeder;
+use App\Models\Client;
 
 class DatabaseSeeder extends Seeder
 {
@@ -80,6 +81,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ApplicationSeeder::class,
             ClientSeeder::class,
+            PartnerBranchSeeder::class,
             TaskSeeder::class,
             StagesDocumentSeeder::class,
         ]);
