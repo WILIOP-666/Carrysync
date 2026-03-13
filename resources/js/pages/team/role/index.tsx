@@ -240,7 +240,6 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
                 preserveScroll: true,
                 replace: true,
                 onSuccess: () => {
-                    showNotification('success', 'Role deleted successfully!');
                     setDeleteContext(null);
                 },
                 onError: (errors) => {
@@ -254,7 +253,6 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
                 preserveScroll: true,
                 replace: true,
                 onSuccess: () => {
-                    showNotification('success', 'Roles deleted successfully!');
                     setSelectedRoles([]);
                     setDeleteContext(null);
                 },
