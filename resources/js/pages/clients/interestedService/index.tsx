@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import Pagination from '@/components/ui/pagination';
+import Pagination from '@/components/ui/pagination-svc';
 import CustomFilter, { ActiveFilter } from '@/components/client/applicationComponent/customFilter';
 import AddServiceModal from './create';
 import EditServiceSheet from './edit';

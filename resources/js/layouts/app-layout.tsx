@@ -21,7 +21,7 @@ function LayoutContent({ children, breadcrumbs }: AppLayoutProps) {
     const { state } = useSidebar();
 
     return (
-        <div className="flex flex-1 overflow-hidden bg-gray-200">
+        <div className="flex flex-1 bg-gray-200">
             {/* === SIDEBAR === */}
             <div className="fixed top-[64px] h-[calc(100vh-64px)]">
                 <AppSidebar />

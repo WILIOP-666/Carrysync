@@ -11,6 +11,7 @@ use App\Models\Application;
 use App\Models\ApplicationStage;
 use App\Models\Notes;
 use App\Models\WorkflowStages;
+use App\Enums\ActivityType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,38 +29,58 @@ class ClientActivityController extends Controller
         $application = Application::with(['workflow', 'client'])
             ->findOrFail($applicationId);
 
-        $activities = Activity::where('application_id', $applicationId)
-            ->with(['user', 'stage', 'attachments'])
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($activity) {
-                return [
-                    'id' => $activity->activity_id,
-                    'type' => $activity->activity_type,
-                    'title' => $activity->title,
-                    'description' => $activity->description,
-                    'user' => [
-                        'id' => $activity->user->id,
-                        'name' => $activity->user->name,
-                    ],
-                    'stage' => $activity->stage ? [
-                        'id' => $activity->stage->stage_id,
-                        'name' => $activity->stage->stage_name,
-                    ] : null,
-                    'metadata' => $activity->metadata,
-                    'attachments' => $activity->attachments->map(fn($att) => [
-                        'id' => $att->attachment_id,
-                        'name' => $att->file_name,
-                        'size' => $att->formatted_size,
-                        'type' => $att->file_type,
-                        'download_url' => $att->download_url,
-                    ]),
-                    'created_at' => $activity->created_at->format('d D, M Y h:i A'),
-                ];
-            });
+        $query = Activity::where('application_id', $applicationId)
+            ->with(['user', 'stage', 'attachments']);
+
+        // Filter by stage if provided (for per-stage pagination)
+        if ($request->has('stage_id')) {
+            $query->where('stage_id', $request->stage_id);
+        }
+
+        // Sort direction: 'asc' for oldest first, 'desc' for newest first (default)
+        $direction = in_array($request->direction, ['asc', 'desc']) ? $request->direction : 'desc';
+        $query->orderBy('created_at', $direction);
+
+        // Pagination 5 as per user request
+        $perPage = 5;
+        $paginatedActivities = $query->paginate($perPage);
+
+        $activities = collect($paginatedActivities->items())->map(function ($activity) {
+            return [
+                'id' => $activity->activity_id,
+                'application_id' => $activity->application_id,
+                'type' => $activity->activity_type->value ?? $activity->activity_type,
+                'title' => $activity->title,
+                'description' => $activity->description,
+                'user' => [
+                    'id' => $activity->user->id,
+                    'name' => $activity->user->name,
+                ],
+                // ... rest of the map
+                'stage' => $activity->stage ? [
+                    'id' => $activity->stage->stage_id,
+                    'name' => $activity->stage->stage_name,
+                ] : null,
+                'metadata' => $activity->metadata,
+                'attachments' => $activity->attachments->map(fn($att) => [
+                    'id' => $att->attachment_id,
+                    'name' => $att->file_name,
+                    'size' => $att->formatted_size,
+                    'type' => $att->file_type,
+                    'download_url' => $att->download_url,
+                ]),
+                'created_at' => $activity->created_at->format('d D, M Y h:i A'),
+            ];
+        });
 
         return response()->json([
             'activities' => $activities,
+            'pagination' => [
+                'current_page' => $paginatedActivities->currentPage(),
+                'last_page' => $paginatedActivities->lastPage(),
+                'total' => $paginatedActivities->total(),
+                'has_more' => $paginatedActivities->hasMorePages(),
+            ]
         ]);
     }
 
@@ -229,20 +250,20 @@ class ClientActivityController extends Controller
                 'is_pinned' => false,
             ]);
 
-            // Create the activity
-            $activity = Activity::create([
-                'application_id' => $applicationId,
-                'stage_id' => $currentStage?->stage_id,
-                'user_id' => auth()->id(),
-                'activity_type' => 'note',
-                'title' => $validated['title'],
-                'description' => $validated['description'],
-                'metadata' => json_encode([
+            // Create the activity (Append-only)
+            $activity = Activity::logNoteAction(
+                $applicationId,
+                $currentStage?->stage_id,
+                auth()->id(),
+                ActivityType::NOTE_CREATED,
+                $validated['title'],
+                $validated['description'],
+                [
                     'note_id' => $note->note_id,
                     'category' => $validated['category'] ?? 'General',
                     'tags' => $validated['tags'] ?? [],
-                ]),
-            ]);
+                ]
+            );
 
             // Create Update for application updated_at
             Application::where('application_id', $applicationId)->update([
@@ -271,43 +292,77 @@ class ClientActivityController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'content' => 'required|string', // Note: your request sends 'content'
+            'content' => 'nullable|string',
         ]);
 
-        return DB::transaction(function () use ($validated, $applicationId, $activityId) {
-            $activity = Activity::where('application_id', $applicationId)
-                ->where('activity_id', $activityId)
-                ->where('activity_type', 'note')
-                ->firstOrFail();
+        try {
+            return DB::transaction(function () use ($validated, $applicationId, $activityId) {
+                // Find the activity record by its primary key
+                $originalActivity = Activity::findOrFail($activityId);
 
-            // Update activity
-            $activity->update([
-                'title' => $validated['title'],
-                'description' => $validated['content'],
-            ]);
+                $metadata = $originalActivity->metadata;
+                $noteId = $metadata['note_id'] ?? null;
 
-            // Update corresponding note if it exists
-            $metadata = json_decode($activity->metadata, true);
-            if (isset($metadata['note_id'])) {
-                $note = Notes::find($metadata['note_id']);
-                if ($note) {
-                    $note->update([
-                        'title' => $validated['title'],
-                        'description' => $validated['content'],
-                    ]);
+                if ($noteId) {
+                    $note = Notes::find($noteId);
+                    if ($note) {
+                        $note->update([
+                            'title' => $validated['title'],
+                            'description' => $validated['content'],
+                        ]);
+                    }
                 }
-            }
 
-            // Create Update for application updated_at
-            Application::where('application_id', $applicationId)->update([
-                'updated_at' => now(),
-                'status' => 'in_progress',
+                // Sanitize stage_id — legacy notes may have stored the literal string "undefined"
+                $rawStageId = $originalActivity->stage_id ?? null;
+                if (!$rawStageId || $rawStageId === 'undefined') {
+                    $currentStage = \App\Models\ApplicationStage::where('application_id', $applicationId)
+                        ->where('status', 'in_progress')
+                        ->first();
+                    $stageId = $currentStage?->stage_id ?? null;
+                } else {
+                    $stageId = $rawStageId;
+                }
+
+                // Create a NEW activity for the update (Append-only)
+                $activity = Activity::logNoteAction(
+                    $applicationId,
+                    $stageId,
+                    auth()->id(),
+                    ActivityType::NOTE_UPDATED,
+                    $validated['title'],
+                    $validated['content'] ?? '',
+                    [
+                        'note_id' => $noteId,
+                        'previous_activity_id' => $activityId,
+                    ]
+                );
+
+                // Create Update for application updated_at
+                Application::where('application_id', $applicationId)->update([
+                    'updated_at' => now(),
+                    'status' => 'in_progress',
+                ]);
+
+                return response()->json([
+                    'message' => 'Note updated successfully',
+                    'activity' => [
+                        'id' => $activity->activity_id,
+                        'type' => $activity->activity_type->value,
+                        'title' => $activity->title,
+                    ]
+                ]);
+            });
+        } catch (\Exception $e) {
+            \Log::error('updateNote error: ' . $e->getMessage(), [
+                'applicationId' => $applicationId,
+                'activityId' => $activityId,
+                'trace' => $e->getTraceAsString(),
             ]);
-
             return response()->json([
-                'message' => 'Note updated successfully',
-            ]);
-        });
+                'error' => 'Failed to update note: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     /**
@@ -316,18 +371,38 @@ class ClientActivityController extends Controller
     public function deleteNote(Request $request, string $applicationId, string $activityId)
     {
         return DB::transaction(function () use ($applicationId, $activityId) {
-            $activity = Activity::where('application_id', $applicationId)
-                ->where('activity_id', $activityId)
-                ->where('activity_type', 'note')
-                ->firstOrFail();
+            // Find the activity record by its primary key
+            $originalActivity = Activity::findOrFail($activityId);
 
             // Delete corresponding note if it exists
-            $metadata = json_decode($activity->metadata, true);
-            if (isset($metadata['note_id'])) {
-                Notes::where('note_id', $metadata['note_id'])->delete();
+            $metadata = $originalActivity->metadata;
+            $noteId = $metadata['note_id'] ?? null;
+            
+            if ($noteId) {
+                Notes::where('note_id', $noteId)->delete();
             }
 
-            $activity->delete();
+            // Sanitize stage_id — legacy notes may have stored the literal string "undefined"
+            $rawStageId = $originalActivity->stage_id ?? null;
+            if (!$rawStageId || $rawStageId === 'undefined') {
+                $currentStage = \App\Models\ApplicationStage::where('application_id', $applicationId)
+                    ->where('status', 'in_progress')
+                    ->first();
+                $stageId = $currentStage?->stage_id ?? null;
+            } else {
+                $stageId = $rawStageId;
+            }
+
+            // Create a NEW activity for the deletion (Append-only)
+            Activity::logNoteAction(
+                $applicationId,
+                $stageId,
+                auth()->id(),
+                ActivityType::NOTE_DELETED,
+                $originalActivity->title,
+                "Note was deleted.",
+                ['note_id' => $noteId, 'deleted_activity_id' => $activityId]
+            );
 
             // Create Update for application updated_at
             Application::where('application_id', $applicationId)->update([
@@ -397,20 +472,18 @@ class ClientActivityController extends Controller
                 ];
             }
 
-            // Create activity
-            $activity = Activity::create([
-                'application_id' => $applicationId,
-                'stage_id' => $currentStage?->stage_id,
-                'user_id' => auth()->id(),
-                'activity_type' => 'document',
-                'title' => count($files) . ' document(s) uploaded',
-                'description' => 'Documents: ' . implode(', ', array_map(function($f) {
+            // Create activity (Append-only)
+            $activity = Activity::logDocumentAction(
+                $applicationId,
+                $currentStage?->stage_id,
+                auth()->id(),
+                ActivityType::DOCUMENT_UPLOADED,
+                count($files) . ' document(s) uploaded',
+                'Documents: ' . implode(', ', array_map(function($f) {
                     return $f['name'] . ($f['checklist_item'] ? " ({$f['checklist_item']})" : "");
                 }, $files)),
-                'metadata' => [
-                    'attachment_ids' => array_column($files, 'attachment_id'),
-                ],
-            ]);
+                ['attachment_ids' => array_column($files, 'attachment_id')]
+            );
 
             // Create activity attachments (links to activity_attachments table)
             foreach ($files as $file) {
@@ -461,44 +534,68 @@ class ClientActivityController extends Controller
         $validated = $request->validate([
             'subject' => 'required|string|max:255',
             'body' => 'required|string',
-            'recipients' => 'required|array',
-            'recipients.*' => 'required|email',
-            'cc' => 'nullable|array',
-            'cc.*' => 'email',
+            'to_recipients' => 'required|json',
+            'cc_recipients' => 'nullable|json',
+            'attachments' => 'nullable|array',
+            'attachments.*' => 'file|max:10240', // 10MB limit
         ]);
 
-        $application = Application::findOrFail($applicationId);
-        
-        // Get current stage
-        $currentStage = ApplicationStage::where('application_id', $applicationId)
-            ->where('status', 'in_progress')
-            ->first();
+        return DB::transaction(function () use ($validated, $request, $applicationId) {
+            $application = Application::findOrFail($applicationId);
+            
+            // Get current stage
+            $currentStage = ApplicationStage::where('application_id', $applicationId)
+                ->where('status', 'in_progress')
+                ->first();
 
-        // TODO: Send actual email using Mail facade
-        // Mail::to($validated['recipients'])
-        //     ->cc($validated['cc'] ?? [])
-        //     ->send(new ApplicationEmail($validated['subject'], $validated['body']));
+            $toRecipients = json_decode($validated['to_recipients'], true);
+            $ccRecipients = json_decode($validated['cc_recipients'] ?? '[]', true);
 
-        // Create activity log
-        $activity = Activity::createEmail(
-            $applicationId,
-            $currentStage->stage_id,
-            auth()->id(),
-            $validated['subject'],
-            $validated['body'],
-            $validated['recipients'],
-            $validated['cc'] ?? []
-        );
+            // TODO: Send actual email using Mail facade
+            // Mail::to(array_column($toRecipients, 'email'))
+            //     ->cc(array_column($ccRecipients, 'email'))
+            //     ->send(new ApplicationEmail($validated['subject'], $validated['body']));
 
-        return response()->json([
-            'message' => 'Email sent successfully',
-            'activity' => [
-                'id' => $activity->activity_id,
-                'type' => $activity->activity_type,
-                'title' => $activity->title,
-                'created_at' => $activity->created_at->format('d D, M Y h:i A'),
-            ],
-        ]);
+            // Create activity log
+            $activity = Activity::createEmail(
+                $applicationId,
+                $currentStage?->stage_id,
+                auth()->id(),
+                $validated['subject'],
+                $validated['body'],
+                $toRecipients,
+                $ccRecipients
+            );
+
+            // Handle Attachments
+            if ($request->hasFile('attachments')) {
+                foreach ($request->file('attachments') as $file) {
+                    $path = $file->store("applications/{$applicationId}/emails/{$activity->activity_id}", 'public');
+                    
+                    ActivityAttachment::create([
+                        'activity_id' => $activity->activity_id,
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_path' => $path,
+                        'file_type' => $file->getClientOriginalExtension(),
+                        'file_size' => $file->getSize(),
+                        'mime_type' => $file->getMimeType(),
+                    ]);
+                }
+            }
+
+            // Create Update for application updated_at
+            $application->update(['updated_at' => now()]);
+
+            return response()->json([
+                'message' => 'Email sent successfully',
+                'activity' => [
+                    'id' => $activity->activity_id,
+                    'type' => $activity->activity_type,
+                    'title' => $activity->title,
+                    'created_at' => $activity->created_at->format('d D, M Y h:i A'),
+                ],
+            ]);
+        });
     }
 
     /**
@@ -604,10 +701,56 @@ class ClientActivityController extends Controller
             });
 
             $currentStage = $stages->firstWhere('is_current', true);
+            $initialActivities = [];
+            $pagination = null;
+
+            if ($currentStage) {
+                $activityQuery = Activity::where('application_id', $applicationId)
+                    ->where('stage_id', $currentStage['id'])
+                    ->with(['user', 'stage', 'attachments'])
+                    ->orderBy('created_at', 'desc');
+
+                $paginatedActivities = $activityQuery->paginate(5);
+
+                $initialActivities = collect($paginatedActivities->items())->map(function ($activity) {
+                    return [
+                        'id' => $activity->activity_id,
+                        'type' => $activity->activity_type->value ?? $activity->activity_type,
+                        'title' => $activity->title,
+                        'description' => $activity->description,
+                        'user' => [
+                            'id' => $activity->user->id ?? null,
+                            'name' => $activity->user->name ?? 'System',
+                        ],
+                        'stage' => $activity->stage ? [
+                            'id' => $activity->stage->stage_id,
+                            'name' => $activity->stage->stage_name,
+                        ] : null,
+                        'metadata' => $activity->metadata,
+                        'attachments' => $activity->attachments->map(fn($att) => [
+                            'id' => $att->attachment_id,
+                            'name' => $att->file_name,
+                            'size' => $att->formatted_size,
+                            'type' => $att->file_type,
+                            'download_url' => $att->download_url,
+                        ]),
+                        'created_at' => $activity->created_at->format('d D, M Y h:i A'),
+                    ];
+                });
+
+                $pagination = [
+                    'current_page' => $paginatedActivities->currentPage(),
+                    'last_page' => $paginatedActivities->lastPage(),
+                    'total' => $paginatedActivities->total(),
+                    'has_more' => $paginatedActivities->hasMorePages(),
+                ];
+            }
 
             return response()->json([
                 'stages' => $stages,
                 'current_stage' => $currentStage,
+                'initial_activities' => $initialActivities,
+                'pagination' => $pagination,
             ]);
             
         } catch (\Exception $e) {
@@ -622,6 +765,88 @@ class ClientActivityController extends Controller
                 'debug' => config('app.debug') ? $e->getTraceAsString() : null,
             ], 500);
         }
+    }
+
+    /**
+     * Get all activities for an application without pagination (suitable for timeline).
+     */
+    public function timelineActivities(string $applicationId)
+    {
+        $activities = Activity::where('application_id', $applicationId)
+            ->with(['user', 'stage'])
+            ->orderBy('created_at', 'asc') // Timeline usually moves forward
+            ->get()
+            ->map(function ($activity) {
+                // Determine end date for tasks to show as bars
+                $end = null;
+                $fullTask = null;
+
+                if ($activity->activity_type === ActivityType::TASK_CREATED || 
+                    $activity->activity_type === ActivityType::TASK_UPDATED) {
+                    
+                    $taskId = $activity->metadata['task_id'] ?? $activity->subject_id;
+                    
+                    if ($taskId) {
+                        $task = \App\Models\Task::with(['assignee', 'followers', 'application.client', 'application.product', 'stage', 'attachments', 'createdBy'])->find($taskId);
+                        if ($task) {
+                            $end = $task->duedate;
+                            
+                            // Format full task data for instant modal opening
+                            $fullTask = [
+                                'id' => $task->task_id,
+                                'title' => $task->title,
+                                'category' => $task->category,
+                                'assignee_id' => $task->assignee_id,
+                                'assignee' => $task->assignee ? [
+                                    'name' => $task->assignee->name,
+                                    'avatar' => $task->assignee->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($task->assignee->name),
+                                ] : null,
+                                'priority' => $task->priority,
+                                'status' => $task->status,
+                                'duedate' => $task->duedate ? $task->duedate->format('Y-m-d') : null,
+                                'formatted_due_date' => $task->formatted_due_date,
+                                'time' => $task->formatted_due_time,
+                                'description' => $task->description,
+                                'client_name' => $task->application->client->name ?? 'N/A',
+                                'client_avatar' => $task->application->client->avatar ?? null,
+                                'product_name' => $task->application->product->name ?? 'N/A',
+                                'stage_title' => $task->stage->stages_name ?? 'N/A',
+                                'creator_name' => $task->createdBy->name ?? 'System',
+                                'creator_avatar' => $task->createdBy->avatar ?? null,
+                                'followers' => $task->followers->map(function ($follower) {
+                                    return [
+                                        'id' => $follower->id,
+                                        'name' => $follower->name,
+                                        'avatar' => $follower->avatar ?? "https://ui-avatars.com/api/?name=" . urlencode($follower->name),
+                                    ];
+                                }),
+                                'attachments' => $task->attachments->map(function ($attachment) {
+                                    return [
+                                        'id' => $attachment->attachment_id,
+                                        'name' => $attachment->file_name,
+                                        'type' => $attachment->file_type,
+                                    ];
+                                }),
+                            ];
+                        }
+                    }
+                }
+
+                return [
+                    'id' => $activity->activity_id,
+                    'type' => $activity->activity_type->value,
+                    'title' => $activity->title,
+                    'start' => $activity->created_at->toIso8601String(),
+                    'end' => $end ? \Carbon\Carbon::parse($end)->toIso8601String() : null,
+                    'metadata' => $activity->metadata,
+                    'user_name' => $activity->user->name ?? 'System',
+                    'full_task' => $fullTask,
+                ];
+            });
+
+        return response()->json([
+            'activities' => $activities,
+        ]);
     }
 
     /**

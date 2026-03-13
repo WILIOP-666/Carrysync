@@ -9,6 +9,8 @@ use App\Models\WorkflowStages;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Attachment;
+use App\Models\Activity;
+use App\Enums\ActivityType;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -57,23 +59,20 @@ class ClientTaskController extends Controller
                 ->get()
                 ->keyBy('stage_id');
 
-            \Log::info('Application stages: ' . $applicationStages->count());
+            // Fetch ALL tasks for this application upfront to avoid N+1
+            $allTasks = Task::where('application_id', $application->getKey())
+                ->with(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy'])
+                ->orderBy('created_at', 'desc')
+                ->get();
 
-            // Map stages with their tasks
-            $stages = $workflowStages->map(function ($stage) use ($application, $applicationStages) {
+            // Map stages with their tasks using in-memory collection
+            $stages = $workflowStages->map(function ($stage) use ($application, $applicationStages, $allTasks) {
                 $appStage = $applicationStages->get($stage->workflow_stage_id);
                 
-                // Get tasks for this stage
-                $tasks = Task::where('application_id', $application->getKey())
-                    ->where('stage_id', $stage->workflow_stage_id)
-                    ->with(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy'])
-                    ->orderBy('created_at', 'desc')
-                    ->get()
-                    ->map(function ($task) {
-                        return $this->formatTask($task);
-                    });
-
-                \Log::info("Stage {$stage->stage_name}: {$tasks->count()} tasks");
+                // Filter tasks for this stage in memory
+                $stageTasks = $allTasks->where('stage_id', $stage->workflow_stage_id)->map(function ($task) {
+                    return $this->formatTask($task);
+                })->values();
 
                 return [
                     'id' => $stage->workflow_stage_id,
@@ -82,7 +81,7 @@ class ClientTaskController extends Controller
                     'isExpanded' => $appStage && $appStage->status === 'in_progress',
                     'disabled' => !$appStage || $appStage->status === 'pending',
                     'hasAddTask' => true,
-                    'tasks' => $tasks,
+                    'tasks' => $stageTasks,
                 ];
             });
 
@@ -100,6 +99,23 @@ class ClientTaskController extends Controller
                 'message' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Get details for a single task.
+     */
+    public function show(Application $application, Task $task)
+    {
+        // Verify task belongs to application
+        if ($task->application_id != $application->getKey()) {
+            return response()->json(['error' => 'Task not found'], 404);
+        }
+
+        $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
+
+        return response()->json([
+            'task' => $this->formatTask($task),
+        ]);
     }
 
     /**
@@ -174,6 +190,23 @@ class ClientTaskController extends Controller
                 }
             }
 
+            // Create activity log
+            Activity::logTaskAction(
+                $application->getKey(),
+                $validated['stage_id'],
+                auth()->id(),
+                ActivityType::TASK_CREATED,
+                $validated['title'],
+                $validated['description'],
+                [
+                    'task_id' => $task->task_id,
+                    'status' => $task->status,
+                    'priority' => $task->priority,
+                    'assignee_id' => $task->assignee_id,
+                    'duedate' => $task->duedate ? $task->duedate->toIso8601String() : null,
+                ]
+            );
+
             // Load relationships for response
             $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
 
@@ -209,7 +242,7 @@ class ClientTaskController extends Controller
             'before' => 'nullable|string',
         ]);
 
-        return DB::transaction(function () use ($validated, $task, $request) {
+        return DB::transaction(function () use ($validated, $application, $task, $request) {
             // Combine date and time if provided
             if (isset($validated['duedate'])) {
                 $date = $validated['duedate'];
@@ -223,6 +256,23 @@ class ClientTaskController extends Controller
             if (isset($validated['followers'])) {
                 $task->followers()->sync($validated['followers']);
             }
+
+            // Create activity log (Append-only)
+            Activity::logTaskAction(
+                $application->getKey(),
+                $task->stage_id,
+                auth()->id(),
+                ActivityType::TASK_UPDATED,
+                $task->title,
+                "Status changed to " . str_replace('_', ' ', $task->status),
+                [
+                    'task_id' => $task->task_id,
+                    'status' => $task->status,
+                    'priority' => $task->priority,
+                    'updated_fields' => array_keys($validated),
+                    'duedate' => $task->duedate ? $task->duedate->toIso8601String() : null,
+                ]
+            );
 
             $task->load(['assignee', 'followers', 'attachments', 'application.client', 'application.product', 'stage', 'createdBy']);
 
@@ -244,7 +294,7 @@ class ClientTaskController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($task) {
+            DB::transaction(function () use ($task, $application) {
                 // 1. Delete attachment files from storage AND their DB records
                 foreach ($task->attachments as $attachment) {
                     if (Storage::disk('public')->exists($attachment->url)) {
@@ -258,6 +308,19 @@ class ClientTaskController extends Controller
 
                 // 3. Now safe to delete the task itself
                 $task->delete();
+
+                // 4. Create activity log (Append-only)
+                Activity::logTaskAction(
+                    $application->getKey(),
+                    $task->stage_id,
+                    auth()->id(),
+                    ActivityType::TASK_DELETED,
+                    $task->title,
+                    "Task was deleted.",
+                    [
+                        'task_id' => $task->task_id,
+                    ]
+                );
             });
 
             return response()->json([

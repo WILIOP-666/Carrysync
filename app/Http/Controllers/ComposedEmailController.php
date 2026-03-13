@@ -153,4 +153,69 @@ class ComposedEmailController extends Controller
 
         return back();
     }
+
+    public function searchContacts(Request $request)
+    {
+        $search = $request->query('q', '');
+
+        // 1. Users (Internal Team)
+        $usersQuery = \App\Models\User::query()
+            ->where('id', '!=', auth()->id());
+        
+        if (!empty($search)) {
+            $usersQuery->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+        $users = $usersQuery->limit(20)
+            ->get()
+            ->map(fn($item) => [
+                'id' => 'user_' . $item->id,
+                'name' => $item->name,
+                'email' => $item->email,
+                'type' => 'Internal Team'
+            ]);
+
+        // 2. Clients
+        $clientsQuery = \App\Models\Client::query();
+        if (!empty($search)) {
+            $clientsQuery->where(function($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+        $clients = $clientsQuery->limit(20)
+            ->get()
+            ->map(fn($item) => [
+                'id' => 'client_' . $item->client_id,
+                'name' => $item->name,
+                'email' => $item->email,
+                'type' => $item->status === 'Prospect' ? 'Prospect' : 'Client'
+            ]);
+
+        // 3. Partner Branches
+        $partnersQuery = \App\Models\PartnerBranch::query();
+        if (!empty($search)) {
+            $partnersQuery->where(function($q) use ($search) {
+                $q->where('branch_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+        $partners = $partnersQuery->limit(20)
+            ->get()
+            ->map(fn($item) => [
+                'id' => 'partner_' . $item->partner_branch_id,
+                'name' => $item->branch_name,
+                'email' => $item->email,
+                'type' => "Partner's Branch"
+            ]);
+
+        // Combine and sort alphabetically by name
+        $combined = $users->concat($clients)->concat($partners);
+        
+        return response()->json(
+            $combined->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values()->all()
+        );
+    }
 }

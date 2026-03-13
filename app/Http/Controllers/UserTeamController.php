@@ -10,6 +10,7 @@ use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserTeamController extends Controller
 {
@@ -293,6 +294,26 @@ class UserTeamController extends Controller
                         $assigneeId = $request->input('assignee_id');
                         
                         if ($assigneeId) {
+                            $assignee = User::findOrFail($assigneeId);
+
+                            if ($assignee->id === $user->id) {
+                                throw ValidationException::withMessages([
+                                    'assignee_id' => 'The deactivated user cannot be selected as the reassignment assignee.',
+                                ]);
+                            }
+
+                            if (strtolower($assignee->status ?? 'Active') !== 'active') {
+                                throw ValidationException::withMessages([
+                                    'assignee_id' => 'Only active users can be selected as the reassignment assignee.',
+                                ]);
+                            }
+
+                            if ($user->office_branch_id && $assignee->office_branch_id !== $user->office_branch_id) {
+                                throw ValidationException::withMessages([
+                                    'assignee_id' => 'The reassignment assignee must be from the same branch.',
+                                ]);
+                            }
+
                             // Reassign Clients
                             \App\Models\Client::where('assignee_id', $user->id)
                                 ->update(['assignee_id' => $assigneeId]);

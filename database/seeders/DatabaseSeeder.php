@@ -18,6 +18,7 @@ use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use Illuminate\Database\Seeder;
 
+
 class DatabaseSeeder extends Seeder
 {
     /**
@@ -87,6 +88,7 @@ class DatabaseSeeder extends Seeder
 
         // ── 4. MODULE SPECIFIC SEEDERS ──
         $this->call([
+            PartnerBranchSeeder::class,
             EducationSeeder::class,      // Seeds Master Degree/Institutions + Leo's Education
             ApplicationSeeder::class,    // Seeds Workflows, Partners, Products
             ClientSeeder::class,         // Seeds random clients + applications
