@@ -14,6 +14,7 @@ import {
 import { AppTooltip } from '@/components/ui/app-tooltip';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useMemo, useState } from 'react';
+import Pagination from '@/components/ui/pagination';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -101,6 +102,8 @@ export default function TaskTable({
         column: null,
         direction: null
     });
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(5);
 
     const handleSort = (column: keyof Task) => {
         setSortConfig(prev => ({
@@ -121,6 +124,12 @@ export default function TaskTable({
             return 0;
         });
     }, [tasks, sortConfig]);
+
+    const totalTaskPages = Math.ceil(sortedTasks.length / itemsPerPage);
+    const paginatedTasks = sortedTasks.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    );
 
     const handleInlineUpdate = async (taskId: number, field: string, value: string) => {
         setUpdatingId(taskId);
@@ -175,162 +184,176 @@ export default function TaskTable({
     }
 
     return (
-        <div className="overflow-y-auto w-full rounded-lg border border-gray-200 bg-white shadow-sm mt-2">
-            <Table>
-                <TableHeader>
-                    <TableRow className="bg-crm-grey-light-input border-b border-crm-stroke-light text-nowrap">
-                        <TableHead 
-                            sortable 
-                            sortDirection={sortConfig.column === 'title' ? sortConfig.direction : null} 
-                            onSort={() => handleSort('title')} 
-                        >
-                            Task Name
-                        </TableHead>
-                        <TableHead 
-                            sortable 
-                            sortDirection={sortConfig.column === 'category' ? sortConfig.direction : null} 
-                            onSort={() => handleSort('category')} 
-                        >
-                            Category
-                        </TableHead>
-                        <TableHead>   
-                            Assignee
-                        </TableHead>
-                        <TableHead 
-                            sortable 
-                            sortDirection={sortConfig.column === 'priority' ? sortConfig.direction : null} 
-                            onSort={() => handleSort('priority')} 
-                        >
-                            Priority
-                        </TableHead>
-                        <TableHead 
-                            sortable 
-                            sortDirection={sortConfig.column === 'status' ? sortConfig.direction : null} 
-                            onSort={() => handleSort('status')} 
-                        >
-                            Status
-                        </TableHead>
-                        <TableHead 
-                            sortable 
-                            sortDirection={sortConfig.column === 'duedate' ? sortConfig.direction : null} 
-                            onSort={() => handleSort('duedate')} 
-                        >
-                            Due Date
-                        </TableHead>
-                        <TableHead className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">
-                            Actions
-                        </TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {sortedTasks.map((task) => {
-                        const priorityKey = task.priority?.toLowerCase() || 'medium';
-                        const pStyle = priorityStyles[priorityKey] || priorityStyles.medium;
-                        const statusKey = task.status?.toLowerCase().replace('-', '_') || 'to_do';
-                        const isUpdating = updatingId === task.id;
-                        const isDeleting = deletingId === task.id;
+        <>
+            <div className="overflow-y-auto w-full rounded-lg border border-gray-200 bg-white shadow-sm mt-2">
+                <Table>
+                    <TableHeader>
+                        <TableRow className="bg-crm-grey-light-input border-b border-crm-stroke-light text-nowrap">
+                            <TableHead
+                                sortable
+                                sortDirection={sortConfig.column === 'title' ? sortConfig.direction : null}
+                                onSort={() => handleSort('title')}
+                            >
+                                Task Name
+                            </TableHead>
+                            <TableHead
+                                sortable
+                                sortDirection={sortConfig.column === 'category' ? sortConfig.direction : null}
+                                onSort={() => handleSort('category')}
+                            >
+                                Category
+                            </TableHead>
+                            <TableHead>
+                                Assignee
+                            </TableHead>
+                            <TableHead
+                                sortable
+                                sortDirection={sortConfig.column === 'priority' ? sortConfig.direction : null}
+                                onSort={() => handleSort('priority')}
+                            >
+                                Priority
+                            </TableHead>
+                            <TableHead
+                                sortable
+                                sortDirection={sortConfig.column === 'status' ? sortConfig.direction : null}
+                                onSort={() => handleSort('status')}
+                            >
+                                Status
+                            </TableHead>
+                            <TableHead
+                                sortable
+                                sortDirection={sortConfig.column === 'duedate' ? sortConfig.direction : null}
+                                onSort={() => handleSort('duedate')}
+                            >
+                                Due Date
+                            </TableHead>
+                            <TableHead className="font-semibold text-xs text-center border-l border-crm-stroke-light py-3 px-6">
+                                Actions
+                            </TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {paginatedTasks.map((task) => {
+                            const priorityKey = task.priority?.toLowerCase() || 'medium';
+                            const pStyle = priorityStyles[priorityKey] || priorityStyles.medium;
+                            const statusKey = task.status?.toLowerCase().replace('-', '_') || 'to_do';
+                            const isUpdating = updatingId === task.id;
+                            const isDeleting = deletingId === task.id;
 
-                        return (
-                            <TableRow key={task.id} className={(isUpdating || isDeleting) ? "opacity-50 pointer-events-none" : ""}>
-                                <TableCell> 
-                                    <button 
-                                        onClick={() => onTaskClick(task)}
-                                        className="text-gray-900 hover:text-crm-primary-normal font-medium transition-colors cursor-pointer"
-                                    >
-                                        {task.title}
-                                    </button>
-                                </TableCell>
-                                <TableCell> {task.category || 'Follow Up'} </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center justify-left gap-2">
-                                        <Avatar className="h-8 w-8 items-center justify-center bg-crm-blue-normal/20 ">
-                                            <AvatarFallback className="text-crm-blue-normal">{task.assignee?.name.charAt(0) || 'U'}</AvatarFallback>
-                                        </Avatar>
-                                        <span className="text-sm text-gray-900">
-                                            {task.assignee?.name || 'Unassigned'}
+                            return (
+                                <TableRow key={task.id} className={(isUpdating || isDeleting) ? "opacity-50 pointer-events-none" : ""}>
+                                    <TableCell>
+                                        <button
+                                            onClick={() => onTaskClick(task)}
+                                            className="text-gray-900 hover:text-crm-primary-normal font-medium transition-colors cursor-pointer"
+                                        >
+                                            {task.title}
+                                        </button>
+                                    </TableCell>
+                                    <TableCell> {task.category || 'Follow Up'} </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center justify-left gap-2">
+                                            <Avatar className="h-8 w-8 items-center justify-center bg-crm-blue-normal/20 ">
+                                                <AvatarFallback className="text-crm-blue-normal">{task.assignee?.name.charAt(0) || 'U'}</AvatarFallback>
+                                            </Avatar>
+                                            <span className="text-sm text-gray-900">
+                                                {task.assignee?.name || 'Unassigned'}
+                                            </span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button className="flex items-center justify-center gap-1 focus:outline-none cursor-pointer group">
+                                                    <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors group-hover:border-crm-primary-normal/30 ${pStyle.badge}`}>
+                                                        <div className={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
+                                                        <span className="text-[12px] font-medium leading-none capitalize">
+                                                            {task.priority || 'Medium'}
+                                                        </span>
+                                                    </div>
+                                                    <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-crm-primary-normal transition-colors" />
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="center" className="min-w-40">
+                                                {Object.keys(priorityStyles).filter(k => k !== 'normal').map((p) => (
+                                                    <DropdownMenuItem
+                                                        key={p}
+                                                        onClick={() => handleInlineUpdate(task.id, 'priority', p)}
+                                                        className="capitalize"
+                                                    >
+                                                        <div className={`mr-2 h-2 w-2 rounded-full ${priorityStyles[p].dot}`} />
+                                                        {p}
+                                                    </DropdownMenuItem>
+                                                ))}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                    <TableCell>
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <button className="flex items-center justify-center gap-1 focus:outline-none cursor-pointer group">
+                                                    <div className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors group-hover:border-crm-primary-normal/30 ${statusStyles[statusKey] || statusStyles.to_do}`}>
+                                                        {formatStatusLabel(task.status || 'to_do')}
+                                                    </div>
+                                                    <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-crm-primary-normal transition-colors" />
+                                                </button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="center" className="min-w-[140px]">
+                                                {Object.keys(statusStyles).map((s) => (
+                                                    <DropdownMenuItem
+                                                        key={s}
+                                                        onClick={() => handleInlineUpdate(task.id, 'status', s)}
+                                                    >
+                                                        {formatStatusLabel(s)}
+                                                    </DropdownMenuItem>
+                                                ))}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                    <TableCell>
+                                        <span className="text-sm text-gray-700">
+                                            {task.duedate || 'No date'}
                                         </span>
-                                    </div>
-                                </TableCell>
-                                <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <button className="flex items-center justify-center gap-1 focus:outline-none cursor-pointer group">
-                                                <div className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 transition-colors group-hover:border-crm-primary-normal/30 ${pStyle.badge}`}>
-                                                    <div className={`h-1.5 w-1.5 rounded-full ${pStyle.dot}`} />
-                                                    <span className="text-[12px] font-medium leading-none capitalize">
-                                                        {task.priority || 'Medium'}
-                                                    </span>
-                                                </div>
-                                                <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-crm-primary-normal transition-colors" />
-                                            </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="center" className="min-w-40">
-                                            {Object.keys(priorityStyles).filter(k => k !== 'normal').map((p) => (
-                                                <DropdownMenuItem 
-                                                    key={p} 
-                                                    onClick={() => handleInlineUpdate(task.id, 'priority', p)}
-                                                    className="capitalize"
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center justify-center gap-1">
+                                            <AppTooltip message="Edit Task">
+                                                <button
+                                                    onClick={() => onTaskClick(task)}
+                                                    className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                                                 >
-                                                    <div className={`mr-2 h-2 w-2 rounded-full ${priorityStyles[p].dot}`} />
-                                                    {p}
-                                                </DropdownMenuItem>
-                                            ))}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                                <TableCell>
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <button className="flex items-center justify-center gap-1 focus:outline-none cursor-pointer group">
-                                                <div className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors group-hover:border-crm-primary-normal/30 ${statusStyles[statusKey] || statusStyles.to_do}`}>
-                                                    {formatStatusLabel(task.status || 'to_do')}
-                                                </div>
-                                                <ChevronDown className="h-3.5 w-3.5 text-gray-400 group-hover:text-crm-primary-normal transition-colors" />
-                                            </button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="center" className="min-w-[140px]">
-                                            {Object.keys(statusStyles).map((s) => (
-                                                <DropdownMenuItem 
-                                                    key={s} 
-                                                    onClick={() => handleInlineUpdate(task.id, 'status', s)}
+                                                    <Edit2 className="h-4 w-4" />
+                                                </button>
+                                            </AppTooltip>
+                                            <AppTooltip message="Delete Task">
+                                                <button
+                                                    onClick={() => handleDeleteTask(task)}
+                                                    disabled={isDeleting}
+                                                    className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                                                 >
-                                                    {formatStatusLabel(s)}
-                                                </DropdownMenuItem>
-                                            ))}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
-                                <TableCell>
-                                    <span className="text-sm text-gray-700">
-                                        {task.duedate || 'No date'}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    <div className="flex items-center justify-center gap-1">
-                                        <AppTooltip message="Edit Task">
-                                            <button 
-                                                onClick={() => onTaskClick(task)}
-                                                className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                                            >
-                                                <Edit2 className="h-4 w-4" />
-                                            </button>
-                                        </AppTooltip>
-                                        <AppTooltip message="Delete Task">
-                                            <button 
-                                                onClick={() => handleDeleteTask(task)}
-                                                disabled={isDeleting}
-                                                className="rounded p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                                            >
-                                                <Trash2 className="h-4 w-4" />
-                                            </button>
-                                        </AppTooltip>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
-        </div>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </AppTooltip>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
+            </div>
+            {sortedTasks.length > 5 && (
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalTaskPages}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={(page) => setCurrentPage(page)}
+                    onItemsPerPageChange={(newVal) => {
+                        setItemsPerPage(newVal);
+                        setCurrentPage(1);
+                    }}
+                />
+            )}
+        </>
     );
 }

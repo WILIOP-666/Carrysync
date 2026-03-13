@@ -16,13 +16,19 @@ export interface ActivityMetadata {
     to_stage_name?: string;
     recipients?: string[];
     cc?: string[];
+    task_id?: string;
+    status?: string;
+    priority?: string;
+    note_id?: string;
+    attachment_ids?: string[];
+    previous_activity_id?: string;
 }
 
 export interface Activity {
     id: string;
     application_id?: string;
     stage_id?: string;
-    type: 'stage_move' | 'note' | 'document' | 'email';
+    type: string; // Simplified to string as we now use granular Enum-based types
     title: string;
     description: string;
     created_at: string;
@@ -35,6 +41,13 @@ export interface Activity {
     attachments?: Attachment[];
 }
 
+export interface PaginationData {
+    current_page: number;
+    last_page: number;
+    total: number;
+    has_more: boolean;
+}
+
 export interface Stage {
     id: string;
     name: string;
@@ -44,8 +57,4 @@ export interface Stage {
     is_current: boolean;
     started_at?: string;
     completed_at?: string;
-}
-
-export interface StageWithActivities extends Stage {
-    activities: Activity[];
 }

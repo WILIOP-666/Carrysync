@@ -6,9 +6,11 @@ export function StageMoveActivity({ activity }: { activity: Activity }) {
         <>
             <div className="mb-3 flex items-start justify-between">
                 <div className="flex items-center gap-2">
-                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-blue-400 to-purple-400"></div>
+                    <div className="h-8 w-8 rounded-full bg-linear-to-br from-blue-400 to-purple-400 flex items-center justify-center text-white text-xs font-bold">
+                        {(activity.user?.name || 'U').charAt(0)}
+                    </div>
                     <div>
-                        <span className="text-sm font-medium text-gray-900">{activity.user.name}</span>
+                        <span className="text-sm font-medium text-gray-900">{activity.user?.name || 'Unknown User'}</span>
                         <span className="text-sm text-gray-500"> moved the stage</span>
                     </div>
                 </div>
