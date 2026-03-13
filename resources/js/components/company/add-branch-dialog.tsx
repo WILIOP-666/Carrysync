@@ -31,12 +31,8 @@ const initialFormData: BranchFormData = {
     state: '',
     city: '',
     zipcode: '',
-    contact_type: '',
-    phone_number: '',
-    is_prefered_number: true,
-    email_type: '',
-    email_address: '',
-    is_prefered_email: true,
+    phones: [{ contact_type: '', phone_code: '', phone_number: '', is_prefered: true }],
+    emails: [{ email_type: '', email_address: '', is_prefered: true }],
 };
 
 export function AddBranchDialog({
@@ -46,6 +42,14 @@ export function AddBranchDialog({
 }: AddBranchDialogProps) {
     const [formData, setFormData] = useState<BranchFormData>(initialFormData);
 
+    const handleDialogOpenChange = (nextOpen: boolean) => {
+        if (!nextOpen) {
+            setFormData(initialFormData);
+        }
+
+        onOpenChange(nextOpen);
+    };
+
     const handleSave = () => {
         onSave(formData);
         // Reset form after save
@@ -53,12 +57,11 @@ export function AddBranchDialog({
     };
 
     const handleCancel = () => {
-        onOpenChange(false);
-        setFormData(initialFormData);
+        handleDialogOpenChange(false);
     };
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleDialogOpenChange}>
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[800px]">
                 <DialogHeader>
                     <div className="flex items-center justify-between">

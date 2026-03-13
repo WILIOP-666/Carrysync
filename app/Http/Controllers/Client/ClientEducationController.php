@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\EducationBackground;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Validator;
 
 class ClientEducationController extends Controller
 {
@@ -50,29 +52,74 @@ class ClientEducationController extends Controller
 
     public function updateEnglishScore(Request $request)
     {
+        $scoreFields = ['listening', 'reading', 'writing', 'speaking', 'overall_score'];
+
+        $normalizedScores = collect($request->input('scores', []))
+            ->map(function ($score) use ($scoreFields) {
+                foreach ($scoreFields as $field) {
+                    if (!array_key_exists($field, $score) || $score[$field] === '' || $score[$field] === null) {
+                        $score[$field] = null;
+                    }
+                }
+
+                return $score;
+            })
+            ->all();
+
+        $request->merge([
+            'scores' => $normalizedScores,
+        ]);
+
         $request->validate([
             'client_id' => 'required|exists:clients,client_id', 
             'scores' => 'required|array',
+            'scores.*.english_test_id' => 'required|exists:master_english_tests,id',
+            'scores.*.listening' => 'nullable|decimal:0,2|gte:0|lte:999999.99',
+            'scores.*.reading' => 'nullable|decimal:0,2|gte:0|lte:999999.99',
+            'scores.*.writing' => 'nullable|decimal:0,2|gte:0|lte:999999.99',
+            'scores.*.speaking' => 'nullable|decimal:0,2|gte:0|lte:999999.99',
+            'scores.*.overall_score' => 'nullable|decimal:0,2|gte:0|lte:999999.99',
         ]);
 
-        foreach ($request->scores as $score) {
-            // Ambil hanya kolom nilai
-            $scoreValues = collect($score)->only([
-                'listening', 'reading', 'writing', 'speaking', 'overall_score'
-
-            ]);
-
-            // Cek apakah ada minimal satu kolom yang diisi user
+        foreach ($request->scores as $index => $score) {
+            $scoreValues = collect($score)->only($scoreFields);
             $hasAnyValue = $scoreValues->filter(fn($val) => $val !== '' && !is_null($val))->isNotEmpty();
 
-            if ($hasAnyValue) {
+            if (!$hasAnyValue) {
+                continue;
+            }
+
+            foreach ($scoreFields as $field) {
+                $value = $score[$field] ?? null;
+
+                if ($value === null) {
+                    continue;
+                }
+
+                $fieldValidator = Validator::make(
+                    [$field => (string) $value],
+                    [
+                        $field => ['regex:/^\d{1,6}(\.\d{1,2})?$/'],
+                    ],
+                    [
+                        "{$field}.regex" => ucfirst(str_replace('_', ' ', $field)) . ' must be a non-negative number with up to 6 digits and 2 decimals.',
+                    ],
+                );
+
+                if ($fieldValidator->fails()) {
+                    return back()->withErrors([
+                        "scores.$index.$field" => $fieldValidator->errors()->first($field),
+                    ]);
+                }
+            }
+
+            try {
                 \App\Models\EnglishTestScore::updateOrCreate(
                     [
                         'client_id' => $request->client_id,
-                        'english_test_id' => $score['english_test_id'], 
+                        'english_test_id' => $score['english_test_id'],
                     ],
                     [
-                        // Jika kosong, simpan sebagai null (agar muncul "-" di tabel nantinya)
                         'listening'     => $score['listening'] ?: null,
                         'reading'       => $score['reading'] ?: null,
                         'writing'       => $score['writing'] ?: null,
@@ -80,35 +127,88 @@ class ClientEducationController extends Controller
                         'overall_score' => $score['overall_score'] ?: null,
                     ]
                 );
+            } catch (QueryException $exception) {
+                report($exception);
+
+                return back()->withErrors([
+                    'scores' => 'English test scores must be between 0 and 999999.99 and cannot be negative.',
+                ]);
             }
         }
+
         return back();
     }
 
     public function updateOtherScore(Request $request)
     {
+        $normalizedScores = collect($request->input('scores', []))
+            ->map(function ($score) {
+                if (!array_key_exists('score', $score) || $score['score'] === '' || $score['score'] === null) {
+                    $score['score'] = null;
+                }
+
+                return $score;
+            })
+            ->all();
+
+        $request->merge([
+            'scores' => $normalizedScores,
+        ]);
+
         $request->validate([
             'client_id' => 'required|exists:clients,client_id', 
             'scores' => 'required|array',
+            'scores.*.other_test_id' => 'required|exists:master_other_tests,id',
+            'scores.*.score' => 'nullable|integer|gte:0|lte:2147483647',
         ]);
 
-        foreach ($request->scores as $score) {
-            // LOGIKA UTAMA: Jika score dikosongkan ('' atau null), hapus dari database
+        foreach ($request->scores as $index => $score) {
             if ($score['score'] === '' || $score['score'] === null) {
                 \App\Models\OtherTestScore::where('client_id', $request->client_id)
                     ->where('other_test_id', $score['other_test_id'])
                     ->delete();
             } else {
-                // Jika ada isinya, update atau buat baru
-                \App\Models\OtherTestScore::updateOrCreate(
+                $fieldValidator = Validator::make(
+                    ['score' => (string) $score['score']],
                     [
-                        'client_id' => $request->client_id,
-                        'other_test_id' => $score['other_test_id'], 
+                        'score' => ['regex:/^\d{1,10}$/'],
                     ],
                     [
-                        'score' => $score['score']
-                    ]
+                        'score.regex' => 'Score must be a non-negative whole number with up to 10 digits.',
+                    ],
                 );
+
+                if ($fieldValidator->fails()) {
+                    return back()->withErrors([
+                        "scores.$index.score" => $fieldValidator->errors()->first('score'),
+                    ]);
+                }
+
+                $numericScore = (int) $score['score'];
+
+                if ($numericScore > 2147483647) {
+                    return back()->withErrors([
+                        "scores.$index.score" => 'Score must be between 0 and 2147483647.',
+                    ]);
+                }
+
+                try {
+                    \App\Models\OtherTestScore::updateOrCreate(
+                        [
+                            'client_id' => $request->client_id,
+                            'other_test_id' => $score['other_test_id'], 
+                        ],
+                        [
+                            'score' => $numericScore
+                        ]
+                    );
+                } catch (QueryException $exception) {
+                    report($exception);
+
+                    return back()->withErrors([
+                        'scores' => 'Other test scores must be between 0 and 2147483647 and cannot be negative.',
+                    ]);
+                }
             }
         }
         return back();

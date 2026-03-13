@@ -17,11 +17,50 @@ interface FormState {
     scores: ScoreEntry[];
 }
 
+interface OtherTestMaster {
+    id: number;
+    name: string;
+}
+
+interface ExistingOtherScore {
+    other_test_id: number;
+    score?: string | number | null;
+}
+
 interface Props {
     clientId: number;
-    master_other_tests: any[];
-    existing_scores: any[];
+    master_other_tests: OtherTestMaster[];
+    existing_scores: ExistingOtherScore[];
     onClose: () => void;
+}
+
+const MAX_OTHER_SCORE = 2147483647;
+const MAX_OTHER_SCORE_DIGITS = 10;
+
+function sanitizeOtherScore(value: string): string {
+    if (value === '') {
+        return '';
+    }
+
+    const digitsOnly = value.replace(/\D/g, '').slice(0, MAX_OTHER_SCORE_DIGITS);
+
+    if (digitsOnly === '') {
+        return '';
+    }
+
+    const numericValue = Number(digitsOnly);
+
+    if (numericValue > MAX_OTHER_SCORE) {
+        return String(MAX_OTHER_SCORE);
+    }
+
+    return digitsOnly;
+}
+
+function preventInvalidIntegerKey(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (['-', '+', 'e', 'E', '.', ','].includes(event.key)) {
+        event.preventDefault();
+    }
 }
 
 export default function OtherScoreEdit({
@@ -55,8 +94,14 @@ export default function OtherScoreEdit({
                 showNotification('success', 'Other test scores updated successfully');
                 onClose();
             },
-            onError: () => {
-                showNotification('error', 'Failed to update other test scores');
+            onError: (err) => {
+                const firstError = Object.values(err)[0];
+                showNotification(
+                    'error',
+                    typeof firstError === 'string'
+                        ? firstError
+                        : 'Failed to update other test scores',
+                );
             },
         });
     };
@@ -92,14 +137,18 @@ export default function OtherScoreEdit({
                                     </Label>
 
                                     <NumberInput
-                                        step="0.01"
+                                        min="0"
+                                        max={String(MAX_OTHER_SCORE)}
+                                        step="1"
+                                        inputMode="numeric"
                                         value={score.score}
-                                        placeholder="0.00"
+                                        placeholder="0"
+                                        onKeyDown={preventInvalidIntegerKey}
                                         onChange={(e) => {
                                             const newScores = [...data.scores];
                                             newScores[index] = {
                                                 ...newScores[index],
-                                                score: e.target.value,
+                                                score: sanitizeOtherScore(e.target.value),
                                             };
                                             setData('scores', newScores);
                                         }}
