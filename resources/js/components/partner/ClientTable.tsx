@@ -47,7 +47,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 // ── Sortable columns ──────────────────────────────────────────────────────────
-type SortKey = "name" | "product" | "currentStage" | "addedOn" | "lastUpdate";
+type SortKey = "name" | "assignee" | "product" | "currentStage" | "addedOn" | "lastUpdate";
 
 function getValue(row: ApplicationRow, key: SortKey): string {
   return (row[key] as string) ?? "";
@@ -159,23 +159,7 @@ export function ClientTable({ applications }: ClientTableProps) {
     setPage(1);
   }
 
-  // ── Empty state ───────────────────────────────────────────────────────────
-  if (applications.length === 0) {
-    return (
-      <div className="bg-white rounded-lg border border-crm-stroke-light">
-        <div className="px-4 py-3 border-b border-crm-stroke-light">
-          <h3 className="text-sm font-semibold text-crm-grey-h1">Client List</h3>
-        </div>
-        <div className="flex items-center justify-center py-16">
-          <p className="text-sm text-crm-grey-h3">No applications found for this partner.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    // FIX 1: removed overflow-hidden so first/last row hover isn't clipped at the rounded corners.
-    // Instead, apply rounded corners only to specific cells to preserve the border radius visually.
     <div className="bg-white rounded-lg border border-crm-stroke-light">
       {/* Title + Filter bar */}
       <div className="px-4 border-b border-crm-stroke-light">
@@ -193,13 +177,12 @@ export function ClientTable({ applications }: ClientTableProps) {
         />
       </div>
 
-      {/* Table — overflow-hidden scoped only to the table area so pagination/legend aren't affected */}
       <div className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead sortable sortDirection={dirFor("name")} onSort={() => handleSort("name")}>Client Name</TableHead>
-              <TableHead>Assignee</TableHead>
+              <TableHead sortable sortDirection={dirFor("assignee")} onSort={() => handleSort("assignee")}>Assignee</TableHead>
               <TableHead sortable sortDirection={dirFor("product")} onSort={() => handleSort("product")}>Product</TableHead>
               <TableHead>Workflow</TableHead>
               <TableHead sortable sortDirection={dirFor("currentStage")} onSort={() => handleSort("currentStage")}>Current Stage</TableHead>
@@ -212,18 +195,11 @@ export function ClientTable({ applications }: ClientTableProps) {
           <TableBody>
             {paginated.length > 0 ? (
               paginated.map((row, rowIndex) => (
-                <TableRow
-                  key={row.id}
-                  className="hover:bg-gray-50"
-                >
-                  {/* Client Name */}
-                  <TableCell
-                    className={`font-medium text-crm-grey-h1 ${rowIndex === paginated.length - 1 ? 'rounded-bl-lg' : ''}`}
-                  >
+                <TableRow key={row.id} className="hover:bg-gray-50">
+                  <TableCell className={`font-medium text-crm-grey-h1 ${rowIndex === paginated.length - 1 ? 'rounded-bl-lg' : ''}`}>
                     {row.name}
                   </TableCell>
 
-                  {/* Assignee */}
                   <TableCell>
                     <div className="flex items-center gap-2">
                       {row.assignee_avatar ? (
@@ -241,10 +217,8 @@ export function ClientTable({ applications }: ClientTableProps) {
                     </div>
                   </TableCell>
 
-                  {/* Product */}
                   <TableCell>{row.product}</TableCell>
 
-                  {/* Workflow pills */}
                   <TableCell>
                     <div className="flex gap-1 flex-wrap max-w-[200px]">
                       {row.workflow.slice(0, 2).map((w, i) => (
@@ -263,19 +237,14 @@ export function ClientTable({ applications }: ClientTableProps) {
                     </div>
                   </TableCell>
 
-                  {/* Current Stage */}
                   <TableCell>{row.currentStage}</TableCell>
 
-                  {/* Status dots */}
                   <TableCell>
                     <StatusDots statuses={row.status} />
                   </TableCell>
 
-                  {/* Dates */}
                   <TableCell className="text-center">{row.addedOn}</TableCell>
-                  <TableCell
-                    className={`text-center ${rowIndex === paginated.length - 1 ? 'rounded-br-lg' : ''}`}
-                  >
+                  <TableCell className={`text-center ${rowIndex === paginated.length - 1 ? 'rounded-br-lg' : ''}`}>
                     {row.lastUpdate}
                   </TableCell>
                 </TableRow>
@@ -283,7 +252,9 @@ export function ClientTable({ applications }: ClientTableProps) {
             ) : (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center text-gray-500 text-sm">
-                  No clients match your filters.
+                  {applications.length === 0
+                    ? "No applications found for this partner."
+                    : "No clients match your filters."}
                 </TableCell>
               </TableRow>
             )}
@@ -291,7 +262,6 @@ export function ClientTable({ applications }: ClientTableProps) {
         </Table>
       </div>
 
-      {/* FIX 2: Legend now includes At Halt */}
       <div className="px-4 py-2.5 border-t border-crm-stroke-light bg-[#F9FAFB] flex flex-wrap gap-4">
         {Object.entries(STATUS_LABELS).map(([key, label]) => (
           <div key={key} className="flex items-center gap-1.5">
@@ -304,7 +274,6 @@ export function ClientTable({ applications }: ClientTableProps) {
         ))}
       </div>
 
-      {/* Pagination */}
       <Pagination
         currentPage={safePage}
         totalPages={totalPages}

@@ -16,7 +16,7 @@ export interface PartnerDocument {
 
 interface DocumentsTabProps {
     documents: PartnerDocument[];
-    cloudDocuments?: CloudDocument[];  // all docs from DB for NPS Cloud picker
+    cloudDocuments?: CloudDocument[];  // all docs from DB for Cloud picker
     partnerId: number;
 }
 
@@ -137,7 +137,7 @@ function AddDocumentButton({
                         className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
                     >
                         <Cloud className="h-4 w-4 text-gray-400" />
-                        NPS Cloud
+                        Cloud
                     </button>
                     <button
                         onClick={() => { setOpen(false); onLocalClick(); }}
