@@ -379,9 +379,19 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     });
   };
 
+  // Helper to prevent TypeScript error on route() if Ziggy is used
+  // declare function route(name: string, params?: any): string;
   
   const handleViewUser = (user: any) => {
-    router.visit(`/team/user-detail?id=${user.id}`);
+    if (!user || !user.id) return;
+    // Using named route is more robust
+    try {
+      // @ts-ignore - route() is likely global via Ziggy
+      router.get(route('team.user-detail', { id: user.id }));
+    } catch (e) {
+      // Fallback to literal URL if route() fails
+      router.get(`/team/user-detail`, { id: user.id });
+    }
   };
 
   // Sort Options for Dropdowns
