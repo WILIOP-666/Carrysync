@@ -656,21 +656,23 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
       />
 
       {/* MAKE USER INACTIVE MODAL */}
-      <MakeUserInactiveModal
-        isOpen={isInactiveModalOpen}
-        onClose={() => {
-          if (deactivationCallbacks) {
-            deactivationCallbacks.onCancel();
-          }
-          setIsInactiveModalOpen(false);
-          setUserToDeactivate(null);
-          setDeactivationCallbacks(null);
-        }}
-        onConfirm={handleConfirmInactive}
-        users={users}
-        userToDeactivate={userToDeactivate}
-        isLoading={false}
-      />
+      {isInactiveModalOpen && (
+        <MakeUserInactiveModal
+          isOpen={isInactiveModalOpen}
+          onClose={() => {
+            if (deactivationCallbacks) {
+              deactivationCallbacks.onCancel();
+            }
+            setIsInactiveModalOpen(false);
+            setUserToDeactivate(null);
+            setDeactivationCallbacks(null);
+          }}
+          onConfirm={handleConfirmInactive}
+          users={users}
+          userToDeactivate={userToDeactivate}
+          isLoading={false}
+        />
+      )}
     </AppLayout >
   );
 }
