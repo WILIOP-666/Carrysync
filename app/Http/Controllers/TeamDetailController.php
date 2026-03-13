@@ -25,12 +25,12 @@ class TeamDetailController extends Controller
         $stats = $this->getApplicationStats($user->id);
 
         return Inertia::render('team/detailTeam/index', [
-            'user'            => $this->formatUserData($user),
+            'user' => $this->formatUserData($user),
             'assignedClients' => $this->getAssignedClients($user->id),
-            'appInProgress'   => $stats['in_progress'],
-            'appCompleted'    => $stats['completed'],
-            'roles'           => Role::select('role_id', 'role_name')->get(),
-            'branches'        => OfficeBranch::select('office_branch_id', 'office_name')->get(),
+            'appInProgress' => $stats['in_progress'],
+            'appCompleted' => $stats['completed'],
+            'roles' => Role::select('role_id', 'role_name')->get(),
+            'branches' => OfficeBranch::select('office_branch_id', 'office_name')->get(),
         ]);
     }
 
@@ -45,19 +45,19 @@ class TeamDetailController extends Controller
         ]);
 
         return [
-            'id'        => $user->id,
-            'name'      => $user->name,
-            'email'     => $user->email,
-            'title'     => $user->title ?? 'Staff',
-            'avatar'    => $user->avatar,
-            'role_id'   => $user->roles->first()?->role_id,
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'title' => $user->title ?? 'Staff',
+            'avatar' => $user->avatar,
+            'role_id' => $user->roles->first()?->role_id,
             'branch_id' => $user->officeBranch?->office_branch_id,
-            'status'    => $user->status ?? 'Active',
+            'status' => $user->status ?? 'Active',
             'status_label' => [
                 'label' => $user->status ?? 'Active',
                 'color' => $this->getStatusColor($user->status ?? 'Active'),
             ],
-            'roles'  => $roles,
+            'roles' => $roles,
             'branch' => [
                 'label' => $user->officeBranch?->office_name ?? 'N/A',
                 'color' => $this->getBranchColor($user->officeBranch?->office_name ?? ''),
@@ -83,7 +83,7 @@ class TeamDetailController extends Controller
                 'branch' => $client->branch?->office_name ?? 'N/A',
                 'status' => $client->status ?? 'Active',
                 'createdAt' => $client->created_at?->format('Y-m-d') ?? '-',
-                'updatedAt' => $client->updated_at?->format('Y-m-d') ?? '-',    
+                'updatedAt' => $client->updated_at?->format('Y-m-d') ?? '-',
             ]);
     }
 
@@ -149,16 +149,14 @@ class TeamDetailController extends Controller
     public function updateAvatar(Request $request, User $user)
     {
         $request->validate([
-            'avatar' => 'required|image|mimes:jpeg,png,jpg,svg|max:1024',
+            'avatar' => 'required|image|mimes:jpeg,png,jpg|max:2048',
         ]);
 
         if ($request->hasFile('avatar')) {
-            // Delete old avatar if it exists and is stored in public/avatars
+            // Delete old avatar if it was previously uploaded (stored under /storage/)
             if ($user->avatar && str_contains($user->avatar, '/storage/avatars/')) {
-                $oldPath = str_replace('/storage/', '', $user->avatar);
-                if (Storage::disk('public')->exists($oldPath)) {
-                    Storage::disk('public')->delete($oldPath);
-                }
+                $oldPath = str_replace('/storage/', '', parse_url($user->avatar, PHP_URL_PATH));
+                Storage::disk('public')->delete($oldPath);
             }
 
             $path = $request->file('avatar')->store('avatars', 'public');

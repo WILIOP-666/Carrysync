@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useCallback } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -13,9 +13,12 @@ import {
 import Pagination from '@/components/ui/pagination';
 import { Separator } from '@/components/ui/separator';
 import { IconAssets } from '@/components/icon-assets';
-import { Camera, CameraOff, CheckCircle2 } from 'lucide-react';
+import { Camera, CheckCircle2, X, Upload, Loader2 } from 'lucide-react';
 import ResetPasswordForm from './ResetPasswordForm';
 import ProfileEditForm from './ProfileEditForm';
+
+// Helper to prevent TypeScript error on route()
+declare function route(name: string, params?: any): string;
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -105,6 +108,17 @@ export default function DetailTeam({ user, assignedClients, appInProgress, appCo
     const [clientPage, setClientPage] = useState(1);
     const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
 
+    // ── Avatar preview state ──────────────────────────────────────────────────
+    const [previewUrl, setPreviewUrl]   = useState<string | null>(null);
+    const [pendingFile, setPendingFile] = useState<File | null>(null);
+    const [uploading, setUploading]     = useState(false);
+    const [toastMsg, setToastMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+
+    const showToast = useCallback((type: 'error' | 'success', text: string) => {
+        setToastMsg({ type, text });
+        setTimeout(() => setToastMsg(null), 4000);
+    }, []);
+
     const handleSort = (key: string) => {
         setSortConfig((current) => {
             if (current?.key === key) {
@@ -151,38 +165,67 @@ export default function DetailTeam({ user, assignedClients, appInProgress, appCo
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const handleAvatarClick = () => {
-        fileInputRef.current?.click();
+        if (!uploading) fileInputRef.current?.click();
     };
 
+    // Step 1: File selected → show local preview, don't upload yet
     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        // Client-side validation
-        const maxSize = 1 * 1024 * 1024; // 1MB
-        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+        const maxSize = 2 * 1024 * 1024;
+        const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg'];
 
         if (file.size > maxSize) {
-            alert('File is too large. Max size is 1MB.');
+            showToast('error', 'Warning: File is too large. Max size is 2MB.');
             return;
         }
-
         if (!allowedTypes.includes(file.type)) {
-            alert('Invalid file type. Allowed types: PNG, JPEG, JPG, SVG.');
+            showToast('error', 'Warning: Invalid file type. Only PNG, JPG are allowed.');
             return;
         }
 
-        // Upload using Inertia router
-        router.post(route('users.avatar.update', { user: user.id }), {
-            avatar: file,
+        // Revoke old preview blob to avoid memory leaks
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+        setPreviewUrl(URL.createObjectURL(file));
+        setPendingFile(file);
+
+        // Reset the input so the same file can be re-selected
+        e.target.value = '';
+    };
+
+    const handleSaveAvatar = useCallback(() => {
+        if (!pendingFile) return;
+        setUploading(true);
+
+        router.post(`/users/${user.id}/avatar`, {
+            avatar: pendingFile,
         }, {
             forceFormData: true,
-            onSuccess: () => alert('Avatar updated successfully!'),
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                setPreviewUrl(null);
+                setPendingFile(null);
+                showToast('success', 'Avatar updated successfully.');
+            },
             onError: (errors) => {
                 const msg = Object.values(errors).flat().join('\n');
-                alert(msg || 'Failed to update avatar.');
+                showToast('error', msg || 'Failed to update avatar.');
+            },
+            onFinish: () => {
+                setUploading(false);
             }
         });
+    }, [pendingFile, user.id, showToast]);
+
+    // Cancel: discard preview without uploading
+    const handleCancelAvatar = () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
+        setPendingFile(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
 
@@ -197,6 +240,21 @@ export default function DetailTeam({ user, assignedClients, appInProgress, appCo
         <AppLayout breadcrumbs={[{ title: 'Team', href: '/users' }, { title: user.name, href: '#' }]}>
             <Head title={`${user.name} – Team Detail`} />
 
+            {/* Custom Toast Notification Overlay */}
+            {toastMsg && (
+                <div className="fixed top-20 right-8 z-100 flex items-center space-x-3 rounded-md bg-white p-4 shadow-xl border border-gray-200 animate-in slide-in-from-top-4 fade-in duration-300">
+                    {toastMsg.type === 'error' ? (
+                        <X className="h-5 w-5 text-red-500" />
+                    ) : (
+                        <CheckCircle2 className="h-5 w-5 text-green-500" />
+                    )}
+                    <span className="text-sm font-medium text-gray-800">{toastMsg.text}</span>
+                    <button onClick={() => setToastMsg(null)} className="ml-2 text-gray-400 hover:text-gray-600 focus:outline-none">
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
+            )}
+
             <div className="flex flex-col gap-6 p-6">
 
                 {/* ── TOP ROW ────────────────────────────────────────────── */}
@@ -206,34 +264,65 @@ export default function DetailTeam({ user, assignedClients, appInProgress, appCo
                     <div className="w-full lg:w-72 shrink-0 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col items-center py-8 px-6 gap-5">
 
                         {/* Avatar */}
-                        <div className="relative group cursor-pointer" onClick={handleAvatarClick}>
-                            <Avatar className="w-24 h-24 ring-4 ring-white shadow-md transition-transform group-hover:scale-105">
-                                {user.avatar && (
-                                    <AvatarImage src={user.avatar} alt={user.name} className="object-cover" />
-                                )}
-                                <AvatarFallback className={`text-2xl font-bold text-white ${getAvatarColour(user.name)}`}>
-                                    {getInitials(user.name)}
-                                </AvatarFallback>
-                            </Avatar>
+                        <div className="flex flex-col items-center gap-3">
+                            {/* Clickable avatar circle */}
+                            <div className="relative group cursor-pointer" onClick={handleAvatarClick}>
+                                <Avatar className="w-24 h-24 ring-4 ring-white shadow-md transition-transform group-hover:scale-105">
+                                    {/* Show local preview if pending, otherwise saved avatar */}
+                                    <AvatarImage
+                                        src={previewUrl ?? user.avatar ?? ''}
+                                        alt={user.name}
+                                        className="object-cover"
+                                    />
+                                    <AvatarFallback className={`text-2xl font-bold text-white ${getAvatarColour(user.name)}`}>
+                                        {getInitials(user.name)}
+                                    </AvatarFallback>
+                                </Avatar>
 
-                            {/* Status dot / Edit Avatar badge */}
-                            <div
-                                className={`absolute bottom-0 right-0 w-8 h-8 rounded-full border-[3px] bg-white shadow flex flex-col items-center justify-center transition-transform duration-200 group-hover:scale-110
-                                    ${user.status_label.label === 'Active' ? 'border-crm-primary-normal text-crm-primary-normal' : 'border-gray-400 text-gray-400'}
-                                `}
-                                title="Change avatar"
-                            >
-                                <Camera size={14} className="relative top-px" />
+                                {/* Camera badge */}
+                                <div
+                                    className={`absolute bottom-0 right-0 w-8 h-8 rounded-full border-2 bg-crm-primary-normal shadow flex items-center justify-center transition-transform duration-200 group-hover:scale-110
+                                        ${user.status_label.label === 'Active' ? 'border-crm-primary-normal text-white' : 'border-gray-400 text-white'}
+                                    `}
+                                    title="Change avatar"
+                                >
+                                    <Camera size={14} />
+                                </div>
+
+                                <input
+                                    type="file"
+                                    ref={fileInputRef}
+                                    onChange={handleAvatarChange}
+                                    className="hidden"
+                                    accept=".png,.jpg,.jpeg"
+                                />
                             </div>
 
-
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                onChange={handleAvatarChange}
-                                className="hidden"
-                                accept=".png,.jpg,.jpeg,.svg"
-                            />
+                            {/* Save / Cancel buttons — only shown when a file is pending */}
+                            {pendingFile && (
+                                <div className="flex flex-col items-center gap-2 w-full">
+                                    <p className="text-[11px] text-amber-600 font-medium text-center">Preview — not saved yet</p>
+                                    <div className="flex gap-2 w-full">
+                                        <button
+                                            onClick={handleCancelAvatar}
+                                            disabled={uploading}
+                                            className="flex-1 flex items-center justify-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                                        >
+                                            <X size={12} /> Cancel
+                                        </button>
+                                        <button
+                                            onClick={handleSaveAvatar}
+                                            disabled={uploading}
+                                            className="flex-1 flex items-center justify-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-crm-primary-normal text-white hover:opacity-90 transition-opacity disabled:opacity-50"
+                                        >
+                                            {uploading
+                                                ? <><Loader2 size={12} className="animate-spin" /> Saving...</>
+                                                : <><Upload size={12} /> Save Avatar</>
+                                            }
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         {/* Name + title */}

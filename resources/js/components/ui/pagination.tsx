@@ -104,7 +104,7 @@ export default function Pagination({
                             <SelectValue placeholder={itemsPerPage} />
                         </SelectTrigger>
                         <SelectContent>
-                            {Array.from(new Set([itemsPerPage, 3, 6, 9, 12, 15]))
+                            {Array.from(new Set([itemsPerPage, 10, 15, 20, 50, 100]))
                                 .sort((a, b) => a - b)
                                 .map(val => (
                                 <SelectItem key={val} value={String(val)} className="text-xs">
