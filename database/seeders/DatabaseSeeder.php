@@ -17,7 +17,7 @@ use App\Models\OfficeBranch;
 use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use Illuminate\Database\Seeder;
-use App\Models\Client;
+
 
 class DatabaseSeeder extends Seeder
 {
