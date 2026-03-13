@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { formatUTCDate } from '@/lib/utils/date';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import Pagination from '../../components/ui/pagination';
 
 interface Application {
@@ -186,6 +186,7 @@ export default function ApplicationsIndexPage() {
             date_to: range.to,
         });
     };
+    //-select table-//
 
     // ── Sort state ───────────────────────────────────────────────────────────
     const [sortColumn, setSortColumn] = React.useState<string | null>(null);
@@ -364,6 +365,17 @@ export default function ApplicationsIndexPage() {
         setShowModal(true);
     };
 
+    const handleDelete = (id: string) => {
+        if (window.confirm('Are you sure want to delete this application')) {
+            router.delete(`/applications/${id}`, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSelectedIds((prev) => prev.filter((selectedIds) => selectedIds !== id));
+                }
+            });
+        }
+    }
+
     const handleCloseModal = () => {
         setShowModal(false);
         setEditingId(null);
@@ -377,6 +389,31 @@ export default function ApplicationsIndexPage() {
             status: 'In Progress',
             startedDate: '',
         });
+    };
+
+    //--pagination--//
+
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const handleSelectAll = (checked: boolean) => {
+        if (checked) {
+            const pageIds = applications.map((app) => app.id);
+            setSelectedIds((prev) =>
+                Array.from(new Set([...prev, ...pageIds])),
+            );
+        } else {
+            const pageIds = applications.map((app) => app.id);
+            setSelectedIds((prev) =>
+                prev.filter((id) => !pageIds.includes(id)),
+            );
+        }
+    };
+
+    const handleSelectOne = (id: string, checked: boolean) => {
+        if (checked) {
+            setSelectedIds((prev) => [...prev, id]);
+        } else {
+            setSelectedIds((prev) => prev.filter((item) => item !== id));
+        }
     };
 
     return (
@@ -409,7 +446,17 @@ export default function ApplicationsIndexPage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>
-                                    <Checkbox />
+                                    <Checkbox
+                                        checked={
+                                            pagedRows.length > 0 &&
+                                            pagedRows.every((app) =>
+                                                selectedIds.includes(app.id),
+                                            )
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            handleSelectAll(!!checked)
+                                        }
+                                    />
                                 </TableHead>
                                 <TableHead
                                     sortable
@@ -483,7 +530,10 @@ export default function ApplicationsIndexPage() {
                                     className="hover:bg-gray-50"
                                 >
                                     <TableCell>
-                                        <Checkbox />
+                                        <Checkbox 
+                                        checked={selectedIds.includes(application.id)}
+                                        onCheckedChange={(checked) => handleSelectOne(application.id, !!checked)}
+                                        />
                                     </TableCell>
                                     <TableCell className="max-w-40">
                                         <a
@@ -492,9 +542,9 @@ export default function ApplicationsIndexPage() {
                                         >
                                             <span
                                                 className="truncate text-xs"
-                                                title={application.product}
+                                                title={application.applicationName}
                                             >
-                                                {application.product}
+                                                {application.applicationName}
                                             </span>
                                             <span
                                                 className="truncate text-[8px] text-crm-grey-h3"
@@ -596,7 +646,8 @@ export default function ApplicationsIndexPage() {
                                                     <Edit className="mr-2 h-4 w-4" />
                                                     Edit
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem className="text-red-600">
+                                                <DropdownMenuItem className="text-red-600"
+                                                onClick={() => handleDelete(application.id)}>
                                                     <Trash2 className="mr-2 h-4 w-4" />
                                                     Delete
                                                 </DropdownMenuItem>
