@@ -44,6 +44,8 @@ interface UserTableProps {
     newUserId?: number;
     currentPage: number;
     totalPages: number;
+    itemsPerPage: number;
+    onItemsPerPageChange: (items: number) => void;
     onPageChange: (page: number) => void;
     emptyStateVariant?: 'search' | 'pending' | 'registered';
 }
@@ -88,6 +90,8 @@ export default function UserTable({
     newUserId,
     currentPage,
     totalPages,
+    itemsPerPage,
+    onItemsPerPageChange,
     onPageChange,
     emptyStateVariant = 'search'
 }: UserTableProps) {
@@ -289,6 +293,8 @@ export default function UserTable({
             <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages > 0 ? totalPages : 1}
+                itemsPerPage={itemsPerPage}
+                onItemsPerPageChange={onItemsPerPageChange}
                 onPageChange={onPageChange}
                 className="border-t-0"
             />

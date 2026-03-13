@@ -1,44 +1,30 @@
 import AddPartnerModal from './create';
 import EditPartnerModal from './edit';
 import DeletePartnerButton from '@/components/DeletePartnerButton';
+import PartnerFilter from '@/components/partner/PartnerFilter';
+import type { ActiveFilter } from '@/components/partner/PartnerFilter';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link, usePage, router } from '@inertiajs/react';
 import HeaderContent from '@/components/ui/header-content';
 import type { Branch, DateFilterValue, DateRange } from '@/components/ui/header-content';
 import {
-    flexRender,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable,
-    type ColumnDef,
-    type RowSelectionState,
-    type SortingState,
-    type VisibilityState,
-} from '@tanstack/react-table';
-import {
-    Calendar,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
     Edit,
-    Eye,
-    Filter,
     Mail,
     MessageSquare,
     MoreHorizontal,
     Plus,
-    Search,
 } from 'lucide-react';
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import Pagination from '@/components/ui/pagination';
@@ -187,13 +173,7 @@ export default function Index() {
         else { setSortDir(null); setSortColumn(null); }
     };
 
-                                    <DeletePartnerButton
-                                        partnerId={row.original.partner_id}
-                                        partnerName={row.original.partner_name}
-                                        onSuccess={() => {
-                                            setIsOpen(false);
-                                        }}
-                                    />
+    const getSortDir = (col: string): SortDirection => (sortColumn === col ? sortDir : null);
 
     const filteredAndSorted = useMemo(() => {
         let result = [...partnersData];
