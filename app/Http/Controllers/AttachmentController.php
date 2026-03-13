@@ -252,4 +252,73 @@ class AttachmentController extends Controller
             'total' => $attachments->count(),
         ]);
     }
+
+    public function storeForPartner(Request $request, string $partnerId)
+    {
+        $request->validate([
+            'file' => 'required|file|max:10240',
+        ]);
+
+        return DB::transaction(function () use ($request, $partnerId) {
+            $file = $request->file('file');
+
+            $path = $file->store("partners/{$partnerId}/attachments", 'public');
+
+            Attachment::create([
+                'partner_id' => $partnerId,
+                'url'        => $path,
+                'file_name'  => $file->getClientOriginalName(),
+                'file_type'  => $file->getClientOriginalExtension(),
+                'file_size'  => $file->getSize(),
+                'mime_type'  => $file->getMimeType(),
+                'users_id'   => auth()->id(), // ← this might be the issue
+            ]);
+
+            return back()->with('success', 'Document uploaded.');
+        });
+    }
+
+    public function destroyForPartner(string $partnerId, string $attachmentId)
+    {
+        $attachment = Attachment::where('partner_id', $partnerId)
+            ->where('attachment_id', $attachmentId)
+            ->firstOrFail();
+
+        if (Storage::disk('public')->exists($attachment->url)) {
+            Storage::disk('public')->delete($attachment->url);
+        }
+
+        $attachment->delete();
+
+        return back()->with('success', 'Document deleted.');
+    }
+
+    public function downloadAllForPartner(string $partnerId)
+    {
+        $attachments = Attachment::where('partner_id', $partnerId)->get();
+
+        if ($attachments->isEmpty()) {
+            abort(404, 'No documents found.');
+        }
+
+        $zipFileName = "partner_{$partnerId}_documents_" . time() . '.zip';
+        $zipPath = storage_path("app/temp/{$zipFileName}");
+
+        if (!file_exists(storage_path('app/temp'))) {
+            mkdir(storage_path('app/temp'), 0755, true);
+        }
+
+        $zip = new \ZipArchive();
+        if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
+            foreach ($attachments as $attachment) {
+                $filePath = Storage::disk('public')->path($attachment->url);
+                if (file_exists($filePath)) {
+                    $zip->addFile($filePath, $attachment->file_name);
+                }
+            }
+            $zip->close();
+        }
+
+        return response()->download($zipPath, $zipFileName)->deleteFileAfterSend(true);
+    }
 }

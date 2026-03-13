@@ -20,13 +20,6 @@ interface PartnerFilterProps {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const PARTNER_TYPE_OPTIONS = [
-    'Individual',
-    'Organization',
-    'Agency',
-    'Institution',
-];
-
 const WORKFLOW_OPTIONS = [
     'Visa Service',
     'Australian Education',
@@ -65,10 +58,9 @@ interface CheckboxItemProps {
     label: string;
     checked: boolean;
     onChange: () => void;
-    dot?: string;
 }
 
-function CheckboxItem({ label, checked, onChange, dot }: CheckboxItemProps) {
+function CheckboxItem({ label, checked, onChange }: CheckboxItemProps) {
     return (
         <button
             onClick={onChange}
@@ -86,7 +78,6 @@ function CheckboxItem({ label, checked, onChange, dot }: CheckboxItemProps) {
                     </svg>
                 )}
             </span>
-            {dot && <span className={cn("h-2 w-2 rounded-full shrink-0", dot)} />}
             <span className="flex-1">{label}</span>
         </button>
     );
@@ -125,6 +116,9 @@ function FiltersDropdown({
 
     const toggleField = (key: string) =>
         setExpandedField(prev => (prev === key ? null : key));
+
+    // Text-based fields — both partner_type, city, country use search input
+    const TEXT_FIELDS = ['partner_type', 'city', 'country'];
 
     return (
         <div className="flex items-center gap-3">
@@ -174,6 +168,7 @@ function FiltersDropdown({
                                 const isExpanded = expandedField === key;
                                 const fieldIsActive = hasActiveValues(key);
                                 const activeValues = getFieldFilter(key)?.values ?? [];
+                                const isTextField = TEXT_FIELDS.includes(key);
 
                                 return (
                                     <div key={key}>
@@ -215,17 +210,49 @@ function FiltersDropdown({
                                         </button>
 
                                         {isExpanded && (
-                                            <div className="bg-[#FAFAFA] border-t border-[#F2F4F7] px-3 py-2 space-y-0.5">
+                                            <div className="bg-[#FAFAFA] border-t border-[#F2F4F7] px-3 py-2 space-y-1.5">
 
-                                                {/* Partner Type checkboxes */}
-                                                {key === 'partner_type' && PARTNER_TYPE_OPTIONS.map(opt => (
-                                                    <CheckboxItem
-                                                        key={opt}
-                                                        label={opt}
-                                                        checked={isValueChecked(key, opt)}
-                                                        onChange={() => onToggleValue(key, label, opt)}
-                                                    />
-                                                ))}
+                                                {/* Text search input for partner_type, city, country */}
+                                                {isTextField && (
+                                                    <>
+                                                        <div className="flex gap-2">
+                                                            <Input
+                                                                placeholder={`Type ${label.toLowerCase()}…`}
+                                                                className="h-8 text-sm"
+                                                                value={textInputs[key] ?? ''}
+                                                                onChange={e => setTextInputs(p => ({ ...p, [key]: e.target.value }))}
+                                                                onKeyDown={e => e.key === 'Enter' && onTextApply(key, label)}
+                                                                autoFocus
+                                                            />
+                                                            <Button
+                                                                size="sm"
+                                                                className="h-8 px-3 shrink-0"
+                                                                onClick={() => onTextApply(key, label)}
+                                                            >
+                                                                Apply
+                                                            </Button>
+                                                        </div>
+                                                        {/* Applied values as removable chips */}
+                                                        {activeValues.length > 0 && (
+                                                            <div className="flex flex-wrap gap-1 pt-0.5">
+                                                                {activeValues.map(v => (
+                                                                    <span
+                                                                        key={v}
+                                                                        className="inline-flex items-center gap-1 rounded-full bg-[#5555B6]/10 border border-[#5555B6]/20 px-2 py-0.5 text-xs text-[#5555B6]"
+                                                                    >
+                                                                        {v}
+                                                                        <button
+                                                                            onClick={() => onToggleValue(key, label, v)}
+                                                                            className="hover:text-red-500"
+                                                                        >
+                                                                            <X className="h-2.5 w-2.5" />
+                                                                        </button>
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </>
+                                                )}
 
                                                 {/* Workflow checkboxes */}
                                                 {key === 'workflow' && WORKFLOW_OPTIONS.map(opt => (
@@ -236,27 +263,6 @@ function FiltersDropdown({
                                                         onChange={() => onToggleValue(key, label, opt)}
                                                     />
                                                 ))}
-
-                                                {/* City / Country text + apply */}
-                                                {(key === 'city' || key === 'country') && (
-                                                    <div className="flex gap-2 pt-1 pb-0.5">
-                                                        <Input
-                                                            placeholder={`Type ${label.toLowerCase()}…`}
-                                                            className="h-8 text-sm"
-                                                            value={textInputs[key] ?? ''}
-                                                            onChange={e => setTextInputs(p => ({ ...p, [key]: e.target.value }))}
-                                                            onKeyDown={e => e.key === 'Enter' && onTextApply(key, label)}
-                                                            autoFocus
-                                                        />
-                                                        <Button
-                                                            size="sm"
-                                                            className="h-8 px-3 shrink-0"
-                                                            onClick={() => onTextApply(key, label)}
-                                                        >
-                                                            Apply
-                                                        </Button>
-                                                    </div>
-                                                )}
                                             </div>
                                         )}
                                     </div>

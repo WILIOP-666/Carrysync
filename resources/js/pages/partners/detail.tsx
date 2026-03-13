@@ -23,6 +23,8 @@ import { ConversationsTab } from "@/components/partner/ConversationsTab";
 import type { Conversation } from "@/components/partner/ConversationsTab";
 import { TasksTab } from "@/components/partner/TasksTab";
 import type { Task } from "@/components/partner/TasksTab";
+import { OtherInformationTab, type OtherInfo } from "@/components/partner/OtherInformationTab";
+import { PromotionsTab, type Promotion } from "@/components/partner/PromotionsTab";   
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, usePage } from "@inertiajs/react";
@@ -34,6 +36,7 @@ import {
   EnrolledIcon,
 } from "@/components/partner/Icons";
 import type { ProductRow } from "@/components/partner/ProductTable";
+import { router } from "@inertiajs/react";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -114,6 +117,8 @@ interface PageProps {
   invoices?: Invoice[];
   conversations?: Conversation[];
   tasks?: Task[];
+  otherInformation?: OtherInfo[];
+  promotions?: Promotion[];
   [key: string]: unknown;
 }
 
@@ -140,7 +145,7 @@ function ApplicationsTab({
         <StatCard icon={<ProgressIcon />} label="In Progress" value={String(stats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard icon={<CompletedIcon />} label="Completed" value={String(stats.completed)} iconBgColor="#75E0A7" />
         <StatCard icon={<DiscontinuedIcon />} label="Discontinued" value={String(stats.discontinued)} iconBgColor="#FF8372" />
-        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.enrolled)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Enrolled" value={String(stats.in_progress)} iconBgColor="#E6DA3D" />
       </div>
       <YearlyChart data={chartData} />
       <div className="max-h-[600px] overflow-y-auto">
@@ -171,7 +176,7 @@ function ProductsTab({
           value={String(productStats.total)}
           iconBgColor="#818CF8"
         />
-        <StatCard icon={<EnrolledIcon />} label="Total Enrolled" value={String(productStats.enrolled)} iconBgColor="#E6DA3D" />
+        <StatCard icon={<EnrolledIcon />} label="Total Enrolled" value={String(productStats.in_progress)} iconBgColor="#E6DA3D" />
         <StatCard icon={<ProgressIcon />} label="Total In Progress" value={String(productStats.in_progress)} iconBgColor="#FAB55B" />
         <StatCard
           icon={
@@ -211,6 +216,8 @@ function TabContent({
   invoices,
   conversations,
   tasks,
+  otherInformation,
+  promotions,
 }: {
   activeTab: string;
   applications: ApplicationRow[];
@@ -233,6 +240,8 @@ function TabContent({
   invoices: Invoice[];
   conversations: Conversation[];
   tasks: Task[];
+  otherInformation?: OtherInfo[];
+  promotions?: Promotion[];
 }) {
   if (activeTab === "Applications") {
     return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
@@ -272,8 +281,13 @@ function TabContent({
       <NotesTermsTab
         notes={notes}
         partnerId={partnerId}
-        onDelete={(id) => console.log("Delete note", id)}
-        onEdit={(note) => console.log("Edit note", note)}
+        onDelete={(id) => {
+          if (!confirm("Delete this note?")) return;
+          router.delete(`/partners/${partnerId}/notes/${id}`, {
+            preserveScroll: true,
+          });
+        }}
+        onEdit={(note) => console.log("Edit note", note)} // edit is handled inside AddNoteModal already
       />
     );
   }
@@ -299,6 +313,12 @@ function TabContent({
   if (activeTab === "Tasks") {
     return <TasksTab tasks={tasks} partnerId={partnerId} />;
   }
+  if (activeTab === "Other Information") {
+    return <OtherInformationTab items={otherInformation} partnerId={partnerId} />;
+  }
+  if (activeTab === "Promotions") {
+    return <PromotionsTab promotions={promotions} partnerId={partnerId} />;
+  }
   return <ComingSoon tabName={activeTab} />;
 }
 
@@ -319,6 +339,8 @@ export default function show() {
   const invoices: Invoice[] = (props.invoices as Invoice[]) ?? [];
   const conversations: Conversation[] = (props.conversations as Conversation[]) ?? [];
   const tasks: Task[] = (props.tasks as Task[]) ?? [];
+  const otherInformation: OtherInfo[] = (props.otherInformation as OtherInfo[]) ?? [];
+  const promosion: Promotion[] = (props.promosion as Promotion[]) ?? [];
   const [activeTab, setActiveTab] = useState("Applications");
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
@@ -368,6 +390,7 @@ export default function show() {
             invoices={invoices}
             conversations={conversations}
             tasks={tasks}
+            otherInformation={otherInformation}
           />
         </div>
       </div>
