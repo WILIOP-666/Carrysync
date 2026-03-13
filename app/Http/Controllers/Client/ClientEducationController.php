@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Client;
 
+use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\EducationBackground;
 
@@ -15,8 +16,8 @@ class ClientEducationController extends Controller
             'institution_id'  => 'required|exists:institutions,id',   // Relasi ke tabel institutions
             'subject_area_id' => 'required|exists:subject_areas,id', // Relasi ke tabel subject_areas
             'course_start'    => 'required|date',
-            'course_end'      => 'required|date',
-            'academic_score'  => 'required|numeric',
+            'course_end'      => 'nullable|date',
+            'academic_score'  => 'nullable|numeric',
         ]);
 
         // 2. Hubungkan dengan ID Client
@@ -37,8 +38,8 @@ class ClientEducationController extends Controller
             'institution_id'  => 'required|exists:institutions,id',
             'subject_area_id' => 'required|exists:subject_areas,id',
             'course_start'    => 'required|date',
-            'course_end'      => 'required|date',
-            'academic_score'  => 'required|numeric',
+            'course_end'      => 'nullable|date',
+            'academic_score'  => 'nullable|numeric',
         ]);
 
         $education = \App\Models\EducationBackground::findOrFail($id);

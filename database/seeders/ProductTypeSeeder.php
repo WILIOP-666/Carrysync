@@ -10,7 +10,7 @@ class ProductTypeSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('product_types')->insert([
+        $data = [
             ['type' => 'Course', 'master_category_id' => 1],
             ['type' => 'Short Course', 'master_category_id' => 1],
             ['type' => 'Higher Education Course', 'master_category_id' => 1],
@@ -42,6 +42,15 @@ class ProductTypeSeeder extends Seeder
             ['type' => 'Internal Service', 'master_category_id' => 13],
             ['type' => 'External Service', 'master_category_id' => 13],
 
-        ]);
+        ];
+
+        foreach ($data as $item) {
+            DB::table('product_types')->updateOrInsert(
+                [
+                    'type'               => $item['type'],
+                    'master_category_id' => $item['master_category_id']
+                ]
+            );
+        }
     }
 }

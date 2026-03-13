@@ -111,7 +111,7 @@
             <div class="content">
                 <!-- Logo -->
                 <div class="logo-container">
-                     <img src="https://interlace.com.au/wp-content/themes/aus-consultancy/assets/img/logo/copywrite_logo_interlace.png" alt="Interlace Studies" class="logo" style="height: 32px;">
+                     <img src="https://interlace.com.au/wp-content/themes/aus-consultancy/assets/img/logo/copywrite_logo_interlace.png" alt="Interlace Studies" class="logo" border="0" style="height: 32px; display: inline-block; border: none; outline: none; text-decoration: none; pointer-events: none; user-select: none; -webkit-user-drag: none;">
                 </div>
 
                 <!-- Main Heading -->

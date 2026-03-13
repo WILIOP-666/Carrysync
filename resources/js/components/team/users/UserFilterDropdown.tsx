@@ -131,7 +131,7 @@ export default function UserFilterDropdown({
                         className={cn(
                             "relative flex items-center gap-2 px-4 py-2 rounded-lg border text-sm font-medium transition-colors duration-150 select-none",
                             activeCount > 0
-                                ? "border-crm-primary-normal text-crm-primary-normal bg-white hover:bg-crm-dropdown-focused-sel"
+                                ? "border-crm-primary-normal text-crm-primary-normal bg-white hover:bg-crm-selected-table"
                                 : "border-crm-stroke-hard text-crm-grey-h2 bg-white hover:bg-crm-selected-table"
                         )}
                     >
@@ -144,7 +144,7 @@ export default function UserFilterDropdown({
 
                         {/* Red badge */}
                         {activeCount > 0 && (
-                            <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-md">
+                            <span className="absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full bg-crm-danger-500 text-[10px] font-bold text-white shadow-md">
                                 {activeCount}
                             </span>
                         )}
@@ -155,7 +155,7 @@ export default function UserFilterDropdown({
                 <PopoverContent
                     align="start"
                     sideOffset={8}
-                    className="w-[240px] p-0 z-50 rounded-xl border border-crm-stroke-light bg-white shadow-xl overflow-hidden"
+                    className="w-[240px] p-0 z-10 rounded-xl border border-crm-stroke-light bg-white shadow-xl overflow-hidden"
                 >
                     {/* Panel header */}
                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-crm-stroke-light bg-crm-selected-table">
@@ -189,7 +189,7 @@ export default function UserFilterDropdown({
                                         className={cn(
                                             "w-full flex items-center justify-between px-4 py-3 text-sm text-left transition-colors duration-100",
                                             "hover:bg-crm-selected-table",
-                                            isExpanded && "bg-crm-dropdown-focused-sel",
+                                            isExpanded && "bg-crm-selected-table",
                                         )}
                                     >
                                         <span className={cn(
@@ -209,9 +209,9 @@ export default function UserFilterDropdown({
                                                     role="button"
                                                     tabIndex={0}
                                                     onClick={e => { e.stopPropagation(); removeField(key); }}
-                                                    className="p-0.5 rounded hover:bg-red-50 transition-colors"
+                                                    className="p-0.5 rounded hover:bg-crm-danger-50 transition-colors"
                                                 >
-                                                    <X className="h-3.5 w-3.5 text-crm-primary-normal hover:text-red-500" />
+                                                    <X className="h-3.5 w-3.5 text-crm-primary-normal hover:text-crm-danger-500" />
                                                 </span>
                                             )}
                                             <ChevronDown className={cn(
@@ -223,53 +223,55 @@ export default function UserFilterDropdown({
 
                                     {/* Checkbox sub-panel */}
                                     {isExpanded && (
-                                        <div className="bg-crm-grey-backdrop border-t border-crm-stroke-light px-3 py-2 space-y-0.5">
+                                        <div className="bg-crm-grey-backdrop border-t border-crm-stroke-light">
+                                            <div className="px-3 py-2 max-h-[260px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-crm-stroke-hard [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full space-y-0.5">
 
-                                            {/* Role checkboxes */}
-                                            {key === 'role' && sortedRoles.map((role: any) => (
-                                                <CheckboxItem
-                                                    key={role.role_name}
-                                                    label={role.role_name}
-                                                    checked={selectedRoles.includes(role.role_name)}
-                                                    onChange={() => toggleArrayElement(setSelectedRoles, role.role_name)}
-                                                    badgeStyle={badgeStyles[role.color] || "bg-crm-grey-backdrop text-crm-grey-h2"}
-                                                />
-                                            ))}
-
-                                            {/* Branch checkboxes */}
-                                            {key === 'branch' && sortedBranches.map((branch: any) => {
-                                                const branchName = branch.office_name || branch.branch_name;
-                                                return (
+                                                {/* Role checkboxes */}
+                                                {key === 'role' && sortedRoles.map((role: any) => (
                                                     <CheckboxItem
-                                                        key={branchName}
-                                                        label={branchName}
-                                                        checked={selectedBranches.includes(branchName)}
-                                                        onChange={() => toggleArrayElement(setSelectedBranches, branchName)}
-                                                        badgeStyle={badgeStyles[branch.color] || "bg-crm-grey-backdrop text-crm-grey-h2"}
+                                                        key={role.role_name}
+                                                        label={role.role_name}
+                                                        checked={selectedRoles.includes(role.role_name)}
+                                                        onChange={() => toggleArrayElement(setSelectedRoles, role.role_name)}
+                                                        badgeStyle={badgeStyles[role.color] || badgeStyles.gray || "bg-white border border-crm-stroke-light text-crm-grey-h2"}
                                                     />
-                                                );
-                                            })}
+                                                ))}
 
-                                            {/* Status checkboxes */}
-                                            {key === 'status' && statusOptions.map((statusVal: string) => {
-                                                // Map statusColorMap ('green', 'red', 'orange') to Tailwind background dots
-                                                const colorKey = statusColorMap[statusVal] || 'gray';
-                                                let dotClass = 'bg-crm-grey-h5';
-                                                if (colorKey === 'green') dotClass = 'bg-green-500';
-                                                if (colorKey === 'orange') dotClass = 'bg-orange-500';
-                                                if (colorKey === 'red') dotClass = 'bg-red-500';
+                                                {/* Branch checkboxes */}
+                                                {key === 'branch' && sortedBranches.map((branch: any) => {
+                                                    const branchName = branch.office_name || branch.branch_name;
+                                                    return (
+                                                        <CheckboxItem
+                                                            key={branchName}
+                                                            label={branchName}
+                                                            checked={selectedBranches.includes(branchName)}
+                                                            onChange={() => toggleArrayElement(setSelectedBranches, branchName)}
+                                                            badgeStyle={badgeStyles[branch.color] || badgeStyles.gray || "bg-white border border-crm-stroke-light text-crm-grey-h2"}
+                                                        />
+                                                    );
+                                                })}
 
-                                                return (
-                                                    <CheckboxItem
-                                                        key={statusVal}
-                                                        label={statusVal}
-                                                        checked={selectedStatus.includes(statusVal)}
-                                                        onChange={() => toggleArrayElement(setSelectedStatus, statusVal)}
-                                                        dot={dotClass}
-                                                    />
-                                                )
-                                            })}
+                                                {/* Status checkboxes */}
+                                                {key === 'status' && statusOptions.map((statusVal: string) => {
+                                                    // Map statusColorMap ('green', 'red', 'orange') to Tailwind background dots
+                                                    const colorKey = statusColorMap[statusVal] || 'gray';
+                                                    let dotClass = 'bg-crm-grey-h5';
+                                                    if (colorKey === 'green') dotClass = 'bg-crm-success-500';
+                                                    if (colorKey === 'yellow' || colorKey === 'orange') dotClass = 'bg-crm-warning-500';
+                                                    if (colorKey === 'red') dotClass = 'bg-crm-danger-500';
 
+                                                    return (
+                                                        <CheckboxItem
+                                                            key={statusVal}
+                                                            label={statusVal}
+                                                            checked={selectedStatus.includes(statusVal)}
+                                                            onChange={() => toggleArrayElement(setSelectedStatus, statusVal)}
+                                                            dot={dotClass}
+                                                        />
+                                                    )
+                                                })}
+
+                                            </div>
                                         </div>
                                     )}
                                 </div>
@@ -280,14 +282,16 @@ export default function UserFilterDropdown({
             </Popover>
 
             {/* ── Clear filters link ── */}
-            {activeCount > 0 && (
-                <button
-                    onClick={onClearAll}
-                    className="text-sm font-medium text-[#5555B6] hover:text-[#3333A0] transition-colors"
-                >
-                    Clear filters
-                </button>
-            )}
-        </div>
+            {
+                activeCount > 0 && (
+                    <button
+                        onClick={onClearAll}
+                        className="text-sm font-medium text-crm-primary-normal hover:text-crm-primary-dark-hover transition-colors"
+                    >
+                        Clear filters
+                    </button>
+                )
+            }
+        </div >
     );
 }

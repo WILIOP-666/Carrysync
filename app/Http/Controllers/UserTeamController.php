@@ -178,13 +178,7 @@ class UserTeamController extends Controller
                 \Illuminate\Support\Facades\Log::info('UserTeamController::store - Invitation Email Sent');
             });
 
-            // Hitung halaman terakhir agar user langsung melihat data yang baru diinput
-            $totalUsers = User::count();
-            $perPage = 8;
-            $lastPage = ceil($totalUsers / $perPage);
-
-            return redirect()
-                ->route('users.index', ['page' => $lastPage])
+            return redirect()->back()
                 ->with('success', 'User invited successfully')
                 ->with('new_user_id', $newUserId); // Kirim ID untuk highlight baris tabel
 
@@ -214,13 +208,14 @@ class UserTeamController extends Controller
             // Update status to Pending if Expired
             if ($user->status === 'Expired') {
                 $user->status = 'Pending';
+                $user->created_at = now(); // Reset 12-hour expiration clock
                 $user->save();
-                \Illuminate\Support\Facades\Log::info("Status updated to Pending.");
+                \Illuminate\Support\Facades\Log::info("Status updated to Pending and timer reset.");
             } else {
-                // Just touch timestamp for Pending users to refresh their "cycle" ? 
-                // Or just keep it as is. The plan said "Update status to Pending if Expired".
-                $user->touch(); 
-                \Illuminate\Support\Facades\Log::info("User touched (Pending).");
+                // Refresh their "cycle" for Pending users
+                $user->created_at = now(); // Reset 12-hour expiration clock
+                $user->save(); 
+                \Illuminate\Support\Facades\Log::info("User touched (Pending) and timer reset.");
             }
 
             // Generate URL
@@ -252,66 +247,123 @@ class UserTeamController extends Controller
      */
     public function update(Request $request, User $user)
     {
+        // ---------------------------------------------------------
+        // Single-field Update Logic (e.g., from Dropdown Menu in Table)
+        // ---------------------------------------------------------
+        if ($request->has('field') && $request->has('value')) {
+            $validated = $request->validate([
+                'field' => 'required|in:role,branch,status',
+                'value' => 'required|string',
+                'assignee_id' => 'nullable|exists:users,id',
+            ]);
+
+            $field = $validated['field'];
+            $value = $validated['value'];
+
+            DB::transaction(function () use ($user, $field, $value, $request) {
+                if ($field === 'role') {
+                    $role = Role::where('role_name', $value)->firstOrFail();
+
+                    // Sync role: detach all and attach new one to ensure single primary role
+                    // Maintain branch association from existing pivot or user default
+                    $currentBranchId = $user->office_branch_id;
+
+                    $user->roles()->sync([
+                        $role->role_id => ['office_branch_id' => $currentBranchId]
+                    ]);
+
+                    // Backward compatibility
+                    $user->role_id = $role->role_id;
+                    $user->save();
+                } elseif ($field === 'branch') {
+                    $branch = OfficeBranch::where('office_name', $value)->firstOrFail();
+
+                    // Update user main branch
+                    $user->office_branch_id = $branch->office_branch_id;
+                    $user->save();
+
+                    // Update all existing pivot records for this user to new branch
+                    foreach ($user->roles as $role) {
+                        $user->roles()->updateExistingPivot($role->role_id, [
+                            'office_branch_id' => $branch->office_branch_id
+                        ]);
+                    }
+                } elseif ($field === 'status') {
+                    if ($value === 'Inactive' && $request->has('assignee_id')) {
+                        $assigneeId = $request->input('assignee_id');
+                        
+                        if ($assigneeId) {
+                            // Reassign Clients
+                            \App\Models\Client::where('assignee_id', $user->id)
+                                ->update(['assignee_id' => $assigneeId]);
+
+                            // Reassign Tasks
+                            \App\Models\Task::where('assignee_id', $user->id)
+                                ->update(['assignee_id' => $assigneeId]);
+                                
+                            \Illuminate\Support\Facades\Log::info("UserTeamController::update - Reassigned assets from User {$user->id} to User {$assigneeId}");
+                        }
+                    }
+
+                    $user->status = $value;
+                    $user->save();
+                }
+            });
+
+            return redirect()->back()->with('success', 'User updated successfully');
+        }
+
+        // ---------------------------------------------------------
+        // Full-record Update Logic (e.g., from Edit Modal)
+        // ---------------------------------------------------------
+        if ($request->has('branch') && trim($request->input('branch')) === '') {
+            $request->merge(['branch' => null]);
+        }
+
         $validated = $request->validate([
-            'field' => 'required|in:role,branch,status',
-            'value' => 'required|string',
-            'assignee_id' => 'nullable|exists:users,id',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'title' => 'nullable|string|max:255',
+            'role' => 'required|string|exists:roles,role_name',
+            'branch' => 'nullable|string|exists:office_branches,office_name',
+            'status' => 'required|string',
         ]);
 
-        $field = $validated['field'];
-        $value = $validated['value'];
+        try {
+            DB::transaction(function () use ($validated, $user) {
+                // 1. Resolve Role
+                $role = Role::where('role_name', $validated['role'])->firstOrFail();
 
-        DB::transaction(function () use ($user, $field, $value, $request) {
-            if ($field === 'role') {
-                $role = Role::where('role_name', $value)->firstOrFail();
-
-                // Sync role: detach all and attach new one to ensure single primary role
-                // Maintain branch association from existing pivot or user default
-                $currentBranchId = $user->office_branch_id;
-
-                $user->roles()->sync([
-                    $role->role_id => ['office_branch_id' => $currentBranchId]
-                ]);
-
-                // Backward compatibility
-                $user->role_id = $role->role_id;
-                $user->save();
-            } elseif ($field === 'branch') {
-                $branch = OfficeBranch::where('office_name', $value)->firstOrFail();
-
-                // Update user main branch
-                $user->office_branch_id = $branch->office_branch_id;
-                $user->save();
-
-                // Update all existing pivot records for this user to new branch
-                foreach ($user->roles as $role) {
-                    $user->roles()->updateExistingPivot($role->role_id, [
-                        'office_branch_id' => $branch->office_branch_id
-                    ]);
-                }
-            } elseif ($field === 'status') {
-                if ($value === 'Inactive' && $request->has('assignee_id')) {
-                    $assigneeId = $request->input('assignee_id');
-                    
-                    if ($assigneeId) {
-                        // Reassign Clients
-                        \App\Models\Client::where('assignee_id', $user->id)
-                            ->update(['assignee_id' => $assigneeId]);
-
-                        // Reassign Tasks
-                        \App\Models\Task::where('assignee_id', $user->id)
-                            ->update(['assignee_id' => $assigneeId]);
-                            
-                        \Illuminate\Support\Facades\Log::info("UserTeamController::update - Reassigned assets from User {$user->id} to User {$assigneeId}");
+                // 2. Resolve Branch
+                $branchId = null;
+                if (!empty($validated['branch'])) {
+                    $branch = OfficeBranch::where('office_name', $validated['branch'])->first();
+                    if ($branch) {
+                        $branchId = $branch->office_branch_id;
                     }
                 }
 
-                $user->status = $value;
+                // 3. Update User Data
+                $user->name = $validated['name'];
+                $user->email = $validated['email'];
+                $user->title = $validated['title'] ?? null;
+                $user->status = $validated['status'];
+                $user->role_id = $role->role_id;
+                $user->office_branch_id = $branchId;
                 $user->save();
-            }
-        });
 
-        return redirect()->back()->with('success', 'User updated successfully');
+                // 4. Update Pivot Table
+                $user->roles()->sync([
+                    $role->role_id => ['office_branch_id' => $branchId]
+                ]);
+            });
+
+            return redirect()->back()->with('success', 'User updated successfully');
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('UserTeamController::update(full) - Exception', ['message' => $e->getMessage()]);
+            return redirect()->back()->with('error', 'Failed to update user: ' . $e->getMessage())->withInput();
+        }
     }
 
     /**
@@ -319,7 +371,14 @@ class UserTeamController extends Controller
      */
     public function destroy(string $id)
     {
-    // Placeholder for future implementation
+        try {
+            $user = User::findOrFail($id);
+            $user->delete();
+            return redirect()->back()->with('success', 'User deleted successfully.');
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error("Failed to delete user ID {$id}: " . $e->getMessage());
+            return redirect()->back()->with('error', 'Failed to delete user.');
+        }
     }
 
     /**

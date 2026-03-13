@@ -14,7 +14,8 @@ class PartnerBranch extends Model
     protected $fillable = [
         'branch_name', 
         'email', 
-        'country', 
+        'country',
+        'state',
         'city',
         'partner_id',
     ];
@@ -26,4 +27,9 @@ class PartnerBranch extends Model
     public function products() {
         return $this->hasMany(Products::class, 'partner_branch_id');
     }
+
+    public function contacts()
+    {
+        return $this->hasMany(PartnerContact::class, 'branch_id', 'partner_branch_id');
+    } 
 }

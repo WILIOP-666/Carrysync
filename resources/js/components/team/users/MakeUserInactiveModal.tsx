@@ -135,7 +135,7 @@ export default function MakeUserInactiveModal({
                                             <SelectItem key={user.id} value={user.id.toString()}>
                                                 <div className="flex items-center gap-2">
                                                     {user.avatar ? (
-                                                        <img src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full object-cover" />
+                                                        <img loading="lazy" src={user.avatar} alt={user.name} className="w-5 h-5 rounded-full object-cover" />
                                                     ) : (
                                                         <div className="w-5 h-5 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-600">
                                                             {user.name.charAt(0)}

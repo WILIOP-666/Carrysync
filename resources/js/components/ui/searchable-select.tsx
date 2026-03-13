@@ -108,9 +108,9 @@ const SearchableSelect = ({
             {/* TRIGGER */}
             <div
                 onClick={() => setIsOpen(!isOpen)}
-                className={`flex items-center justify-between w-full h-9 px-2 bg-white border border-blue-500 ring-2 ring-blue-100 rounded shadow-sm cursor-pointer transition-all`}
+                className={`flex items-center justify-between w-full h-9 px-3 bg-white border ${isOpen ? 'border-crm-primary-normal ring-2 ring-crm-primary-normal/20' : 'border-crm-stroke-hard hover:border-crm-primary-normal/50'} rounded shadow-sm cursor-pointer transition-all`}
             >
-                <span className={`text-[15px] ${displayValue !== placeholder ? 'text-gray-900' : 'text-gray-400'}`}>
+                <span className={`text-sm ${displayValue !== placeholder ? 'text-crm-grey-h1 font-medium' : 'text-crm-grey-muted-text'}`}>
                     {displayValue}
                 </span>
             </div>
@@ -123,7 +123,7 @@ const SearchableSelect = ({
                             ref={inputRef}
                             type="text"
                             placeholder={searchPlaceholder}
-                            className="w-full pl-9 pr-3 h-10 text-sm bg-white border border-gray-200 rounded-md focus:outline-none focus:border-[#5c5c9a]"
+                            className="w-full pl-9 pr-3 h-9 text-sm text-crm-grey-h1 placeholder:text-crm-grey-muted-text bg-white border border-crm-stroke-hard rounded-md focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal transition-shadow"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                             onKeyDown={handleKeyDown}
@@ -149,9 +149,9 @@ const SearchableSelect = ({
                                         setHighlightedIndex(index);
                                     }}
                                     onClick={() => handleSelect(opt)}
-                                    className={`px-3 py-2.5 text-sm font-medium rounded-md cursor-pointer transition-colors hover:bg-gray-50 ${(value === opt || highlightedIndex === index) ? 'bg-[#F4F4F8]' : ''}`}
+                                    className={`px-3 py-2 text-sm rounded-md cursor-pointer transition-colors ${(value === opt || highlightedIndex === index) ? 'bg-crm-selected-table/50' : 'hover:bg-crm-grey-backdrop'}`}
                                 >
-                                    <span className={value === opt ? 'font-bold text-gray-900' : 'text-gray-700'}>
+                                    <span className={value === opt ? 'font-medium text-crm-primary-normal' : 'text-crm-grey-h1'}>
                                         {opt}
                                     </span>
                                 </div>

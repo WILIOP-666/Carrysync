@@ -7,36 +7,61 @@ use App\Models\Workflow;
 use App\Models\MasterCategory;
 use App\Models\PartnerType;
 use App\Models\PartnerBranch;
+use App\Models\PartnerAgreement;
+use App\Models\PartnerContact;
 use App\Models\Application;
 use App\Models\Product;
+use App\Models\Attachment;
+use App\Models\Appointment;
+use App\Models\Notes;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Carbon;
 
 class PartnersController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $partners = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+            ->withCount([
+                'products',
+                'applications as enrolled'    => fn($q) => $q->where('status', 'enrolled'),
+                'applications as in_progress' => fn($q) => $q->where('status', 'in_progress'),
+            ])
             ->get()
             ->map(function ($partner) {
                 return [
-                    'partner_id' => $partner->partner_id,
-                    'partner_name' => $partner->partner_name,
-                    'email' => $partner->email,
-                    'sync' => 'Auto Synced',
-                    'workflows' => $partner->workflows,
-                    'partner_type' => $partner->partnerType->type ?? 'N/A',
-                    'country' => $partner->country,
-                    'city' => $partner->city,
-                    'products' => 0,
-                    'enrolled' => 0,
-                    'in_progress' => 0,
-                    'added_from' => $partner->created_at->format('Y-m-d'),
+                    'partner_id'                      => $partner->partner_id,
+                    'partner_name'                    => $partner->partner_name,
+                    'email'                           => $partner->email,
+                    'phone'                           => $partner->phone,
+                    'currency'                        => $partner->currency,
+                    'country'                         => $partner->country,
+                    'state'                           => $partner->state,
+                    'city'                            => $partner->city,
+                    'street'                          => $partner->street,
+                    'zip'                             => $partner->zip,
+                    'fax'                             => $partner->fax,
+                    'website'                         => $partner->website,
+                    'master_category_id'              => (string) $partner->master_category_id,
+                    'partner_type_id'                 => (string) $partner->partner_type_id,
+                    'partner_type'                    => $partner->partnerType?->type,
+                    'bussiness_registration_number'   => $partner->bussiness_registration_number,
+                    'commission_report'               => (bool) $partner->commission_report,
+                    'url'                             => $partner->url,
+                    'sync'                            => $partner->sync,
+                    'workflows'                       => $partner->workflows,
+                    'partner_branches'                => $partner->partnerBranches,
+                    'products'                        => $partner->products_count,
+                    'enrolled'                        => $partner->enrolled,
+                    'in_progress'                     => $partner->in_progress,
+                    'added_from'                      => $partner->added_from,
                 ];
             });
 
@@ -46,9 +71,35 @@ class PartnersController extends Controller
                 'value' => (string) $w->workflow_id,
                 'label' => $w->workflow_name,
             ]);
+
+        $masterCategories = MasterCategory::all()->map(fn($c) => [
+            'value' => (string) $c->master_category_id,
+            'label' => $c->category,
+        ]);
+
+        $partnerTypes = PartnerType::all()->map(fn($t) => [
+            'value' => (string) $t->partner_type_id,
+            'label' => $t->type,
+        ]);
+
+        $branches = PartnerBranch::select('partner_branch_id as id', 'branch_name as name')
+            ->distinct()
+            ->get();
+
+        $filters = [
+            'branch'    => $request->get('branch'),
+            'date'      => $request->get('date'),
+            'date_from' => $request->get('date_from'),
+            'date_to'   => $request->get('date_to'),
+        ];
+
         return Inertia::render('partners/index', [
-            'partnersData' => $partners,
-            'workflows' => $workflows,
+            'partnersData'     => $partners,
+            'workflows'        => $workflows,
+            'masterCategories' => $masterCategories,
+            'partnerTypes'     => $partnerTypes,
+            'branches'         => $branches,
+            'filters'          => $filters,
         ]);
     }
 
@@ -121,6 +172,7 @@ class PartnersController extends Controller
             'branches.*.branch_name' => 'required|string|max:255',
             'branches.*.email' => 'required|email|max:255',
             'branches.*.country' => 'required|string|max:255',
+            'branches.*.state' => 'required|string|max:255',
             'branches.*.city' => 'required|string|max:255',
             
         ]);
@@ -164,12 +216,12 @@ class PartnersController extends Controller
     }
 
     /**
-     * Display the specified resource.
+     * Display the specified resource. 
      * Loads the partner with all related data needed for the detail page.
      */
     public function show(string $id)
     {
-        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory'])
+        $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory','agreement', ])
             ->findOrFail($id);
 
         // -------------------------------------------------------------------
@@ -301,12 +353,91 @@ class PartnersController extends Controller
                 'website'      => $partner->website,
                 'url'          => $partner->url ? Storage::url($partner->url) : null,
                 'workflows'    => $partner->workflows->pluck('workflow_name')->toArray(),
+                'partner_branches' => $partner->partnerBranches,
             ],
             'applications' => $applications,
             'stats'        => $stats,
             'chartData'    => $chartData,
             'products'     => $this->getProducts($id),
             'productStats' => $this->getProductStats($id),
+
+            'superAgents' => User::all()->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->name,
+            ]),
+
+            'contacts' => $partner->contacts()->with('branch')->get()->map(fn($c) => [
+                'contact_id'   => $c->contact_id,
+                'first_name'   => explode(' ', $c->name, 2)[0],
+                'last_name'    => explode(' ', $c->name, 2)[1] ?? '',
+                'email'        => $c->email,
+                'phone'        => $c->phone,
+                'fax'          => $c->fax,
+                'department'   => $c->department,
+                'position'     => $c->position,
+                'branch'       => $c->branch?->branch_name,
+                'contact_type' => $c->is_primary ? 'Primary Contact' : 'Secondary',
+            ]),
+
+            'branchOptions' => $partner->partnerBranches->map(fn($b) => [
+                'value' => (string) $b->partner_branch_id,
+                'label' => $b->branch_name,
+            ]),
+
+            'agreement' => $partner->agreement ? [
+                'contract_expiry_date'  => $partner->agreement->contract_expiry_date
+                    ? Carbon::parse($partner->agreement->contract_expiry_date)->format('d-m-Y')
+                    : '',
+                'representing_regions'  => $partner->agreement->representing_regions ?? [],
+                'commission_percentage' => $partner->agreement->commission_percentage ?? '0.00',
+                'default_super_agent'   => (string) ($partner->agreement->default_super_agent_id ?? ''),
+            ] : null,
+
+            'notes' => $partner->notes()->with('createdBy')->get()->map(fn($n) => [
+                'id'                        => $n->note_id,
+                'title'                     => $n->title,
+                'description'               => $n->description ?? '',
+                'last_modified_by_initials' => $n->createdBy
+                                                ? strtoupper(substr($n->createdBy->name, 0, 1))
+                                                : 'U',
+                'last_modified_at'          => $n->updated_at->format('d M Y'),
+            ]), 
+
+            'documents' => $partner->attachments()->get()->map(fn($a) => [
+                'id'   => $a->attachment_id,
+                'name' => $a->file_name,
+                'size' => $a->formatted_size ?? number_format($a->file_size / 1024, 1) . ' KB',
+                'url'  => Storage::url($a->url),
+                'type' => $a->file_type,
+            ]),
+
+            'cloudDocuments' => [],
+
+            'appointments' => $partner->appointments()->with('assignee')->get()->map(fn($a) => [
+                'id'          => $a->appointment_id,
+                'title'       => $a->title,
+                'client_name' => $a->client_name,
+                'related_to'  => ucfirst($a->related_to),
+                'timezone'    => $a->timezone,
+                'date'        => $a->date->format('Y-m-d'),
+                'time'        => \Carbon\Carbon::parse($a->time)->format('H:i'),
+                'status'      => ucfirst($a->status),
+                'description' => $a->description ?? '',
+                'meeting_url' => $a->meeting_url,
+                'invitees'    => $a->invitees ?? [],
+                'avatars'     => collect($a->invitees ?? [])
+                                    ->map(fn($id) => strtoupper(substr(User::find($id)?->name ?? '?', 0, 1)))
+                                    ->values()
+                                    ->toArray(),
+                'extra_count' => max(0, count($a->invitees ?? []) - 3),
+            ]),
+
+            'inviteeOptions' => User::all()->map(fn($u) => [
+                'value' => (string) $u->id,
+                'label' => $u->name,
+            ]),
+
+            
         ]);
     }
 
@@ -458,7 +589,7 @@ class PartnersController extends Controller
             'branches.*.branch_name' => 'required|string|max:255',
             'branches.*.email' => 'required|email|max:255',
             'branches.*.country' => 'required|string|max:255',
-            'branches.*.state' => 'nullable|string|max:255',  // ← added state
+            'branches.*.state' => 'nullable|string|max:255',
             'branches.*.city' => 'required|string|max:255',
         ]);
 
@@ -568,5 +699,245 @@ class PartnersController extends Controller
             return redirect()->route('partners.index')
                 ->with('error', 'Failed to delete partner: ' . $e->getMessage());
         }
+    }
+
+    public function storeAgreement(Request $request, string $partner)
+    {
+        dd($request->all());
+
+        $validated = $request->validate([
+            'contract_expiry_date'   => 'nullable|string',
+            'representing_regions'   => 'nullable|array',
+            'commission_percentage'  => 'nullable|numeric|min:0|max:100',
+            'default_super_agent_id' => 'nullable|exists:users,id',
+        ]);
+
+        // ← Convert DD-MM-YYYY to YYYY-MM-DD before storing
+        if (!empty($validated['contract_expiry_date'])) {
+            $validated['contract_expiry_date'] = Carbon::createFromFormat('d-m-Y', $validated['contract_expiry_date'])->format('Y-m-d');
+        }
+
+        PartnerAgreement::updateOrCreate(
+            ['partner_id' => $partner],
+            $validated
+        );
+
+        return back()->with('success', 'Agreement saved.');
+    }
+
+    public function updateAgreement(Request $request, string $partner)
+    {
+
+        $validated = $request->validate([
+            'contract_expiry_date'   => 'nullable|string',
+            'representing_regions'   => 'nullable|array',
+            'commission_percentage'  => 'nullable|numeric|min:0|max:100',
+            'default_super_agent_id' => 'nullable|exists:users,id',
+        ]);
+
+        // ← Convert DD-MM-YYYY to YYYY-MM-DD before storing
+        if (!empty($validated['contract_expiry_date'])) {
+            $validated['contract_expiry_date'] = Carbon::createFromFormat('d-m-Y', $validated['contract_expiry_date'])->format('Y-m-d');
+        }
+
+        $result = PartnerAgreement::updateOrCreate(
+            ['partner_id' => $partner],
+            $validated
+        );
+
+        return back()->with('success', 'Agreement updated.');
+    }
+
+    public function storeContact(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'name'       => 'required|string|max:255',
+            'email'      => 'required|email|max:255',
+            'branch_id'  => 'required|exists:partner_branches,partner_branch_id',
+            'phone'      => 'nullable|string|max:50',
+            'fax'        => 'nullable|string|max:50',
+            'department' => 'nullable|string|max:255',
+            'position'   => 'nullable|string|max:255',
+            'is_primary' => 'boolean',
+        ]);
+
+        // Demote existing primary before setting a new one
+        if (!empty($validated['is_primary'])) {
+            PartnerContact::where('partner_id', $partnerId)
+                ->update(['is_primary' => false]);
+        }
+
+        PartnerContact::create([...$validated, 'partner_id' => $partnerId]);
+
+        return back()->with('success', 'Contact added.');
+    }
+
+    public function destroyContact(string $partnerId, string $contactId)
+    {
+        PartnerContact::where('partner_id', $partnerId)
+            ->where('contact_id', $contactId)
+            ->delete();
+
+        return back()->with('success', 'Contact deleted.');
+    }
+
+    public function storeNote(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        Notes::create([
+            'partner_id'  => $partnerId,
+            'title'       => $validated['title'],
+            'description' => $validated['description'] ?? '',
+            'created_by'  => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Note added.');
+    }
+
+    public function updateNote(Request $request, string $partnerId, string $noteId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        Notes::where('partner_id', $partnerId)
+            ->where('note_id', $noteId)
+            ->update($validated);
+
+        return back()->with('success', 'Note updated.');
+    }
+
+    public function destroyNote(string $partnerId, string $noteId)
+    {
+        Notes::where('partner_id', $partnerId)
+            ->where('note_id', $noteId)
+            ->delete();
+
+        return back()->with('success', 'Note deleted.');
+    }
+
+    public function storeAppointment(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'client_name' => 'required|string|max:255',
+            'timezone'    => 'required|string|max:100',
+            'date'        => 'required|date_format:Y-m-d',
+            'time'        => 'required|date_format:H:i',
+            'description' => 'nullable|string',
+            'related_to'  => 'required|in:Client,Partner',
+            'invitees'    => 'nullable|array',
+            'invitees.*'  => 'exists:users,id',
+            'meeting_url' => 'nullable|url',
+        ]);
+
+        Appointment::create([
+            ...$validated,
+            'partner_id'  => $partnerId,
+            'assignee_id' => auth()->id(),
+            'related_to'  => strtolower($validated['related_to']),
+            'status'      => 'Upcoming',
+        ]);
+
+        return back()->with('success', 'Appointment created.');
+    }
+
+    public function storeFollowUp(Request $request, string $partnerId, string $appointmentId)
+    {
+        $validated = $request->validate([
+            'type'     => 'required|in:immediate,monthly,quarterly,custom',
+            'timezone' => 'required_if:type,custom|nullable|string|max:100',
+            'date'     => 'required_if:type,custom|nullable|date_format:Y-m-d',
+            'time'     => 'required_if:type,custom|nullable|date_format:H:i',
+        ]);
+
+        // Get the original appointment
+        $original = Appointment::where('partner_id', $partnerId)
+            ->where('appointment_id', $appointmentId)
+            ->firstOrFail();
+
+        // Calculate the follow-up date based on type
+        $baseDate = \Carbon\Carbon::parse($original->date);
+
+        $followUpDate = match($validated['type']) {
+            'immediate'  => $baseDate->copy()->addWeek(),
+            'monthly'    => $baseDate->copy()->addMonth(),
+            'quarterly'  => $baseDate->copy()->addMonths(3),
+            'custom'     => \Carbon\Carbon::parse($validated['date']),
+            default      => $baseDate->copy()->addWeek(),
+        };
+
+        $followUpTime = $validated['type'] === 'custom'
+            ? $validated['time']
+            : $original->time;
+
+        $followUpTimezone = $validated['type'] === 'custom'
+            ? $validated['timezone']
+            : $original->timezone;
+
+        // Create a new appointment as the follow-up
+        Appointment::create([
+            'partner_id'   => $partnerId,
+            'client_name'  => $original->client_name,
+            'title'        => 'Follow-up: ' . $original->title,
+            'timezone'     => $followUpTimezone,
+            'date'         => $followUpDate->format('Y-m-d'),
+            'time'         => $followUpTime,
+            'description'  => 'Follow-up appointment for: ' . $original->title,
+            'related_to'   => $original->related_to,
+            'assignee_id'  => auth()->id(),
+            'status'       => 'Upcoming',
+            'invitees'     => $original->invitees,
+        ]);
+
+        // Mark original as having a follow-up (optional — update status if needed)
+        return back()->with('success', 'Follow-up appointment scheduled.');
+    }
+
+    public function updateAppointment(Request $request, string $partnerId, string $appointmentId)
+    {
+        $validated = $request->validate([
+            'title'       => 'sometimes|required|string|max:255',
+            'client_name' => 'sometimes|required|string|max:255',
+            'timezone'    => 'sometimes|required|string|max:100',
+            'date'        => 'sometimes|required|date_format:Y-m-d',
+            'time'        => 'sometimes|required|date_format:H:i',
+            'description' => 'nullable|string',
+            'status'      => 'sometimes|in:Upcoming,Completed,Cancelled',
+            'invitees'    => 'nullable|array',
+            'meeting_url' => 'nullable|url',
+            'reschedule_reason' => 'sometimes|nullable|string',
+        ]);
+
+        // Extra check: if rescheduling, date+time must be in the future
+        if (isset($validated['date']) && isset($validated['time'])) {
+            $scheduled = \Carbon\Carbon::createFromFormat(
+                'Y-m-d H:i',
+                "{$validated['date']} {$validated['time']}"
+            );
+            if ($scheduled->isPast()) {
+                return back()->withErrors(['date' => 'Rescheduled time must be in the future.']);
+            }
+        }
+
+        Appointment::where('partner_id', $partnerId)
+            ->where('appointment_id', $appointmentId)
+            ->update($validated);
+
+        return back()->with('success', 'Appointment updated.');
+    }
+
+    public function destroyAppointment(string $partnerId, string $appointmentId)
+    {
+        Appointment::where('partner_id', $partnerId)
+            ->where('appointment_id', $appointmentId)
+            ->delete();
+
+        return back()->with('success', 'Appointment deleted.');
     }
 }

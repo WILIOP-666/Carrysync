@@ -228,7 +228,7 @@ export default function RolePermissionsTable({
                                         </div>
 
                                         <div>
-                                            <div className="font-bold text-crm-grey-h1 text-base">{module.name}</div>
+                                            <div className="font-bold text-crm-grey-h1 text-sm">{module.name}</div>
                                             <div
                                                 className="text-sm text-crm-blue-normal hover:text-crm-blue-dark-hover flex items-center gap-1 hover:underline mt-1 font-medium"
                                             >
@@ -271,7 +271,7 @@ export default function RolePermissionsTable({
                                     <div className="bg-white border-t border-crm-stroke-hard px-2 pb-4 pt-2">
                                         {module.permissions.map(perm => (
                                             <div key={perm.id} className="flex items-center justify-between py-3 border-b border-crm-stroke-light last:border-0 hover:bg-crm-hover-table-selection rounded px-2 transition-colors">
-                                                <div className="text-sm font-medium text-crm-grey-h2 pl-10">
+                                                <div className="text-xs font-medium text-crm-grey-h2 pl-10">
                                                     {perm.name}
                                                 </div>
                                                 <div className="flex items-center">

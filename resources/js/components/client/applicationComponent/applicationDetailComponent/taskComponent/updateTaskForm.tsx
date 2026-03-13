@@ -183,7 +183,7 @@ export default function UpdateTaskForm({
                                 <span className="text-[10px] font-semibold text-crm-grey-h4 uppercase tracking-wider">Client Info</span>
                                 <div className="flex items-center gap-2">
                                     {task?.client_avatar ? (
-                                        <img src={task.client_avatar} className="h-5 w-5 rounded-full object-cover" />
+                                        <img loading="lazy" src={task.client_avatar} className="h-5 w-5 rounded-full object-cover" />
                                     ) : (
                                         <div className="h-5 w-5 rounded-full bg-linear-to-br from-orange-400 to-red-400 flex items-center justify-center text-[8px] text-white font-bold">
                                             {task?.client_name?.charAt(0) || 'N'}
@@ -204,7 +204,7 @@ export default function UpdateTaskForm({
                                 <span className="text-[10px] font-medium text-crm-grey-h4 italic">Added By:</span>
                                 <div className="flex items-center gap-2">
                                     {task?.creator_avatar ? (
-                                        <img src={task.creator_avatar} className="h-5 w-5 rounded-full object-cover" />
+                                        <img loading="lazy" src={task.creator_avatar} className="h-5 w-5 rounded-full object-cover" />
                                     ) : (
                                         <div className="h-5 w-5 rounded-full bg-linear-to-br from-indigo-400 to-purple-400 flex items-center justify-center text-[8px] text-white font-bold">
                                             {task?.creator_name?.charAt(0) || 'R'}
