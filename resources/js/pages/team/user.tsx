@@ -379,6 +379,11 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     });
   };
 
+  
+  const handleViewUser = (user: any) => {
+    router.visit(`/team/user-detail?id=${user.id}`);
+  };
+
   // Sort Options for Dropdowns
   const sortedRoles = [...initialRoles].sort((a, b) => {
     const idxA = roleOrder.indexOf(a.role_name); // Assuming role_name is the key
@@ -530,7 +535,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 <div className="w-2 h-2 rounded-full bg-crm-warning-500"></div>
                 <h3 className="text-sm font-semibold text-crm-warning-700">Pending & Expired Users</h3>
                 {sortedPendingUsers.length > 0 && (
-                  <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-warning-600 rounded-full border border-crm-warning-200">
+                  <span className="text-xs leading-none flex items-center justify-center min-h-6 h-6 px-1 bg-white text-crm-warning-600 rounded-full border border-crm-warning-200">
                     {sortedPendingUsers.length}
                   </span>
                 )}
@@ -546,6 +551,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 statusOptions={statusOptions}
                 onUpdateUser={handleUpdateUser}
                 onResendInvitation={handleResendInvitation}
+                onView={handleViewUser}
                 onEdit={handleEditUser}
                 onDeleteUser={handleDeleteUserClick}
                 currentPage={pendingPage}
@@ -563,7 +569,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 <div className="w-2 h-2 rounded-full bg-crm-primary-normal"></div>
                 <h3 className="text-sm font-semibold text-crm-grey-h1">Registered Users</h3>
                 {sortedRegisteredUsers.length > 0 && (
-                  <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
+                  <span className="text-xs leading-none flex items-center justify-center min-w-6 h-6 px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
                     {sortedRegisteredUsers.length}
                   </span>
                 )}
@@ -579,6 +585,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 statusOptions={statusOptions}
                 onUpdateUser={handleUpdateUser}
                 onResendInvitation={handleResendInvitation}
+                onView={handleViewUser}
                 onEdit={handleEditUser}
                 onDeleteUser={handleDeleteUserClick}
                 currentPage={registeredPage}

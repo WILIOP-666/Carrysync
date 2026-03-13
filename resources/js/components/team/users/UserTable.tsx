@@ -37,6 +37,8 @@ interface UserTableProps {
     statusOptions?: string[];
     onUpdateUser?: (id: number, field: string, value: string) => void;
     onResendInvitation?: (id: number) => void;
+    /** Callback fired when the "View" action is clicked - used to navigate to the user detail page */
+    onView?: (user: User) => void;
     onEdit?: (user: User) => void;
     onDeleteUser?: (user: User) => void;
     newUserId?: number;
@@ -82,6 +84,7 @@ export default function UserTable({
     statusOptions = [],
     onUpdateUser,
     onResendInvitation,
+    onView,
     onEdit,
     onDeleteUser,
     newUserId,
@@ -251,8 +254,10 @@ export default function UserTable({
                                                     ) : (
                                                         <>
                                                             <DropdownMenuItem
-                                                                className="cursor-pointer opacity-50 pointer-events-none"
-                                                                onClick={() => { /* View Logic */ }}
+                                                                className="cursor-pointer"
+                                                                onClick={() => {
+                                                                    onView?.(user);
+                                                                }}
                                                             >
                                                                 <Eye className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
                                                                 View

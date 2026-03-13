@@ -29,6 +29,7 @@ use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
 use App\Http\Controllers\DocumentationController;
+use App\Http\Controllers\TeamDetailController;
 
 Route::get('/', function () {
     return auth()->check()
@@ -60,7 +61,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{user}', [UserTeamController::class, 'update'])->name('update');
         Route::post('/{user}/resend', [UserTeamController::class, 'resendInvitation'])->name('resend');
         Route::delete('/{user}', [UserTeamController::class, 'destroy'])->name('destroy');
+        Route::get('/user/detail', [TeamDetailController::class, 'show'])->name('show');
+        Route::post('/{user}/avatar', [TeamDetailController::class, 'updateAvatar'])->name('avatar.update');
+        Route::put('/{user}/reset-password', [UserController::class, 'resetPassword'])->name('reset-password');
     });
+
+    Route::get('/team/user-detail', [TeamDetailController::class, 'show'])->name('team.user-detail');
 
     // Roles Management
     Route::prefix('roles')->name('roles.')->group(function () {
