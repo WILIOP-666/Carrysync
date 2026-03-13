@@ -37,6 +37,7 @@ interface PageProps {
 }
 
 function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps) {
+    const DEFAULT_ITEMS_PER_PAGE = 10;
     const [openAddRole, setOpenAddRole] = useState(false);
     const [openEditRole, setOpenEditRole] = useState(false);
     const [openManagePermissions, setOpenManagePermissions] = useState(false);
@@ -48,7 +49,7 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
     // Sorting & Pagination State
     const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 10;
+    const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
 
     // Header Content Filter State
     const [selectedBranch, setSelectedBranch] = useState<string>('all');
@@ -70,6 +71,11 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
 
     const handleDateRangeChange = (range: DateRange) => {
         setDateRange(range);
+        setCurrentPage(1);
+    };
+
+    const handleItemsPerPageChange = (items: number) => {
+        setItemsPerPage(items);
         setCurrentPage(1);
     };
 
@@ -170,10 +176,10 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
         return data;
     }, [roles, sortConfig, searchQuery]);
 
-    const totalPages = Math.ceil(processedData.length / ITEMS_PER_PAGE);
+    const totalPages = Math.ceil(processedData.length / itemsPerPage);
     const paginatedData = processedData.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
     );
 
     const generatePagination = () => {
@@ -373,7 +379,7 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
                             setSearchQuery={setSearchQuery}
                             handleEdit={handleEdit}
                             handleDelete={handleDelete}
-                            ITEMS_PER_PAGE={ITEMS_PER_PAGE}
+                            ITEMS_PER_PAGE={itemsPerPage}
                         />
                     </div>
 
@@ -382,6 +388,8 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
                         <Pagination
                             currentPage={currentPage}
                             totalPages={totalPages}
+                            itemsPerPage={itemsPerPage}
+                            onItemsPerPageChange={handleItemsPerPageChange}
                             onPageChange={setCurrentPage}
                         />
                     </div>
