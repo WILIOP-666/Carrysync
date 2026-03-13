@@ -25,9 +25,9 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->enum('related_to', ['client','partner']);
             $table->unsignedBigInteger('assignee_id');
-            $table->json('invitees')->nullable()->after('description');
-            $table->string('meeting_url')->nullable()->after('invitees');
-            $table->enum('status', ['Upcoming', 'Completed', 'Cancelled'])->default('Upcoming')->after('meeting_url');
+            $table->json('invitees')->nullable();
+            $table->string('meeting_url')->nullable();
+            $table->enum('status', ['Upcoming', 'Completed', 'Cancelled'])->default('Upcoming');
             $table->text('reschedule_reason')->nullable();
             $table->timestamps();
             $table->foreign('application_id')->references('application_id')->on('applications');

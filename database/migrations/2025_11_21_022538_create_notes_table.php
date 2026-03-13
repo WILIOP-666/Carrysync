@@ -28,7 +28,7 @@ return new class extends Migration
             $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
             $table->foreign('stages_id')->references('workflow_stage_id')->on('workflow_stages');
             $table->foreign('created_by')->references('id')->on('users');
-            $table->foreignId('partner_id')->nullable()->after('application_id')
+            $table->foreignId('partner_id')->nullable()
             ->constrained('partners', 'partner_id')->nullOnDelete();
         });
   }
