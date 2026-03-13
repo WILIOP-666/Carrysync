@@ -13,6 +13,7 @@ interface User {
     name: string;
     avatar?: string;
     branch?: { label: string };
+    status?: { label: string };
 }
 
 interface MakeUserInactiveModalProps {
@@ -52,14 +53,6 @@ export default function MakeUserInactiveModal({
     const [selectedOption, setSelectedOption] = useState<'assign' | 'ignore'>('assign');
     const [selectedAssignee, setSelectedAssignee] = useState<string>("");
 
-    // Reset state when modal opens
-    useEffect(() => {
-        if (isOpen) {
-            setSelectedOption('assign');
-            setSelectedAssignee("");
-        }
-    }, [isOpen]);
-
     const handleConfirm = () => {
         if (selectedOption === 'assign' && !selectedAssignee) {
             return; // Validate selection
@@ -68,11 +61,10 @@ export default function MakeUserInactiveModal({
         onConfirm(assigneeId);
     };
 
-    // Filter potential assignees:
-    // 1. Exclude the user being deactivated
-    // 2. Ideally should be from the same branch (optional, but good UX)
+    // Reassignment is only allowed to active users in the same branch.
     const availableAssignees = users.filter(u =>
         u.id !== userToDeactivate?.id &&
+        u.status?.label === 'Active' &&
         (userToDeactivate?.branch?.label ? u.branch?.label === userToDeactivate.branch.label : true)
     );
 
@@ -149,7 +141,7 @@ export default function MakeUserInactiveModal({
                                             </SelectItem>
                                         ))
                                     ) : (
-                                        <div className="p-2 text-sm text-gray-500 text-center">No other users in this branch</div>
+                                        <div className="p-2 text-sm text-gray-500 text-center">No other active users in this branch</div>
                                     )}
                                 </SelectContent>
                             </Select>

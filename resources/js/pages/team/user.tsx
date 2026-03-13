@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppLayout from "@/layouts/app-layout";
 import { Head } from "@inertiajs/react";
 import { IconAssets } from "@/components/icon-assets";
@@ -37,6 +37,7 @@ interface UsersProps {
 import { router } from '@inertiajs/react';
 
 export default function Users({ users, roles: initialRoles, branches: initialBranches, flash }: UsersProps) {
+  const DEFAULT_ITEMS_PER_PAGE = 10;
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [userToEdit, setUserToEdit] = useState<any>(null);
@@ -46,8 +47,6 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
   // Pagination & Sorting State
   // const [currentPage, setCurrentPage] = useState(1); // REPLACED by pendingPage and registeredPage
-  const ITEMS_PER_PAGE = 10;
-  const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Filter State
@@ -122,8 +121,19 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
   const [pendingPage, setPendingPage] = useState(1);
   const [registeredPage, setRegisteredPage] = useState(1);
-  const itemsPerPage = 10;
+  const [pendingItemsPerPage, setPendingItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
+  const [registeredItemsPerPage, setRegisteredItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
   const [isExportDialogOpen, setIsExportDialogOpen] = useState(false);
+
+  const handlePendingItemsPerPageChange = (items: number) => {
+    setPendingItemsPerPage(items);
+    setPendingPage(1);
+  };
+
+  const handleRegisteredItemsPerPageChange = (items: number) => {
+    setRegisteredItemsPerPage(items);
+    setRegisteredPage(1);
+  };
 
   // 1. Filter Users (Search & Dropdown Filters)
   const filteredUsers = users.filter((user) => {
@@ -260,21 +270,31 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
   const sortedRegisteredUsers = sortUsers(registeredUsersList, registeredSortConfig);
 
   // 4. Pagination
-  const totalPendingPages = Math.ceil(sortedPendingUsers.length / itemsPerPage);
+  const totalPendingPages = Math.ceil(sortedPendingUsers.length / pendingItemsPerPage);
   const paginatedPendingUsers = sortedPendingUsers.slice(
-    (pendingPage - 1) * itemsPerPage,
-    pendingPage * itemsPerPage
+    (pendingPage - 1) * pendingItemsPerPage,
+    pendingPage * pendingItemsPerPage
   );
 
-  const totalRegisteredPages = Math.ceil(sortedRegisteredUsers.length / itemsPerPage);
+  const totalRegisteredPages = Math.ceil(sortedRegisteredUsers.length / registeredItemsPerPage);
   const paginatedRegisteredUsers = sortedRegisteredUsers.slice(
-    (registeredPage - 1) * itemsPerPage,
-    registeredPage * itemsPerPage
+    (registeredPage - 1) * registeredItemsPerPage,
+    registeredPage * registeredItemsPerPage
   );
 
-  // Reset pages if filter changes reduce count
-  if (totalPendingPages > 0 && pendingPage > totalPendingPages) setPendingPage(totalPendingPages);
-  if (totalRegisteredPages > 0 && registeredPage > totalRegisteredPages) setRegisteredPage(totalRegisteredPages);
+  useEffect(() => {
+    setPendingPage((current) => {
+      if (totalPendingPages === 0) return 1;
+      return current > totalPendingPages ? totalPendingPages : current;
+    });
+  }, [totalPendingPages]);
+
+  useEffect(() => {
+    setRegisteredPage((current) => {
+      if (totalRegisteredPages === 0) return 1;
+      return current > totalRegisteredPages ? totalRegisteredPages : current;
+    });
+  }, [totalRegisteredPages]);
 
   // Handle modal submit
   const [isInviteProcessing, setIsInviteProcessing] = useState(false);
@@ -357,6 +377,21 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
         console.error("Resend invitation error", errors); // DEBUG LOG
       }
     });
+  };
+
+  // Helper to prevent TypeScript error on route() if Ziggy is used
+  // declare function route(name: string, params?: any): string;
+  
+  const handleViewUser = (user: any) => {
+    if (!user || !user.id) return;
+    // Using named route is more robust
+    try {
+      // @ts-ignore - route() is likely global via Ziggy
+      router.get(route('team.user-detail', { id: user.id }));
+    } catch (e) {
+      // Fallback to literal URL if route() fails
+      router.get(`/team/user-detail`, { id: user.id });
+    }
   };
 
   // Sort Options for Dropdowns
@@ -510,7 +545,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 <div className="w-2 h-2 rounded-full bg-crm-warning-500"></div>
                 <h3 className="text-sm font-semibold text-crm-warning-700">Pending & Expired Users</h3>
                 {sortedPendingUsers.length > 0 && (
-                  <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-warning-600 rounded-full border border-crm-warning-200">
+                  <span className="text-xs leading-none flex items-center justify-center min-h-6 h-6 px-1 bg-white text-crm-warning-600 rounded-full border border-crm-warning-200">
                     {sortedPendingUsers.length}
                   </span>
                 )}
@@ -526,10 +561,13 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 statusOptions={statusOptions}
                 onUpdateUser={handleUpdateUser}
                 onResendInvitation={handleResendInvitation}
+                onView={handleViewUser}
                 onEdit={handleEditUser}
                 onDeleteUser={handleDeleteUserClick}
                 currentPage={pendingPage}
                 totalPages={totalPendingPages}
+                itemsPerPage={pendingItemsPerPage}
+                onItemsPerPageChange={handlePendingItemsPerPageChange}
                 onPageChange={setPendingPage}
                 emptyStateVariant={searchQuery ? 'search' : 'pending'}
               />
@@ -541,7 +579,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 <div className="w-2 h-2 rounded-full bg-crm-primary-normal"></div>
                 <h3 className="text-sm font-semibold text-crm-grey-h1">Registered Users</h3>
                 {sortedRegisteredUsers.length > 0 && (
-                  <span className="text-xs leading-none flex items-center justify-center min-w-[18px] h-[18px] px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
+                  <span className="text-xs leading-none flex items-center justify-center min-w-6 h-6 px-1 bg-white text-crm-grey-muted-text rounded-full border border-crm-stroke-hard">
                     {sortedRegisteredUsers.length}
                   </span>
                 )}
@@ -557,10 +595,13 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
                 statusOptions={statusOptions}
                 onUpdateUser={handleUpdateUser}
                 onResendInvitation={handleResendInvitation}
+                onView={handleViewUser}
                 onEdit={handleEditUser}
                 onDeleteUser={handleDeleteUserClick}
                 currentPage={registeredPage}
                 totalPages={totalRegisteredPages}
+                itemsPerPage={registeredItemsPerPage}
+                onItemsPerPageChange={handleRegisteredItemsPerPageChange}
                 onPageChange={setRegisteredPage}
                 emptyStateVariant={searchQuery ? 'search' : 'registered'}
               />
@@ -632,21 +673,23 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
       />
 
       {/* MAKE USER INACTIVE MODAL */}
-      <MakeUserInactiveModal
-        isOpen={isInactiveModalOpen}
-        onClose={() => {
-          if (deactivationCallbacks) {
-            deactivationCallbacks.onCancel();
-          }
-          setIsInactiveModalOpen(false);
-          setUserToDeactivate(null);
-          setDeactivationCallbacks(null);
-        }}
-        onConfirm={handleConfirmInactive}
-        users={users}
-        userToDeactivate={userToDeactivate}
-        isLoading={false}
-      />
+      {isInactiveModalOpen && (
+        <MakeUserInactiveModal
+          isOpen={isInactiveModalOpen}
+          onClose={() => {
+            if (deactivationCallbacks) {
+              deactivationCallbacks.onCancel();
+            }
+            setIsInactiveModalOpen(false);
+            setUserToDeactivate(null);
+            setDeactivationCallbacks(null);
+          }}
+          onConfirm={handleConfirmInactive}
+          users={users}
+          userToDeactivate={userToDeactivate}
+          isLoading={false}
+        />
+      )}
     </AppLayout >
   );
 }

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useForm, router } from '@inertiajs/react';
-import { FormEventHandler, useMemo, useEffect } from 'react';
+import { FormEventHandler, useMemo, useEffect, useState } from 'react';
 import {
     Mail,
     User,
@@ -292,6 +292,9 @@ export default function EditClientModal({
     };
 
     if (!client) return null;
+    
+    
+    }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>

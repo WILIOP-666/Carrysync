@@ -76,6 +76,7 @@ export default function CreateNoteModal({
 
             showNotification('success', 'Note created successfully.');
             onSuccess?.();
+            window.dispatchEvent(new CustomEvent('activityCreated'));
 
             /* Give the user a moment to see the banner before closing */
             setTimeout(onClose, 1200);

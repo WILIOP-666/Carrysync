@@ -198,17 +198,21 @@ class RolesController extends Controller
         try {
             // Check if role has users
             if ($role->users()->count() > 0) {
-                return redirect()->back()->withErrors([
-                    'error' => 'Cannot delete role that is assigned to users.'
-                ]);
+                return redirect()->back()->with(
+                    'error',
+                    $this->buildBlockedRolesMessage([$role->role_name])
+                );
             }
 
             $role->permissions()->detach(); // Remove all permission relationships
             $role->delete();
 
-            return redirect()->back()->with('success', 'Role deleted successfully!');
+            return redirect()->back()->with(
+                'success',
+                $this->buildDeletedRolesMessage([$role->role_name])
+            );
         } catch (\Exception $e) {
-            return redirect()->back()->withErrors(['error' => 'Failed to delete role: ' . $e->getMessage()]);
+            return redirect()->back()->with('error', 'Failed to delete role: ' . $e->getMessage());
         }
     }
 
@@ -225,27 +229,79 @@ class RolesController extends Controller
         DB::beginTransaction();
         try {
             $ids = $request->ids;
-            
-            // Check if any role is assigned to users
-            $rolesWithUsers = Role::whereIn('role_id', $ids)->has('users')->count();
-            if ($rolesWithUsers > 0) {
-                return redirect()->back()->withErrors([
-                    'error' => 'Cannot delete one or more roles that are assigned to users.'
-                ]);
-            }
 
-            // Detach permissions for all roles
-            DB::table('role_permission')->whereIn('role_id', $ids)->delete();
-            
-            // Delete roles
-            Role::whereIn('role_id', $ids)->delete();
+            $roles = Role::whereIn('role_id', $ids)
+                ->withCount('users')
+                ->get(['role_id', 'role_name']);
+
+            $rolesToDelete = $roles->where('users_count', 0);
+            $rolesWithUsers = $roles->where('users_count', '>', 0);
+
+            if ($rolesToDelete->isNotEmpty()) {
+                $roleIdsToDelete = $rolesToDelete->pluck('role_id');
+
+                DB::table('role_permission')->whereIn('role_id', $roleIdsToDelete)->delete();
+                Role::whereIn('role_id', $roleIdsToDelete)->delete();
+            }
 
             DB::commit();
 
-            return redirect()->back()->with('success', 'Roles deleted successfully!');
+            $deletedRoleNames = $rolesToDelete->pluck('role_name')->all();
+            $blockedRoleNames = $rolesWithUsers->pluck('role_name')->all();
+
+            if (!empty($deletedRoleNames) && empty($blockedRoleNames)) {
+                return redirect()->back()->with(
+                    'success',
+                    $this->buildDeletedRolesMessage($deletedRoleNames)
+                );
+            }
+
+            if (empty($deletedRoleNames) && !empty($blockedRoleNames)) {
+                return redirect()->back()->with(
+                    'error',
+                    $this->buildBlockedRolesMessage($blockedRoleNames)
+                );
+            }
+
+            return redirect()->back()->with(
+                'error',
+                $this->buildDeletedRolesMessage($deletedRoleNames) . ' ' . $this->buildBlockedRolesMessage($blockedRoleNames)
+            );
         } catch (\Exception $e) {
             DB::rollBack();
-            return redirect()->back()->withErrors(['error' => 'Failed to delete roles: ' . $e->getMessage()]);
+            return redirect()->back()->with('error', 'Failed to delete roles: ' . $e->getMessage());
         }
+    }
+
+    private function buildDeletedRolesMessage(array $roleNames): string
+    {
+        $label = count($roleNames) === 1 ? 'Role' : 'Roles';
+
+        return sprintf(
+            '%s %s deleted successfully!',
+            $label,
+            $this->formatRoleNames($roleNames)
+        );
+    }
+
+    private function buildBlockedRolesMessage(array $roleNames): string
+    {
+        $label = count($roleNames) === 1 ? 'role' : 'roles';
+        $verb = count($roleNames) === 1 ? 'is' : 'are';
+
+        return sprintf(
+            'Cannot delete %s %s that %s assigned to users. Please delete the users first.',
+            $label,
+            $this->formatRoleNames($roleNames),
+            $verb
+        );
+    }
+
+    private function formatRoleNames(array $roleNames): string
+    {
+        return collect($roleNames)
+            ->filter()
+            ->map(fn (string $name) => "\"{$name}\"")
+            ->implode(', ');
     }
 }
