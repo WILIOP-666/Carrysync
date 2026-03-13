@@ -1,5 +1,9 @@
 import React from 'react';
-import { useForm, router } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
+import { IconAssets } from '@/components/icon-assets';
+import { Button } from '@/components/ui/button';
+import { NumberInput } from '@/components/ui/number-input';
+import { useNotification } from '@/contexts/NotificationContext';
 
 interface EnglishScoreItem {
     english_test_id: number;
@@ -12,25 +16,85 @@ interface EnglishScoreItem {
 }
 
 interface FormState {
-    client_id: number; // Tambahkan ini agar masuk ke dalam body request
+    client_id: number;
     scores: EnglishScoreItem[];
+}
+
+interface EnglishTestMaster {
+    id: number;
+    name: string;
+}
+
+interface ExistingEnglishScore {
+    english_test_id: number;
+    listening?: string | number | null;
+    reading?: string | number | null;
+    writing?: string | number | null;
+    speaking?: string | number | null;
+    overall_score?: string | number | null;
 }
 
 interface Props {
     clientId: number;
-    master_english_tests: any[]; 
-    existing_scores: any[];
+    master_english_tests: EnglishTestMaster[];
+    existing_scores: ExistingEnglishScore[];
     onClose: () => void;
 }
 
-export default function EnglishScoreEdit({ clientId, master_english_tests, existing_scores, onClose }: Props) {
-    
+const MAX_ENGLISH_SCORE = 999999.99;
+const MAX_INTEGER_DIGITS = 6;
+const MAX_DECIMAL_DIGITS = 2;
+
+function sanitizeScoreValue(value: string): string {
+    if (value === '') {
+        return '';
+    }
+
+    const normalized = value.replace(/[^\d.]/g, '');
+
+    if (normalized === '') {
+        return '';
+    }
+
+    const hasTrailingDot = normalized.endsWith('.');
+    const [rawIntegerPart = '', ...decimalParts] = normalized.split('.');
+    const integerPart = rawIntegerPart.slice(0, MAX_INTEGER_DIGITS);
+    const decimalPart = decimalParts.join('').slice(0, MAX_DECIMAL_DIGITS);
+
+    if (decimalParts.length > 0 || hasTrailingDot) {
+        return `${integerPart || '0'}${hasTrailingDot && decimalPart === '' ? '.' : `.${decimalPart}`}`;
+    }
+
+    return integerPart;
+}
+
+function preventInvalidNumberKey(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (['-', '+', 'e', 'E'].includes(event.key)) {
+        event.preventDefault();
+    }
+}
+
+export default function EnglishScoreEdit({
+    clientId,
+    master_english_tests,
+    existing_scores,
+    onClose,
+}: Props) {
+    const { showNotification } = useNotification();
+
+    const scoreFields = [
+        { key: 'speaking', label: 'Speaking' },
+        { key: 'listening', label: 'Listening' },
+        { key: 'reading', label: 'Reading' },
+        { key: 'writing', label: 'Writing' },
+        { key: 'overall_score', label: 'Overall' },
+    ] as const;
+
     const { data, setData, post, processing } = useForm<FormState>({
-        client_id: clientId, // 1. Set clientId di sini agar otomatis terkirim
-        scores: master_english_tests.map((master: any) => {
-            // Sesuai gambar HeidiSQL: kolomnya adalah english_test_id
+        client_id: clientId,
+        scores: master_english_tests.map((master) => {
             const existing = existing_scores.find(
-                (s: any) => Number(s.english_test_id) === Number(master.id)
+                (score) => Number(score.english_test_id) === Number(master.id),
             );
 
             return {
@@ -45,107 +109,131 @@ export default function EnglishScoreEdit({ clientId, master_english_tests, exist
         }),
     });
 
-    const handleChange = (index: number, field: keyof EnglishScoreItem, value: string) => {
+    const handleChange = (
+        index: number,
+        field: keyof EnglishScoreItem,
+        value: string,
+    ) => {
+        const sanitizedValue =
+            field === 'test_name' || field === 'english_test_id'
+                ? value
+                : sanitizeScoreValue(value);
+
         const newScores = [...data.scores];
-        newScores[index] = { 
-            ...newScores[index], 
-            [field]: value 
+        newScores[index] = {
+            ...newScores[index],
+            [field]: sanitizedValue,
         };
         setData('scores', newScores);
     };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-
-        // Mapping data agar string kosong "" menjadi null sebelum dikirim
-        const cleanedScores = data.scores.map(score => ({
-            ...score,
-            listening: score.listening === '' ? null : score.listening,
-            reading: score.reading === '' ? null : score.reading,
-            writing: score.writing === '' ? null : score.writing,
-            speaking: score.speaking === '' ? null : score.speaking,
-            overall_score: score.overall_score === '' ? null : score.overall_score,
-        }));
-
-        router.post('/education/english-score/update', {
-            client_id: data.client_id,
-            scores: cleanedScores
-        }, {
+        post('/education/english-score/update', {
             preserveScroll: true,
-            onSuccess: () => onClose(),
-            onError: (err) => console.error(err)
+            onSuccess: () => {
+                showNotification('success', 'English test scores updated successfully');
+                onClose();
+            },
+            onError: (err) => {
+                console.error(err);
+                const firstError = Object.values(err)[0];
+                showNotification(
+                    'error',
+                    typeof firstError === 'string'
+                        ? firstError
+                        : 'Failed to update English test scores',
+                );
+            },
         });
     };
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm" onClick={onClose}>
-            {/* Main Modal Container */}
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-5xl overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
-                
-                {/* Header: Tanpa bg-gray dan border-b yang mencolok */}
-                <div className="p-6 pb-2 flex justify-between items-center">
-                    <div>
-                        <h2 className="font-bold text-gray-800 text-xl">Edit English Test Scores</h2>
+        <>
+            <div
+                className="fixed inset-0 z-40 bg-crm-backdrop-60/70 transition-opacity duration-300"
+                onClick={onClose}
+            />
+            <div className="fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl animate-in slide-in-from-right duration-300">
+                <div className="flex h-full w-full flex-col rounded-lg bg-white">
+                    <div className="flex items-center justify-between border-b border-crm-stroke-light px-5 py-4">
+                        <h2 className="text-sm font-semibold text-crm-grey-h1">
+                            Edit English Test Scores
+                        </h2>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-crm-grey-h4 transition-colors hover:bg-crm-main-fill-bg"
+                            aria-label="Close"
+                        >
+                            <IconAssets name="Round close" />
+                        </button>
                     </div>
-                    <button onClick={onClose} type="button" className="text-gray-400 hover:text-gray-600 p-2">✕</button>
-                </div>
 
-                <form onSubmit={submit} className="p-6">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left">
-                            <thead>
-                                <tr className="border-b border-gray-100">
-                                    <th className="py-4 px-4 text-sm font-bold text-gray-400 uppercase tracking-widest"></th>
-                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Speaking</th>
-                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Listening</th>
-                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Reading</th>
-                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Writing</th>
-                                    <th className="py-4 px-2 text-sm font-bold text-gray-400 uppercase tracking-widest text-center">Overall</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50">
-                                {data.scores.map((score, index) => (
-                                    <tr key={score.english_test_id} className="group transition-colors">
-                                        <td className="py-4 px-4 text-sm font-semibold text-gray-600 group-hover:text-indigo-600 transition-colors">
+                    <form onSubmit={submit} className="flex flex-1 flex-col overflow-hidden">
+                        <div className="custom-scrollbar flex-1 overflow-y-auto px-5 py-5">
+                            <div className="rounded-lg">
+                                <div
+                                    className="grid gap-2"
+                                    style={{
+                                        gridTemplateColumns: `140px repeat(${data.scores.length}, minmax(0, 1fr))`,
+                                    }}
+                                >
+                                    <div className="px-4 py-3" />
+                                    {data.scores.map((score) => (
+                                        <div
+                                            key={score.english_test_id}
+                                            className="rounded-md px-3 py-3 text-center text-sm font-semibold uppercase text-crm-grey-h3"
+                                        >
                                             {score.test_name}
-                                        </td>
-                                        {(['speaking', 'listening', 'reading', 'writing', 'overall_score'] as const).map((field) => (
-                                            <td key={field} className="py-3 px-1">
-                                                <input
-                                                    type="number"
-                                                    step="0.1"
-                                                    value={score[field]}
-                                                    placeholder="0"
-                                                    onChange={(e) => handleChange(index, field, e.target.value)}
-                                                    className="w-full max-w-[75px] mx-auto block border border-gray-200 rounded-lg p-2 text-sm text-center focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all shadow-sm"
-                                                />
-                                            </td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                        </div>
+                                    ))}
 
-                    {/* Footer: Border atas dibuat sangat tipis */}
-                    <div className="mt-8 flex left-end gap-3 pt-6 border-t border-gray-50">
-                        <button 
-                            type="submit" 
-                            disabled={processing}
-                            className="px-8 py-2.5 rounded-lg bg-indigo-600 text-white font-bold text-[12px] uppercase hover:bg-indigo-700 shadow-lg shadow-indigo-200 disabled:opacity-50 transition-all"
-                        >
-                            {processing ? 'Saving...' : 'Save'}
-                        </button>
-                        <button 
-                            type="button" 
-                            onClick={onClose} 
-                            className="px-6 py-2.5 rounded-lg text-gray-400 font-bold text-[12px] uppercase hover:text-gray-600 transition-colors"
-                        >
-                            Cancel
-                        </button>
-                    </div>
-                </form>
+                                    {scoreFields.map((scoreField) => (
+                                        <React.Fragment key={scoreField.key}>
+                                            <div className="flex items-center px-4 py-3 text-sm font-medium text-crm-grey-h2">
+                                                {scoreField.label}
+                                            </div>
+                                            {data.scores.map((score, index) => (
+                                                <div key={`${score.english_test_id}-${scoreField.key}`} className="px-1 py-2">
+                                                    <NumberInput
+                                                        min="0"
+                                                        max={String(MAX_ENGLISH_SCORE)}
+                                                        step="0.01"
+                                                        inputMode="decimal"
+                                                        value={score[scoreField.key]}
+                                                        placeholder="0.00"
+                                                        onKeyDown={preventInvalidNumberKey}
+                                                        onChange={(e) =>
+                                                            handleChange(index, scoreField.key, e.target.value)
+                                                        }
+                                                        className="h-10 w-full text-center"
+                                                    />
+                                                </div>
+                                            ))}
+                                        </React.Fragment>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-3 border-t border-crm-stroke-light px-5 py-4">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={onClose}
+                                disabled={processing}
+                                className="text-crm-primary-normal hover:bg-crm-selected-table hover:text-crm-primary-normal"
+                            >
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={processing}>
+                                {processing ? 'Saving...' : 'Save'}
+                            </Button>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </>
     );
 }

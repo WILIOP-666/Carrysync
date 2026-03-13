@@ -48,9 +48,10 @@ class TaskSeeder extends Seeder
                 ];
 
                 foreach ($stages as $s) {
-                    WorkflowStages::create([
+                    WorkflowStages::updateOrCreate([
                         'workflow_id' => $wfId,
                         'stages_name' => $s['name'],
+                    ], [
                         'stage_order' => $s['order'],
                         'is_active'   => true,
                     ]);
@@ -113,10 +114,11 @@ class TaskSeeder extends Seeder
             for ($i = 0; $i < $numTasks; $i++) {
                 $data = $tasksData[rand(0, count($tasksData) - 1)];
                 
-                $task = Task::create([
+                $task = Task::updateOrCreate([
                     'application_id' => $app->application_id,
-                    'stage_id'       => $stage ? $stage->workflow_stage_id : null,
                     'title'          => $data['title'],
+                ], [
+                    'stage_id'       => $stage ? $stage->workflow_stage_id : null,
                     'category'       => $data['category'],
                     'assignee_id'    => rand(0, 1) ? $admin->id : $user->id,
                     'priority'       => $data['priority'],
@@ -130,11 +132,12 @@ class TaskSeeder extends Seeder
                 // ── 3. Add random attachment for some tasks ─────────────────────
                 if (rand(0, 1)) {
                     $ext = rand(0, 1) ? 'pdf' : 'png';
-                    \App\Models\Attachment::create([
+                    \App\Models\Attachment::firstOrCreate([
                         'task_id'        => $task->task_id,
                         'application_id' => $app->application_id,
-                        'file_name'      => 'Document_Ref_' . rand(100, 999) . '.' . $ext,
                         'file_type'      => $ext,
+                    ], [
+                        'file_name'      => 'Document_Ref_' . rand(100, 999) . '.' . $ext,
                         'file_size'      => rand(50000, 500000),
                         'url'            => 'tasks/attachments/dummy.' . $ext,
                         'users_id'       => $admin->id,

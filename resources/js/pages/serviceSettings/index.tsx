@@ -11,9 +11,10 @@ import ServiceTabs from '@/components/serviceSettingComponent/serviceTabs';
 import ServiceHeader from '@/components/serviceSettingComponent/serviceHeader';
 import ServiceActions from '@/components/serviceSettingComponent/serviceActions';
 import ServiceTable from '@/components/serviceSettingComponent/serviceTable';
-import { ServiceItem, TabType, FilterStatusType, EditingCell, NotificationState } from '@/components/serviceSettingComponent/types';
+import { ServiceItem, TabType, FilterStatusType, EditingCell } from '@/components/serviceSettingComponent/types';
 import DiscontinueReasons from '../../components/serviceSettingComponent/discontinueReasons';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
+import { useNotification } from '@/contexts/NotificationContext';
 
 // Helper to prevent TypeScript error on route()
 declare function route(name: string, params?: any): string;
@@ -25,7 +26,7 @@ interface PageProps {
     allData: Record<string, any[]>;
 }
 
-export default function ServiceSettings({ initialData, initialTab, masterCategories, allData }: PageProps) {
+function ServiceSettingsContent({ initialData, initialTab, masterCategories, allData }: PageProps) {
     const [data, setData] = useState<ServiceItem[]>([]);
     const [dataCache, setDataCache] = useState<Record<string, ServiceItem[]>>(allData || {});
     const [activeTab, setActiveTab] = useState<TabType>(initialTab || 'Products');
@@ -60,7 +61,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
     const [newEntry, setNewEntry] = useState({ category: defaultCat, type: '', status: 'Active' });
 
     const [editingCell, setEditingCell] = useState<EditingCell>(null);
-    const [notification, setNotification] = useState<NotificationState>(null);
+    const { showNotification } = useNotification();
     const [pendingStatusChange, setPendingStatusChange] = useState<{ id: number, newStatus: string, itemName: string } | null>(null);
     const [deleteContext, setDeleteContext] = useState<{ type: 'single' | 'bulk', id?: number, ids?: number[], name?: string } | null>(null);
     const [selectedItems, setSelectedItems] = useState<number[]>([]);
@@ -120,6 +121,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             router.delete(`/service-settings/${id}`, {
                 data: { tab: activeTab },
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     showNotification('success', 'Item Deleted Successfully.');
                     setSelectedItems(prev => prev.filter(i => i !== id));
@@ -137,6 +139,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
                 tab: activeTab
             }, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     showNotification('success', 'Selected items deleted successfully.');
 
@@ -168,6 +171,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
         }, {
             preserveScroll: true,
             preserveState: true,
+            replace: true,
             onSuccess: () => {
                 setIsAdding(false);
                 setNewEntry({ category: defaultCat, type: '', status: 'Active' });
@@ -199,7 +203,10 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             tab: activeTab,
             field: field,
             value: value
-        }, { preserveScroll: true });
+        }, {
+            preserveScroll: true,
+            replace: true
+        });
     };
 
     const confirmStatusChange = () => {
@@ -217,6 +224,7 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             value: newStatus
         }, {
             preserveScroll: true,
+            replace: true,
             onSuccess: () => {
                 showNotification('success', 'Status Updated Successfully.');
                 setPendingStatusChange(null);
@@ -232,11 +240,6 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
             }
             return { key, direction: 'asc' };
         });
-    };
-
-    const showNotification = (type: 'success' | 'error', message: string) => {
-        setNotification({ type, message });
-        setTimeout(() => setNotification(null), 3000);
     };
 
     // --- LOGIC FILTER & PAGINATION (FIXED: Single Block) ---
@@ -284,10 +287,10 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
     // Handle delayed jump to last page (after adding new item) - DELETED
 
     return (
-        <AppLayout breadcrumbs={[]}>
+        <>
             <Head title="Service Settings" />
             <HeaderContent title="Service Settings" iconName="service-bold" searchQuery={searchQuery} onSearchChange={setSearchQuery} />
-            <BannerNotification notification={notification} onClose={() => setNotification(null)} />
+
             <ConfirmationModal
                 isOpen={!!pendingStatusChange}
                 data={pendingStatusChange}
@@ -373,6 +376,14 @@ export default function ServiceSettings({ initialData, initialTab, masterCategor
                     )}
                 </div>
             </div>
+        </>
+    );
+}
+
+export default function ServiceSettings(props: PageProps) {
+    return (
+        <AppLayout breadcrumbs={[]}>
+            <ServiceSettingsContent {...props} />
         </AppLayout>
     );
 }

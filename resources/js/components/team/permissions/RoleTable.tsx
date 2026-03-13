@@ -155,7 +155,8 @@ export default function RoleTable({
                                                         <TooltipTrigger asChild>
                                                             <button
                                                                 onClick={() => handleEdit(role)}
-                                                                className="group flex items-center justify-center w-8 h-8 rounded-md text-crm-grey-muted-text hover:text-crm-primary-normal hover:bg-crm-dropdown-focused-sel transition-colors"
+                                                                className="group flex items-center justify-center w-8 h-8 rounded-md text-crm-grey-muted-text hover:text-crm-primary-normal hover:bg-crm-selected-table transition-colors"
+                                                                title="Edit Role"
                                                             >
                                                                 <IconAssets
                                                                     name="Edit"

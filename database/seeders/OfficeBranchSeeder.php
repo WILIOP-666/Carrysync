@@ -10,7 +10,7 @@ class OfficeBranchSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('office_branches')->insert([
+        $branches = [
             // [
             //     'office_name' => 'Head Office Jakarta',
             //     'website' => 'https://company.com',
@@ -209,6 +209,15 @@ class OfficeBranchSeeder extends Seeder
                 'email_type' => 'support',
                 'email_address' => 'birgunj@company.com.np',
             ],
-        ]);
+        ];
+
+        foreach ($branches as $branch) {
+            DB::table('office_branches')->updateOrInsert(
+                [
+                    'office_name' => $branch['office_name'],
+                ],
+                $branch
+            );
+        }
     }
 }

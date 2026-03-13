@@ -1,7 +1,10 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import Pagination from '@/components/ui/pagination-svc';
+import CustomFilter, { ActiveFilter } from '@/components/client/applicationComponent/customFilter';
 import AddServiceModal from './create';
 import EditServiceSheet from './edit';
 import ServiceCard from '@/components/client/interestedServiceComponent/ServiceCard';
@@ -20,110 +23,178 @@ const EmptyStateIllustration = () => (
     </svg>
 );
 
-// HARDCODED DATA (Dummy Data for Image visualization)
-const interestedServices = [
-    {
-        id: 1,
-        name: 'Australia Education International',
-        workflow: 'Workflow',
-        partner: '[Partner Name]',
-        product: '[Product Name]',
-        startDate: '20-10-2026',
-        winDate: '20-10-2026',
-        status: 'In Draft'
-    },
-    {
-        id: 2,
-        name: 'Australia Education International',
-        workflow: 'Workflow',
-        partner: '[Partner Name]',
-        product: '[Product Name]',
-        startDate: '20-10-2026',
-        winDate: '20-10-2026',
-        status: 'In Draft'
-    },
-    {
-        id: 3,
-        name: 'Australia Education International',
-        workflow: 'Workflow',
-        partner: '[Partner Name]',
-        product: '[Product Name]',
-        startDate: '20-10-2026',
-        winDate: '20-10-2026',
-        status: 'In Draft'
-    }
-];
+interface Workflow { id: number; name: string; }
+interface Partner  { id: number; name: string; }
+interface Product  { id: number; name: string; }
+interface OfficeBranch { id: number; name: string; }
 
 interface Props {
-    services?: any[];
+    services?:  any[];
+    clientId:   number;
+    workflows:  Workflow[];
+    partners:   Partner[];
+    products:   Product[];
+    officeBranches: OfficeBranch[];
 }
 
-export default function InterestedServices({ services = [] }: Props) {
-    const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+const PAGE_SIZE = 9;
+
+export default function InterestedServices({ services = [], clientId, workflows, partners, products, officeBranches }: Props) {
+    const [isAddModalOpen, setIsAddModalOpen]   = useState(false);
     const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
     const [selectedService, setSelectedService] = useState<any>(null);
 
-    // Use dummy data if services props is empty (for this demo's purpose)
-    const displayServices = services.length > 0 ? services : interestedServices;
+    // --- Filter state ---
+    const STATUS_FILTERS = ['In Draft', 'Active', 'On Hold', 'Cancelled'] as const;
+    const [activeStatuses, setActiveStatuses] = useState<string[]>([]);
+    const [activeProducts, setActiveProducts] = useState<string[]>([]);
+
+    const handleFiltersChange = (filters: ActiveFilter[]) => {
+        const statusF = filters.find(f => f.field === 'status');
+        setActiveStatuses(statusF ? statusF.values : []);
+
+        const productF = filters.find(f => f.field === 'product');
+        setActiveProducts(productF ? productF.values : []);
+        setCurrentPage(1);
+    };
+
+    // --- Pagination state ---
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(9); // Default to 9 (3x3 grid)
 
     const handleEdit = (service: any) => {
         setSelectedService(service);
         setIsEditSheetOpen(true);
     };
 
-    return (
-        <div className="p-6 pr-14">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-semibold text-gray-900">Interested Service</h2>
-                    <Badge variant="secondary" className="bg-gray-100 text-gray-600 hover:bg-gray-100">
-                        {interestedServices.length}
-                    </Badge>
-                </div>
-                <Button
-                    onClick={() => setIsAddModalOpen(true)}
-                    className="bg-indigo-600 shadow-sm hover:bg-indigo-700"
-                >
-                    <Plus className="w-4 h-4 mr-2" />
-                    New Service
-                </Button>
-            </div>
+    // Auto-remove any existing service cards that are missing required data
+    useEffect(() => {
+        const incomplete = services.filter(
+            (s) => !s.partner_id || !s.product_id || !s.workflow_id
+        );
+        incomplete.forEach((s) => {
+            router.delete(`/clients/${clientId}/interested-services/${s.id}`, {
+                preserveScroll: true,
+                preserveState: true,
+            });
+        });
+    }, []);
 
-            {/* List or Empty State */}
-            {displayServices.length === 0 ? (
+    // Apply filter
+    const filteredServices = useMemo(() => {
+        const filtered = services.filter(s => {
+            const matchesStatus = activeStatuses.length === 0 || activeStatuses.includes(s.status ?? 'Unknown');
+            const matchesProduct = activeProducts.length === 0 || activeProducts.includes(s.product_id?.toString());
+            return matchesStatus && matchesProduct;
+        });
+
+        // Sort newest to oldest (by id descending)
+        return filtered.sort((a, b) => {
+            return (b.id || 0) - (a.id || 0);
+        });
+    }, [services, activeStatuses, activeProducts]);
+
+    // Apply pagination
+    const totalPages  = Math.max(1, Math.ceil(filteredServices.length / itemsPerPage));
+    const safePage    = Math.min(currentPage, totalPages);
+    const pageStart   = (safePage - 1) * itemsPerPage;
+    const pagedServices = filteredServices.slice(pageStart, pageStart + itemsPerPage);
+
+    return (
+        <div className="px-6 pb-6 pt-2">
+            <CustomFilter
+                hideSearch
+                prefixNode={
+                    <>
+                        <h2 className="text-lg font-semibold text-gray-900 break-keep whitespace-nowrap">Interested Service</h2>
+                        <Badge variant="secondary" className="bg-gray-100 text-gray-600 hover:bg-gray-100">
+                            {filteredServices.length}
+                        </Badge>
+                    </>
+                }
+                newButtonLabel="New Service"
+                setShowModal={setIsAddModalOpen}
+                filterFields={[
+                    { key: 'status', label: 'Status' },
+                    { key: 'product', label: 'Product' }
+                ]}
+                statusOptions={[
+                    { value: 'In Draft', dot: 'bg-blue-500' },
+                    { value: 'Active', dot: 'bg-green-500' },
+                    { value: 'On Hold', dot: 'bg-orange-500' },
+                    { value: 'Cancelled', dot: 'bg-red-500' },
+                ]}
+                productOptions={products}
+                onFiltersChange={handleFiltersChange}
+            />
+
+            {/* List or Empty State — grid unchanged */}
+            {filteredServices.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/50">
                     <EmptyStateIllustration />
-                    <h3 className="text-lg font-semibold text-gray-900 mb-1">No interested services yet</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                        {(activeStatuses.length > 0 || activeProducts.length > 0) ? `No services match the selected filters` : 'No interested services yet'}
+                    </h3>
                     <p className="text-sm text-gray-500 mb-6 text-center max-w-sm">
-                        Start tracking services you're interested in by creating your first record.
+                        {(activeStatuses.length > 0 || activeProducts.length > 0)
+                            ? 'Try selecting different filters or clearing them to see all services.'
+                            : "Start tracking services you're interested in by creating your first record."}
                     </p>
-                    <Button onClick={() => setIsAddModalOpen(true)} variant="outline">
-                        <Plus className="w-4 h-4 mr-2" />
-                        Create Record
-                    </Button>
+                    {activeStatuses.length === 0 && activeProducts.length === 0 && (
+                        <Button onClick={() => setIsAddModalOpen(true)} variant="outline">
+                            <Plus className="w-4 h-4 mr-2" />
+                            Create Record
+                        </Button>
+                    )}
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {displayServices.map((service) => (
-                        <ServiceCard
-                            key={service.id}
-                            service={service}
-                            onEdit={handleEdit}
+                <div className="mt-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 content-start mb-4">
+                        {pagedServices.map((service) => (
+                            <ServiceCard
+                                key={service.id}
+                                service={service}
+                                onEdit={handleEdit}
+                            />
+                        ))}
+                    </div>
+
+                    {/* Pagination */}
+                    <div className="mt-4">
+                        <Pagination
+                            currentPage={safePage}
+                            totalPages={totalPages}
+                            itemsPerPage={itemsPerPage}
+                            onPageChange={setCurrentPage}
+                            onItemsPerPageChange={(newPerPage) => {
+                                setItemsPerPage(newPerPage);
+                                // Reset to page 1 if list count shrinks heavily
+                                setCurrentPage(1);
+                            }}
                         />
-                    ))}
+                    </div>
                 </div>
             )}
 
             <AddServiceModal
                 isOpen={isAddModalOpen}
                 onClose={() => setIsAddModalOpen(false)}
+                clientId={clientId}
+                workflows={workflows}
+                partners={partners}
+                products={products}
+                officeBranches={officeBranches}
             />
 
             <EditServiceSheet
                 isOpen={isEditSheetOpen}
                 onClose={() => setIsEditSheetOpen(false)}
                 serviceData={selectedService}
+                clientId={clientId}
+                workflows={workflows}
+                partners={partners}
+                products={products}
+                officeBranches={officeBranches}
             />
         </div>
     );

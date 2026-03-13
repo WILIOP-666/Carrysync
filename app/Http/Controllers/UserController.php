@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Role;
 use App\Models\OfficeBranch;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -106,23 +107,25 @@ class UserController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(Request $request, User $user)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'password' => 'nullable|string|min:8',
-            'role_id' => 'required|exists:roles,role_id',
+            'name'             => 'required|string|max:255',
+            'email'            => 'required|email|unique:users,email,' . $user->id,
+            'password'         => 'nullable|string|min:8',
+            'role_id'          => 'required|exists:roles,role_id',
             'office_branch_id' => 'nullable|exists:office_branches,office_branch_id',
-            'title' => 'nullable|string|max:255',
+            'title'            => 'nullable|string|max:255',
+            'status'           => 'nullable|in:Active,Inactive',
         ]);
 
         $updateData = [
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'role_id' => $validated['role_id'],
+            'name'             => $validated['name'],
+            'email'            => $validated['email'],
+            'role_id'          => $validated['role_id'],
             'office_branch_id' => $validated['office_branch_id'] ?? null,
-            'title' => $validated['title'] ?? null,
+            'title'            => $validated['title'] ?? null,
+            'status'           => $validated['status'] ?? null,
         ];
 
         if (!empty($validated['password'])) {
@@ -137,10 +140,29 @@ class UserController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(User $user)
     {
         $user->delete();
         return redirect()->back()->with('success', 'User deleted successfully');
+    }
+
+    /**
+     * Reset the user's password.
+     */
+    public function resetPassword(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'new_password' => 'required|string|min:8|confirmed',
+            'new_password_confirmation' => 'required|string|min:8',
+        ]);
+
+        $user->forceFill([
+            'password' => Hash::make($validated['new_password']),
+        ])->save();
+
+        Log::info("Admin reset password for user ID {$user->id}");
+
+        return redirect()->back()->with('success', 'Password has been reset.');
     }
 
     /**

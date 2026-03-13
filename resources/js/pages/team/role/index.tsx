@@ -6,7 +6,7 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import AddRoleModal from "@/components/team/permissions/AddRoleModal";
 import EditRoleModal from "@/components/team/permissions/EditRoleModal";
 import ManagePermissionsModal from "@/components/team/permissions/ManagePermissionsModal";
-import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
+import { useNotification } from '@/contexts/NotificationContext';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import { type BreadcrumbItem } from '@/types';
 import HeaderContent from '@/components/ui/header-content';
@@ -36,24 +36,24 @@ interface PageProps {
     branches?: any[];
 }
 
-export default function Permissions({ roles, allPermissions, branches = [] }: PageProps) {
+type DeleteContext =
+    | { type: 'single'; id: number; name: string }
+    | { type: 'bulk'; ids: number[] };
+
+function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps) {
+    const DEFAULT_ITEMS_PER_PAGE = 10;
     const [openAddRole, setOpenAddRole] = useState(false);
     const [openEditRole, setOpenEditRole] = useState(false);
     const [openManagePermissions, setOpenManagePermissions] = useState(false);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
-    const [notification, setNotification] = useState<NotificationState | null>(null);
-    const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
+    const { showNotification } = useNotification();
+    const [deleteContext, setDeleteContext] = useState<DeleteContext | null>(null);
 
     // Sorting & Pagination State
     const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 10;
-
-    const showNotification = (type: 'success' | 'error', message: string) => {
-        setNotification({ type, message });
-        setTimeout(() => setNotification(null), 3000);
-    };
+    const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
 
     // Header Content Filter State
     const [selectedBranch, setSelectedBranch] = useState<string>('all');
@@ -75,6 +75,11 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
 
     const handleDateRangeChange = (range: DateRange) => {
         setDateRange(range);
+        setCurrentPage(1);
+    };
+
+    const handleItemsPerPageChange = (items: number) => {
+        setItemsPerPage(items);
         setCurrentPage(1);
     };
 
@@ -175,10 +180,10 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
         return data;
     }, [roles, sortConfig, searchQuery]);
 
-    const totalPages = Math.ceil(processedData.length / ITEMS_PER_PAGE);
+    const totalPages = Math.ceil(processedData.length / itemsPerPage);
     const paginatedData = processedData.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
     );
 
     const generatePagination = () => {
@@ -234,24 +239,31 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
     const handleConfirmDelete = () => {
         if (!deleteContext) return;
 
-        if (deleteContext.type === 'single') {
-            router.delete(`/roles/${deleteContext.id}`, {
-                preserveScroll: true,
-                onSuccess: () => {
-                    showNotification('success', 'Role deleted successfully!');
-                    setDeleteContext(null);
-                },
-                onError: (errors) => {
-                    showNotification('error', errors.error || 'Failed to delete role');
-                    setDeleteContext(null);
-                },
-            });
-        } else {
+            if (deleteContext.type === 'single') {
+                const deletedRoleId = deleteContext.id;
+
+                router.delete(`/roles/${deletedRoleId}`, {
+                    preserveScroll: true,
+                    replace: true,
+                    onSuccess: () => {
+                        showNotification('success', 'Role deleted successfully!');
+                        setSelectedRoles((currentSelectedRoles) =>
+                            currentSelectedRoles.filter((roleId) => roleId !== deletedRoleId)
+                        );
+                        setDeleteContext(null);
+                    },
+                    onError: (errors) => {
+                        showNotification('error', errors.error || 'Failed to delete role');
+                        setDeleteContext(null);
+                    },
+                });
+            } else {
+
             // BULK DELETE - Backend Endpoint
             router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
-                    showNotification('success', 'Roles deleted successfully!');
                     setSelectedRoles([]);
                     setDeleteContext(null);
                 },
@@ -289,7 +301,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
     };
 
     return (
-        <AppLayout breadcrumbs={[]}>
+        <>
             <Head title="Permissions" />
             <HeaderContent
                 title="Permissions"
@@ -302,8 +314,6 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                 dateRange={dateRange}
                 onDateRangeChange={handleDateRangeChange}
             />
-
-            <BannerNotification notification={notification} onClose={() => setNotification(null)} />
 
             <ConfirmationDialog
                 open={!!deleteContext}
@@ -357,7 +367,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                         {selectedRoles.length > 0 && (
                             <button
                                 onClick={handleBulkDelete}
-                                className="bg-crm-danger-600 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-danger-700"
+                                className="bg-crm-danger-500 text-white px-4 py-2 text-sm rounded-md flex items-center gap-2 shadow hover:bg-crm-danger-700"
                             >
                                 <IconAssets name="Trash" className="w-5 h-5" />
                                 Delete Selected ({selectedRoles.length})
@@ -378,7 +388,7 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                             setSearchQuery={setSearchQuery}
                             handleEdit={handleEdit}
                             handleDelete={handleDelete}
-                            ITEMS_PER_PAGE={ITEMS_PER_PAGE}
+                            ITEMS_PER_PAGE={itemsPerPage}
                         />
                     </div>
 
@@ -387,6 +397,8 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                         <Pagination
                             currentPage={currentPage}
                             totalPages={totalPages}
+                            itemsPerPage={itemsPerPage}
+                            onItemsPerPageChange={handleItemsPerPageChange}
                             onPageChange={setCurrentPage}
                         />
                     </div>
@@ -427,6 +439,14 @@ export default function Permissions({ roles, allPermissions, branches = [] }: Pa
                 onSuccess={(msg) => showNotification('success', msg)}
                 onError={(msg) => showNotification('error', msg)}
             />
+        </>
+    );
+}
+
+export default function Permissions(props: PageProps) {
+    return (
+        <AppLayout breadcrumbs={[]}>
+            <PermissionsContent {...props} />
         </AppLayout>
     );
 }

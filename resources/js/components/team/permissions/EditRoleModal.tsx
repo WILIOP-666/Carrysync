@@ -2,6 +2,8 @@ import { IconAssets } from '@/components/icon-assets';
 import { router } from '@inertiajs/react';
 import { FormEvent, useEffect, useState, useMemo } from 'react';
 import RolePermissionsTable, { ModuleData, PermissionGroup } from './RolePermissionsTable';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -218,6 +220,11 @@ export default function EditRoleModal({
         e.preventDefault();
         if (!editRole) return;
 
+        if (!formData.role_name.trim()) {
+            setErrors({ role_name: 'Role Name cannot be empty.' });
+            return;
+        }
+
         setIsSubmitting(true);
         setErrors({});
 
@@ -259,6 +266,7 @@ export default function EditRoleModal({
             },
             {
                 preserveScroll: true,
+                replace: true,
                 onSuccess: () => {
                     onSuccess?.('Roles & Permission has been edited Successfully');
                     handleClose();
@@ -323,7 +331,7 @@ export default function EditRoleModal({
                                         <label className="block text-sm font-medium text-crm-grey-h2 mb-1">
                                             Role Name <span className="text-crm-danger-500">*</span>
                                         </label>
-                                        <input
+                                        <Input
                                             value={formData.role_name}
                                             onChange={(e) =>
                                                 setFormData({
@@ -331,8 +339,7 @@ export default function EditRoleModal({
                                                     role_name: e.target.value,
                                                 })
                                             }
-                                            className={`w-full rounded-md border-crm-stroke-hard bg-crm-grey-input shadow-sm focus:border-crm-primary-normal focus:outline-none focus:ring-1 focus:ring-crm-primary-normal sm:text-sm px-3 py-2 border ${errors.role_name ? 'border-crm-danger-500' : ''}`}
-                                            required
+                                            className={`w-full rounded-md border-crm-stroke-hard bg-crm-grey-input shadow-none focus:border-crm-primary-normal focus:outline-none focus:ring-1 focus:ring-crm-primary-normal sm:text-sm px-3 h-9 border ${errors.role_name ? 'border-crm-danger-500' : ''}`}
                                             disabled={isSubmitting}
                                         />
                                         {errors.role_name && (
@@ -370,7 +377,7 @@ export default function EditRoleModal({
                                         <label className="block text-sm font-medium text-crm-grey-h2 mb-1">
                                             Permission Description
                                         </label>
-                                        <input
+                                        <Input
                                             value={formData.description}
                                             onChange={(e) =>
                                                 setFormData({
@@ -379,7 +386,7 @@ export default function EditRoleModal({
                                                 })
                                             }
                                             placeholder="Enter a description"
-                                            className="w-full rounded-md border-crm-stroke-hard bg-crm-grey-input focus:border-crm-primary-normal focus:ring-crm-primary-normal sm:text-sm px-3 py-2 border"
+                                            className="w-full rounded-md border-crm-stroke-hard bg-crm-grey-input focus:border-crm-primary-normal focus:ring-crm-primary-normal sm:text-sm px-3 h-9 shadow-none border"
                                             maxLength={300}
                                             disabled={isSubmitting}
                                         />
@@ -400,14 +407,14 @@ export default function EditRoleModal({
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="text-sm font-medium">Permission Name *</label>
-                                        <input
+                                        <Input
                                             type="text"
                                             value={newPermTemp.permission_name}
                                             onChange={(e) => setNewPermTemp({
                                                 ...newPermTemp,
                                                 permission_name: toSnakeCase(e.target.value),
                                             })}
-                                            className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
+                                            className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 h-9 shadow-none text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                             placeholder="e.g., task_management"
                                         />
                                     </div>
@@ -436,12 +443,12 @@ export default function EditRoleModal({
                                             </div>
                                         ) : (
                                             <div>
-                                                <input
+                                                <Input
                                                     type="text"
                                                     value={newPermTemp.resource}
                                                     placeholder="Enter new resource name"
                                                     onChange={(e) => setNewPermTemp({ ...newPermTemp, resource: e.target.value })}
-                                                    className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 py-2 text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
+                                                    className="mt-1 w-full rounded-md border border-crm-stroke-hard bg-crm-grey-input px-3 h-9 shadow-none text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                                     autoFocus
                                                 />
                                                 <button
@@ -472,20 +479,22 @@ export default function EditRoleModal({
                                     ))}
                                 </div>
                                 <div className="mt-4 flex justify-end gap-3">
-                                    <button
+                                    <Button
                                         type="button"
+                                        variant="ghost"
+                                        size="sm"
                                         onClick={() => setShowAddNewPermission(false)}
-                                        className="px-3 py-1.5 text-sm text-crm-grey-h2 hover:text-crm-grey-h1"
                                     >
                                         Cancel
-                                    </button>
-                                    <button
+                                    </Button>
+                                    <Button
                                         type="button"
+                                        size="sm"
+                                        className="bg-crm-success-600 hover:bg-crm-success-700 text-white"
                                         onClick={handleAddNewPermission}
-                                        className="px-4 py-1.5 text-sm bg-crm-success-600 text-white rounded hover:bg-crm-success-700 shadow-sm"
                                     >
                                         Add to List
-                                    </button>
+                                    </Button>
                                 </div>
                             </div>
                         )}
@@ -512,21 +521,20 @@ export default function EditRoleModal({
                     </div>
                     {/* FOOTER */}
                     <div className="flex justify-between items-center border-t border-crm-stroke-light px-6 py-4 bg-white">
-                        <button
+                        <Button
                             type="button"
+                            variant="outline"
                             onClick={handleClose}
-                            className="px-6 py-2 rounded-md border border-crm-stroke-hard bg-white text-crm-grey-h2 text-sm font-medium hover:bg-crm-grey-backdrop shadow-sm transition-colors"
                             disabled={isSubmitting}
                         >
                             Cancel
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                             type="submit"
                             disabled={isSubmitting}
-                            className="bg-crm-primary-normal hover:bg-crm-primary-dark-hover text-white px-6 py-2 rounded-md text-sm font-medium shadow-sm transition-colors"
                         >
                             {isSubmitting ? 'Updating...' : 'Update Role'}
-                        </button>
+                        </Button>
                     </div>
 
                 </form>

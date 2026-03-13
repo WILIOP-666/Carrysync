@@ -23,7 +23,6 @@ import Educate from '@/components/client/applicationComponent/applicationDetailC
 import StageNavigation from '../../components/client/applicationComponent/applicationDetailComponent/activitiesComponent/stageNavigation';
 import InterestedServices from './interestedService';
 import DocumentsTab from './documentsTab';
-import UploadDocument from '../../components/client/documentComponent/uploadDocument';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -90,8 +89,8 @@ interface Props {
     master_subject_areas: any[];
     master_english_tests: any[]; 
     master_other_tests: any[];
-    appointments: any[];
-    documents: any[];
+    interestedServices: any[];
+    officeBranches: any[];
 }
 
 export default function Detail({
@@ -109,9 +108,8 @@ export default function Detail({
     master_subject_areas = [],
     master_english_tests= [],
     master_other_tests= [],
-    appointments= [],
-    documents = [],
-    
+    interestedServices = [],
+    officeBranches = [],
 }: Props) {
     const { url } = usePage();
     // Membaca parameter ?tab= dari URL
@@ -135,7 +133,6 @@ export default function Detail({
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-    const [isUploadDocumentModalOpen, setIsUploadDocumentModalOpen] = useState(false);
     const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
     const [applicationToDelete, setApplicationToDelete] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -348,26 +345,30 @@ export default function Detail({
                     />
                 );
             case 'Interested Services':
-                return <InterestedServices services={[]} />;
-            case 'Documents':
                 return (
-                    <DocumentsTab 
-                        documents={documents} 
-                        onAddDocument={() => setIsUploadDocumentModalOpen(true)}
-                        onDeleteDocument={(id) => {
-                            router.delete(`/clients/${client.id}/documents/${id}`, {
-                                preserveScroll: true,
-                            });
-                        }}
+                    <InterestedServices
+                        services={interestedServices}
+                        clientId={client.id}
+                        workflows={workflows}
+                        partners={partners}
+                        products={products}
+                        officeBranches={officeBranches}
                     />
                 );
+            case 'Documents':
+                return <DocumentsTab />;
             case 'Appointments':
-                return (
-                <AppointmentTable
-                    appointments={appointments}
-                    onAddNew={() => setIsAppointmentModalOpen(true)}
-                />
-            );
+                const hasData = true;
+                return hasData ? (
+                    <AppointmentTable />
+                ) : (
+                    <div className="flex justify-center items-center h-96 bg-white">
+                        <div className="text-center">
+                            <FileText size={80} className="mx-auto mb-4 text-gray-400 stroke-[1.5]" />
+                            <p className="text-xl text-gray-600">No appointment available.</p>
+                        </div>
+                    </div>
+                );
             case 'Notes & Terms':
                 // Mengikuti logika yang sama dengan Appointments
                 const hasNotesData = true;
@@ -417,6 +418,24 @@ export default function Detail({
             <Head title={`${client.name} - Client Details`} />
             <div className="bg-app-bg">
                 <Header activeTab={activeTab} onTabChange={handleTabChange} client={client} />
+
+                <div className="flex items-center justify-between bg-white border-b border-gray-200">
+                    {(activeTab === 'Notes & Terms' || activeTab === 'Tasks' || activeTab === 'Appointments') && (
+                        <div className="pr-[125px] shrink-0">
+                            <button
+                                onClick={() => {
+                                    if (activeTab === 'Tasks') setIsTaskPanelOpen(true);
+                                    if (activeTab === 'Notes & Terms') setIsNoteModalOpen(true);
+                                    if (activeTab === 'Appointments') setIsAppointmentModalOpen(true);
+                                }}
+                                className="flex items-center gap-2 rounded-md bg-crm-primary-normal px-4 py-2 text-sm font-medium text-white hover:bg-crm-primary-dark-hover transition-all">
+                                <Plus size={18} />
+                                <span>Add New</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+
                 {renderTabContent()}
             </div>
 
@@ -449,7 +468,7 @@ export default function Detail({
             {isAppointmentModalOpen && (
                 <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
                     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity" onClick={() => setIsAppointmentModalOpen(false)} />
-                    <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
+                    <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-8 animate-in zoom-in-95 duration-200">
                         <CreateAppointmentForm onClose={() => setIsAppointmentModalOpen(false)} />
                     </div>
                 </div>
@@ -479,16 +498,6 @@ export default function Detail({
                 onOpenChange={setIsDeleteDialogOpen}
                 onConfirm={handleConfirmDelete}
                 isDeleting={isDeleting}
-            />
-
-            <UploadDocument
-                clientId={client.id.toString()}
-                isOpen={isUploadDocumentModalOpen}
-                onClose={() => setIsUploadDocumentModalOpen(false)}
-                onSuccess={() => {
-                    setIsUploadDocumentModalOpen(false);
-                    router.reload({ only: ['documents'] });
-                }}
             />
         </AppLayout>
     );

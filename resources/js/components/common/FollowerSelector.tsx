@@ -147,7 +147,7 @@ export const FollowerSelector: React.FC<FollowerSelectorProps> = ({
                                             <div className="flex items-center gap-3">
                                                 <div className="relative">
                                                     {user.avatar ? (
-                                                        <img src={user.avatar} className="size-8 rounded-full object-cover" alt={user.name} />
+                                                        <img loading="lazy" src={user.avatar} className="size-8 rounded-full object-cover" alt={user.name} />
                                                     ) : (
                                                         <div className="size-8 rounded-full bg-crm-primary-normal/10 flex items-center justify-center text-xs font-bold text-crm-primary-normal">
                                                             {user.name.charAt(0)}

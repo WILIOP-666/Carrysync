@@ -53,18 +53,22 @@ class TagsSeeder extends Seeder
         DB::transaction(function () use ($data) {
             foreach ($data as $typeName => $items) {
                 // 1. Create Type (Group)
-                $type = TagsType::create([
+                $type = TagsType::firstOrCreate([
                     'tags_type_name' => $typeName
                 ]);
 
                 // 2. Create Items for that Type
                 foreach ($items as $item) {
-                    TagsItem::create([
-                        'tags_types_id' => $type->id,
-                        'tags_item_name' => $item['name'],
-                        'item_color' => $item['color'],
-                        'status' => true, // Default Active
-                    ]);
+                    TagsItem::updateOrCreate(
+                        [
+                            'tags_types_id' => $type->id,
+                            'tags_item_name' => $item['name']
+                        ],
+                        [
+                            'item_color' => $item['color'],
+                            'status' => true, // Default Active
+                        ]
+                    );
                 }
             }
         });

@@ -2,6 +2,9 @@ import { IconAssets } from '@/components/icon-assets';
 import { router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Trash2 } from 'lucide-react';
 
 interface Permission {
     id: number;
@@ -135,6 +138,7 @@ export default function ManagePermissionsModal({
             action: () => {
                 router.delete(`/permissions/${permission.id}`, {
                     preserveScroll: true,
+                    replace: true,
                     onSuccess: (page) => {
                         const flash = (page.props as any).flash;
                         const errors = (page.props as any).errors;
@@ -174,6 +178,7 @@ export default function ManagePermissionsModal({
                     resource: resource
                 }, {
                     preserveScroll: true,
+                    replace: true,
                     onSuccess: (page) => {
                         const flash = (page.props as any).flash;
                         const errors = (page.props as any).errors;
@@ -223,7 +228,7 @@ export default function ManagePermissionsModal({
                     onClick={onClose}
                 />
 
-                <div className="relative w-[96%] max-w-6xl overflow-hidden rounded-lg bg-white shadow-lg">
+                <div className="relative w-[96%] max-w-5xl overflow-hidden rounded-lg bg-white shadow-lg">
                     {/* HEADER */}
                     <div className="flex items-center justify-between border-b border-crm-stroke-hard bg-crm-grey-backdrop px-6 py-4">
                         <div>
@@ -251,12 +256,12 @@ export default function ManagePermissionsModal({
                                     name="search"
                                     className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-crm-grey-muted-text"
                                 />
-                                <input
+                                <Input
                                     type="text"
                                     placeholder="Search permissions or modules..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-10 pr-4 py-2 border border-crm-stroke-hard bg-crm-grey-input rounded-md text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
+                                    className="w-full pl-10 pr-4 h-9 border border-crm-stroke-hard bg-crm-grey-input shadow-none rounded-md text-sm focus:outline-none focus:border-crm-primary-normal focus:ring-1 focus:ring-crm-primary-normal"
                                 />
                             </div>
 
@@ -279,7 +284,7 @@ export default function ManagePermissionsModal({
                     </div>
 
                     {/* BODY */}
-                    <div className="max-h-[60vh] overflow-y-auto p-6">
+                    <div className="max-h-[60vh] overflow-y-auto p-6 bg-crm-main-fill-bg">
                         {filteredResources.length === 0 ? (
                             <div className="text-center py-12 text-crm-grey-muted-text">
                                 <IconAssets name="search" className="w-12 h-12 mx-auto mb-3 text-crm-grey-muted-text opacity-50" />
@@ -312,24 +317,25 @@ export default function ManagePermissionsModal({
                                                             className={`w-4 h-4 text-crm-grey-muted-text transition-transform ${expandedResources[resource] ? 'rotate-180' : ''
                                                                 }`}
                                                         />
-                                                        <span className="font-semibold text-crm-grey-h1">
+                                                        <span className="font-semibold text-crm-grey-h1 text-sm">
                                                             {resource.toUpperCase()}
                                                         </span>
                                                         <span className="text-xs text-crm-grey-h4 bg-white px-2 py-1 rounded border border-crm-stroke-hard">
                                                             {perms.length} permissions
                                                         </span>
                                                     </button>
-                                                    <button
+                                                    <Button
+                                                        variant="outline"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleDeleteModule(resource, perms.length);
                                                         }}
-                                                        className="text-crm-danger-600 hover:text-crm-danger-700 flex items-center gap-1 text-sm px-3 py-1 border border-crm-danger-200 hover:bg-crm-danger-50 transition-colors"
+                                                        className="h-8 gap-1.5 text-crm-danger-600 hover:text-crm-danger-700 text-sm px-3 border-crm-danger-200 hover:bg-crm-danger-50 transition-colors shadow-none"
                                                         title="Delete entire module"
                                                     >
-                                                        <IconAssets name="Trash" className="w-4 h-4" />
+                                                        <Trash2 className="w-4 h-4" />
                                                         Delete Module
-                                                    </button>
+                                                    </Button>
                                                 </div>
                                             </div>
 
@@ -344,18 +350,19 @@ export default function ManagePermissionsModal({
                                                                 : ''
                                                                 }`}
                                                         >
-                                                            <h4 className="font-medium text-crm-grey-h2 mb-3">
+                                                            <h4 className="font-medium text-crm-grey-h2 text-sm mb-3">
                                                                 {baseName.split('_').map(word =>
                                                                     word.charAt(0).toUpperCase() + word.slice(1)
                                                                 ).join(' ')}
                                                             </h4>
-                                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                                                            {/* Grid diubah menjadi flex-wrap dengan max-width per elemen agar seragam dan tidak melar ke samping */}
+                                                            <div className="flex flex-wrap gap-3">
                                                                 {['create', 'read', 'update', 'delete'].map((action) => {
                                                                     const perm = data.actions[action];
                                                                     return (
                                                                         <div
                                                                             key={action}
-                                                                            className={`group flex items-center justify-between p-3 rounded-lg border transition-all ${perm
+                                                                            className={`group flex items-center justify-between p-3 rounded-lg border transition-all flex-1 min-w-[140px] max-w-[300px] ${perm
                                                                                 ? 'bg-crm-success-50 border-crm-success-200 hover:bg-crm-success-100'
                                                                                 : 'bg-crm-grey-backdrop border-crm-stroke-light'
                                                                                 }`}
