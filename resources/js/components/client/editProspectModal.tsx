@@ -292,9 +292,6 @@ export default function EditClientModal({
     };
 
     if (!client) return null;
-    
-    
-    }
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
