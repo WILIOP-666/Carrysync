@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export function EmailAccountPagination() {
     return (
-        <div className="flex items-center justify-between px-6 py-4 border-t">
+        <div className="flex items-center justify-between px-6 py-4">
             <Button variant="ghost" className="gap-2">
                 <ChevronLeft className="h-4 w-4" />
                 Previous

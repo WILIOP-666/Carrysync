@@ -54,14 +54,13 @@ function buildPages(current: number, total: number): (number | 'ellipsis')[] {
 
 export default function Pagination({
     currentPage = 1,
-    totalPages  = 10,
+    totalPages = 10,
     itemsPerPage = 10,
     onPageChange,
     onItemsPerPageChange,
     className,
 }: PaginationProps) {
     const pages = buildPages(currentPage, totalPages)
-    const pageSizeOptions = Array.from(new Set([5, 10, 15, 20, 50, 100, itemsPerPage])).sort((a, b) => a - b)
 
     const goTo = (page: number) => {
         if (page < 1 || page > totalPages || page === currentPage) return
@@ -105,7 +104,7 @@ export default function Pagination({
                             <SelectValue placeholder={itemsPerPage} />
                         </SelectTrigger>
                         <SelectContent>
-                            {pageSizeOptions.map(val => (
+                            {[10, 15, 20, 50, 100].map(val => (
                                 <SelectItem key={val} value={String(val)} className="text-xs">
                                     {val}
                                 </SelectItem>
@@ -135,7 +134,7 @@ export default function Pagination({
                                 'flex h-9 w-9 items-center justify-center rounded-lg',
                                 'text-xs font-medium transition-colors duration-150 select-none',
                                 p === currentPage
-                                    ? 'bg-[#F0F0FA] text-[#5555B6] font-semibold'
+                                    ? 'bg-crm-primary-normal text-white font-semibold'
                                     : 'text-[#667085] hover:bg-[#F9FAFB] hover:text-[#344054]',
                             )}
                         >

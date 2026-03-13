@@ -1,6 +1,13 @@
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import type { SortDirection } from '@/components/ui/table';
 import {
     Table,
     TableBody,
@@ -9,13 +16,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { MoreVertical, Copy, Check } from 'lucide-react';
+import { useNotification } from '@/contexts/NotificationContext';
+import { Check, Copy, MoreVertical,Delete, Trash2, ShieldCheck, ShieldMinus, SquarePen } from 'lucide-react';
+import React from 'react';
+import Pagination from '../ui/pagination';
+import Edit from '@/pages/Workflow/edit';
 
 interface EmailAccountData {
     id: number;
@@ -48,6 +53,8 @@ interface ContentEmailProps {
     itemsPerPage?: number;
     totalItems?: number;
     onPageChange?: (page: number) => void;
+    onItemsPerPageChange?: (limit: number) => void;
+    style?: string;
 }
 
 export function ContentEmail({
@@ -65,33 +72,121 @@ export function ContentEmail({
     startIndex = 0,
     itemsPerPage = 10,
     totalItems = 0,
+    style = 'rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden', 
     onPageChange,
+    onItemsPerPageChange,
 }: ContentEmailProps) {
+    const { showNotification } = useNotification();
+
+    const [sortColumn, setSortColumn] = React.useState<
+        keyof EmailAccountData | null
+    >(null);
+    const [sortDir, setSortDir] = React.useState<SortDirection>(null);
+
+    // Fungsi ini akan dipanggil saat judul kolom diklik
+    const handleSort = (col: keyof EmailAccountData) => {
+        // Jika user mengklik kolom yang BERBEDA dari sebelumnya
+        if (sortColumn !== col) {
+            setSortColumn(col);
+            setSortDir('asc'); // Mulai dari urutan naik (A-Z)
+        }
+        // Jika user mengklik kolom yang SAMA, dan posisinya sedang 'asc'
+        else if (sortDir === 'asc') {
+            setSortDir('desc'); // Ubah jadi urutan turun (Z-A)
+        }
+        // Jika diklik lagi (kondisi 'desc')
+        else {
+            setSortDir(null); // Matikan sorting
+            setSortColumn(null);
+        }
+    };
+    // Fungsi kecil untuk memberi tahu UI tabel, apakah kolom ini sedang diurutkan
+    const getSortDir = (col: keyof EmailAccountData): SortDirection => {
+        return sortColumn === col ? sortDir : null;
+    };
+    const sortedAccounts = React.useMemo(() => {
+        if (!sortColumn || !sortDir) return accounts;
+        return [...accounts].sort((a, b) => {
+            const aVal = String(a[sortColumn] || '');
+            const bVal = String(b[sortColumn] || '');
+            const cmp = aVal.localeCompare(bVal);
+            return sortDir === 'asc' ? cmp : -cmp;
+        });
+    }, [accounts, sortColumn, sortDir]);
+
     return (
-        <div className="px-2 m-8 border-2 bg-white rounded-sm">
-            <Table>
-                <TableHeader className="border-b">
+        <div className={style}>
+            <Table className="">
+                <TableHeader>
                     <TableRow>
-                        <TableHead className="w-12">
+                        <TableHead className="w-12 ">
                             <Checkbox
                                 checked={selectedIds.length === accounts.length}
                                 onCheckedChange={onSelectAll}
                             />
                         </TableHead>
-                        <TableHead className="text-muted-foreground font-normal">Email Id</TableHead>
-                        <TableHead className="text-muted-foreground font-normal">Nipuna Email</TableHead>
-                        <TableHead className="text-muted-foreground font-normal">User Sharing</TableHead>
-                        <TableHead className="text-muted-foreground font-normal">Status</TableHead>
-                        <TableHead className="text-muted-foreground font-normal text-right">Actions</TableHead>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('email')}
+                            onSort={() => handleSort('email')}
+                        >
+                            Email Id
+                        </TableHead>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('name')}
+                            onSort={() => handleSort('name')}
+                        >
+                            Nipuna Email
+                        </TableHead>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('sharedUsers')}
+                            onSort={() => handleSort('sharedUsers')}
+                        >
+                            User Sharing
+                        </TableHead>
+                        <TableHead
+                            sortable
+                            sortDirection={getSortDir('status')}
+                            onSort={() => handleSort('status')}
+                        >
+                            Status
+                        </TableHead>
+                        <TableHead>
+                            Actions
+                        </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {accounts.map((account) => (
-                        <TableRow key={account.id} className="hover:bg-muted/50">
-                            <TableCell>
+                    {sortedAccounts.length === 0 ? (
+                        <TableRow>
+                            <TableCell colSpan={6} className="h-32 text-center">
+                                <div className="flex flex-col items-center justify-center py-8">
+                                    <p className="mb-2 text-lg font-medium text-muted-foreground">
+                                        No email accounts found
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                        Try adjusting your search or filters
+                                    </p>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    ) : (
+                        sortedAccounts.map((account) => (
+                            <TableRow
+                                key={account.id}
+                                className="hover:bg-muted/50"
+                            >
+                            <TableCell className="">
                                 <Checkbox
                                     checked={selectedIds.includes(account.id)}
-                                    onCheckedChange={(checked) => onSelectOne(account.id, checked as boolean)}
+                                    onCheckedChange={(checked) =>
+                                        onSelectOne(
+                                            account.id,
+                                            checked as boolean,
+                                        )
+                                    }
                                 />
                             </TableCell>
                             <TableCell>
@@ -105,66 +200,112 @@ export function ContentEmail({
                                 </div>
                             </TableCell>
                             <TableCell>
-                                <div className="flex items-center gap-1 flex-wrap">
-                                    {account.sharedUsers && account.sharedUsers.length > 0 ? (
+                                <div className="flex flex-wrap items-center gap-1">
+                                    {account.sharedUsers &&
+                                    account.sharedUsers.length > 0 ? (
                                         <>
-                                            {account.sharedUsers.slice(0, 2).map((user) => (
-                                                <Badge key={user.id} variant="secondary" className="bg-gray-100 text-gray-700 hover:bg-gray-200 px-2 py-0.5 text-xs">
-                                                    Label
-                                                    <button className="ml-1 hover:text-gray-900">
-                                                        ×
-                                                    </button>
-                                                </Badge>
-                                            ))}
+                                            {account.sharedUsers
+                                                .slice(0, 2)
+                                                .map((user) => (
+                                                    <Badge
+                                                        key={user.id}
+                                                        variant="secondary"
+                                                        className="bg-gray-100 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-200"
+                                                    >
+                                                        Label
+                                                        <button className="ml-1 hover:text-gray-900">
+                                                            ×
+                                                        </button>
+                                                    </Badge>
+                                                ))}
                                             {account.sharedUsers.length > 2 && (
                                                 <span className="text-sm text-muted-foreground">
-                                                    +{account.sharedUsers.length - 2}
+                                                    +
+                                                    {account.sharedUsers
+                                                        .length - 2}
                                                 </span>
                                             )}
                                         </>
                                     ) : (
-                                        <Badge variant="secondary" className="bg-gray-100 text-gray-700 px-2 py-0.5 text-xs">
+                                        <Badge
+                                            variant="secondary"
+                                            className="bg-gray-100 px-2 py-0.5 text-xs text-gray-700"
+                                        >
                                             Label
                                         </Badge>
                                     )}
                                 </div>
                             </TableCell>
                             <TableCell>
-                                <Badge 
-                                    variant={account.status === 'active' ? 'default' : 'destructive'}
-                                    className={account.status === 'active' ? 'bg-green-500 hover:bg-green-600' : ''}
+                                <Badge
+                                    variant={
+                                        account.status === 'active'
+                                            ? 'success'
+                                            : 'destructive'
+                                    }
+                                    className="flex items-center gap-1.5"
                                 >
-                                    {account.status === 'active' ? 'Active' : 'Inactive'}
+                                    {/* Elemen untuk titik indikator */}
+                                    <span
+                                        className={`h-2 w-2 rounded-full ${
+                                            account.status === 'active'
+                                                ? 'bg-green-500'
+                                                : 'bg-red-500'
+                                        }`}
+                                    />
+
+                                    {account.status === 'active'
+                                        ? 'Active'
+                                        : 'Inactive'}
                                 </Badge>
                             </TableCell>
                             <TableCell>
-                                <div className="flex items-center justify-end gap-2">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                                        onClick={() => onDelete(account.id)}
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M3 6h18"/>
-                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
-                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
-                                        </svg>
-                                    </Button>
+                                <div className="">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-8 w-8"
+                                            >
                                                 <MoreVertical className="h-4 w-4" />
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            <DropdownMenuItem onClick={() => onEditClick(account)}>
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    onEditClick(account)
+                                                }
+                                            >
+                                                <SquarePen className="h-4 w-4" />
                                                 Edit
                                             </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => onToggleStatus(account.id)}>
-                                                {account.status === 'active' ? 'Deactivate' : 'Activate'}
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    onToggleStatus(account.id)
+                                                }
+                                            >
+                                                {account.status === 'active' ? (
+                                                    <ShieldMinus className="h-4 w-4" />
+                                                ) : (
+                                                    <ShieldCheck className="h-4 w-4 text-green-500" />
+                                                )}
+                                                {account.status === 'active'
+                                                    ? 'Deactivate'
+                                                    : 'Activate'}
                                             </DropdownMenuItem>
-                                            <DropdownMenuItem onClick={() => onCopyEmail(account.email, account.id)}>
+                                            <DropdownMenuItem
+                                                onClick={() => {
+                                                    onCopyEmail(
+                                                        account.email,
+                                                        account.id,
+                                                    );
+                                                    showNotification(
+                                                        'success',
+                                                        'Nipuna Email copied to clipboard!',
+                                                    );
+                                                }}
+                                            >
                                                 <div className="flex items-center gap-2">
                                                     {copiedId === account.id ? (
                                                         <>
@@ -179,52 +320,36 @@ export function ContentEmail({
                                                     )}
                                                 </div>
                                             </DropdownMenuItem>
+
+                                            <DropdownMenuItem
+                                                onClick={() =>
+                                                    onDelete(account.id)
+                                                }
+                                                className="text-destructive"
+                                            >
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                                Delete
+                                            </DropdownMenuItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </div>
                             </TableCell>
                         </TableRow>
-                    ))}
+
+                    )))}
                 </TableBody>
             </Table>
 
             {/* Pagination */}
-            {onPageChange && (
-                <div className="flex items-center justify-between px-4 py-4 border-t">
-                    <div className="text-sm text-muted-foreground">
-                        Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, totalItems)} of {totalItems} results
-                    </div>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onPageChange(currentPage - 1)}
-                            disabled={currentPage === 1}
-                        >
-                            Previous
-                        </Button>
-                        <div className="flex items-center gap-1">
-                            {Array.from({ length: totalPages }).map((_, i) => (
-                                <Button
-                                    key={i + 1}
-                                    variant={currentPage === i + 1 ? 'default' : 'outline'}
-                                    size="sm"
-                                    onClick={() => onPageChange(i + 1)}
-                                    className="w-8 h-8 p-0"
-                                >
-                                    {i + 1}
-                                </Button>
-                            ))}
-                        </div>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => onPageChange(currentPage + 1)}
-                            disabled={currentPage === totalPages}
-                        >
-                            Next
-                        </Button>
-                    </div>
+            {onPageChange && onItemsPerPageChange && (
+                <div className="flex items-center justify-between ">
+                    <Pagination
+                        totalPages={totalPages}
+                        currentPage={currentPage}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={onPageChange}
+                        onItemsPerPageChange={onItemsPerPageChange}
+                    />
                 </div>
             )}
         </div>

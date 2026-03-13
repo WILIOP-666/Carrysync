@@ -182,7 +182,7 @@ export default function Index({ workflows }: IndexProps) {
                 <div className="flex h-16 w-[1192px] items-center justify-between border-b border-gray-300 px-6 py-2.5">
                     <Link href={workflowRoutes.create().url}>
                         <Button className="flex h-9 items-center justify-start gap-2 bg-slate-500 px-3.5 py-2 hover:bg-slate-600">
-                            <img src="../Assets/img/plus.svg" />
+                            <img loading="lazy" src="../Assets/img/plus.svg" />
                             <span className="text-xs leading-4 font-medium">
                                 Add
                             </span>

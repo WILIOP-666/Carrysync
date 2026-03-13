@@ -198,8 +198,8 @@ class ApplicationController extends Controller
      */
     public function destroy(string $id)
     {
-        // $application = Application::findOrFail($id);
-        // $application->delete();
+        $application = Application::findOrFail($id);
+        $application->delete();
 
         return redirect()->route('applications.index')
             ->with('success', 'Application deleted successfully.');

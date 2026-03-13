@@ -8,6 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { EmailAccountForm, type FormData } from './email-account-form';
 import type { EmailAccount } from './email-account-card';
+import { useNotification } from '@/contexts/NotificationContext';
 
 interface EditEmailAccountDialogProps {
     open: boolean;
@@ -28,6 +29,7 @@ export function EditEmailAccountDialog({
     onSave,
     availableUsers = [],
 }: EditEmailAccountDialogProps) {
+    const {showNotification} = useNotification();
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
@@ -56,10 +58,12 @@ export function EditEmailAccountDialog({
                 </div>
                 
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>
+                    <Button variant="outline" onClick={() => {onOpenChange(false)
+                        showNotification('success','Edit Email cancelled');
+                    }}>
                         Cancel
                     </Button>
-                    <Button onClick={onSave} className="bg-primary">
+                    <Button onClick={() => { onSave(); showNotification('success', 'Email updated successfully'); }} className="bg-primary">
                         Save Changes
                     </Button>
                 </DialogFooter>

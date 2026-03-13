@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('branch_name');
             $table->string('email')->nullable();
             $table->string('country')->nullable();
+            $table->string('state')->nullable();
             $table->string('city')->nullable();
             $table->unsignedBigInteger('partner_id');
             $table->timestamps();

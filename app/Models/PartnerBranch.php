@@ -14,7 +14,8 @@ class PartnerBranch extends Model
     protected $fillable = [
         'branch_name', 
         'email', 
-        'country', 
+        'country',
+        'state',
         'city',
         'partner_id',
     ];

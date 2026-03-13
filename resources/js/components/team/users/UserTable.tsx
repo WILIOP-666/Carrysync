@@ -37,11 +37,15 @@ interface UserTableProps {
     statusOptions?: string[];
     onUpdateUser?: (id: number, field: string, value: string) => void;
     onResendInvitation?: (id: number) => void;
+    /** Callback fired when the "View" action is clicked - used to navigate to the user detail page */
+    onView?: (user: User) => void;
     onEdit?: (user: User) => void;
     onDeleteUser?: (user: User) => void;
     newUserId?: number;
     currentPage: number;
     totalPages: number;
+    itemsPerPage: number;
+    onItemsPerPageChange: (items: number) => void;
     onPageChange: (page: number) => void;
     emptyStateVariant?: 'search' | 'pending' | 'registered';
 }
@@ -80,11 +84,14 @@ export default function UserTable({
     statusOptions = [],
     onUpdateUser,
     onResendInvitation,
+    onView,
     onEdit,
     onDeleteUser,
     newUserId,
     currentPage,
     totalPages,
+    itemsPerPage,
+    onItemsPerPageChange,
     onPageChange,
     emptyStateVariant = 'search'
 }: UserTableProps) {
@@ -247,8 +254,10 @@ export default function UserTable({
                                                     ) : (
                                                         <>
                                                             <DropdownMenuItem
-                                                                className="cursor-pointer opacity-50 pointer-events-none"
-                                                                onClick={() => { /* View Logic */ }}
+                                                                className="cursor-pointer"
+                                                                onClick={() => {
+                                                                    onView?.(user);
+                                                                }}
                                                             >
                                                                 <Eye className="w-4 h-4 inline-block mr-2" strokeWidth={2} />
                                                                 View
@@ -284,6 +293,8 @@ export default function UserTable({
             <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages > 0 ? totalPages : 1}
+                itemsPerPage={itemsPerPage}
+                onItemsPerPageChange={onItemsPerPageChange}
                 onPageChange={onPageChange}
                 className="border-t-0"
             />

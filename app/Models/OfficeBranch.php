@@ -46,4 +46,12 @@ class OfficeBranch extends Model
     public function users() {
         return $this->hasMany(User::class, 'office_branch_id', 'office_branch_id');
     }
+
+    public function phones() {
+        return $this->hasMany(BranchPhone::class, 'office_branch_id', 'office_branch_id');
+    }
+
+    public function emails() {
+        return $this->hasMany(BranchEmail::class, 'office_branch_id', 'office_branch_id');
+    }
 }
