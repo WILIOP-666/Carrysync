@@ -159,20 +159,6 @@ export function ClientTable({ applications }: ClientTableProps) {
     setPage(1);
   }
 
-  // ── Empty state ───────────────────────────────────────────────────────────
-  if (applications.length === 0) {
-    return (
-      <div className="bg-white rounded-lg border border-crm-stroke-light">
-        <div className="px-4 py-3 border-b border-crm-stroke-light">
-          <h3 className="text-sm font-semibold text-crm-grey-h1">Client List</h3>
-        </div>
-        <div className="flex items-center justify-center py-16">
-          <p className="text-sm text-crm-grey-h3">No applications found for this partner.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="bg-white rounded-lg border border-crm-stroke-light">
       {/* Title + Filter bar */}
@@ -266,7 +252,9 @@ export function ClientTable({ applications }: ClientTableProps) {
             ) : (
               <TableRow>
                 <TableCell colSpan={8} className="h-24 text-center text-gray-500 text-sm">
-                  No clients match your filters.
+                  {applications.length === 0
+                    ? "No applications found for this partner."
+                    : "No clients match your filters."}
                 </TableCell>
               </TableRow>
             )}

@@ -104,6 +104,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{partner}/documents', [AttachmentController::class, 'storeForPartner'])->name('documents.store');
         Route::delete('/{partner}/documents/{attachment}', [AttachmentController::class, 'destroyForPartner'])->name('documents.destroy');
         Route::get('/{partner}/documents/download-all', [AttachmentController::class, 'downloadAllForPartner'])->name('documents.download-all');
+        Route::post('/{partner}/appointments', 'storeAppointment')->name('appointments.store');
+        Route::put('/{partner}/appointments/{appointment}', 'updateAppointment')->name('appointments.update');
+        Route::post('/{partner}/appointments/{appointment}/follow-up', 'storeFollowUp')->name('appointments.follow-up');
+        Route::delete('/{partner}/appointments/{appointment}', 'destroyAppointment')->name('appointments.destroy');
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {
@@ -327,6 +331,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Delete data
         Route::delete('/{id}', [ServiceSettingsController::class, 'destroy'])->name('destroy');
     });
+
 });
 
 require __DIR__ . '/settings.php';

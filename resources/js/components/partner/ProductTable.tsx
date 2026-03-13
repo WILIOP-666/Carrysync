@@ -116,19 +116,6 @@ export function ProductTable({ products }: ProductTableProps) {
         setPage(1);
     }
 
-    if (products.length === 0) {
-        return (
-            <div className="bg-white rounded-lg border border-crm-stroke-light">
-                <div className="px-4 py-3 border-b border-crm-stroke-light">
-                    <h3 className="text-sm font-semibold text-crm-grey-h1">Product List</h3>
-                </div>
-                <div className="flex items-center justify-center py-16">
-                    <p className="text-sm text-crm-grey-h3">No products found for this partner.</p>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="bg-white rounded-lg border border-crm-stroke-light">
             <div className="px-4 border-b border-crm-stroke-light relative z-10">
@@ -186,7 +173,7 @@ export function ProductTable({ products }: ProductTableProps) {
                                             className="inline-flex items-center justify-center min-w-[28px] px-2 py-0.5 rounded-full text-xs font-semibold"
                                             style={{ backgroundColor: "#E6DA3D33", color: "#6B6000" }}
                                         >
-                                            {row.in_progress}
+                                            {row.enrolled}
                                         </span>
                                     </TableCell>
 
@@ -223,7 +210,9 @@ export function ProductTable({ products }: ProductTableProps) {
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={8} className="h-24 text-center text-gray-500 text-sm">
-                                    No products match your filters.
+                                    {products.length === 0
+                                        ? "No products found for this partner."
+                                        : "No products match your filters."}
                                 </TableCell>
                             </TableRow>
                         )}

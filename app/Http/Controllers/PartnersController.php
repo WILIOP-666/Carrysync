@@ -413,7 +413,24 @@ class PartnersController extends Controller
 
             'cloudDocuments' => [],
 
-            'appointments' => [],
+            'appointments' => $partner->appointments()->with('assignee')->get()->map(fn($a) => [
+                'id'          => $a->appointment_id,
+                'title'       => $a->title,
+                'client_name' => $a->client_name,
+                'related_to'  => ucfirst($a->related_to),
+                'timezone'    => $a->timezone,
+                'date'        => $a->date->format('Y-m-d'),
+                'time'        => \Carbon\Carbon::parse($a->time)->format('H:i'),
+                'status'      => ucfirst($a->status),
+                'description' => $a->description ?? '',
+                'meeting_url' => $a->meeting_url,
+                'invitees'    => $a->invitees ?? [],
+                'avatars'     => collect($a->invitees ?? [])
+                                    ->map(fn($id) => strtoupper(substr(User::find($id)?->name ?? '?', 0, 1)))
+                                    ->values()
+                                    ->toArray(),
+                'extra_count' => max(0, count($a->invitees ?? []) - 3),
+            ]),
 
             'inviteeOptions' => User::all()->map(fn($u) => [
                 'value' => (string) $u->id,
@@ -572,7 +589,7 @@ class PartnersController extends Controller
             'branches.*.branch_name' => 'required|string|max:255',
             'branches.*.email' => 'required|email|max:255',
             'branches.*.country' => 'required|string|max:255',
-            'branches.*.state' => 'nullable|string|max:255',  // ← added state
+            'branches.*.state' => 'nullable|string|max:255',
             'branches.*.city' => 'required|string|max:255',
         ]);
 
@@ -802,5 +819,125 @@ class PartnersController extends Controller
             ->delete();
 
         return back()->with('success', 'Note deleted.');
+    }
+
+    public function storeAppointment(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'client_name' => 'required|string|max:255',
+            'timezone'    => 'required|string|max:100',
+            'date'        => 'required|date_format:Y-m-d',
+            'time'        => 'required|date_format:H:i',
+            'description' => 'nullable|string',
+            'related_to'  => 'required|in:Client,Partner',
+            'invitees'    => 'nullable|array',
+            'invitees.*'  => 'exists:users,id',
+            'meeting_url' => 'nullable|url',
+        ]);
+
+        Appointment::create([
+            ...$validated,
+            'partner_id'  => $partnerId,
+            'assignee_id' => auth()->id(),
+            'related_to'  => strtolower($validated['related_to']),
+            'status'      => 'Upcoming',
+        ]);
+
+        return back()->with('success', 'Appointment created.');
+    }
+
+    public function storeFollowUp(Request $request, string $partnerId, string $appointmentId)
+    {
+        $validated = $request->validate([
+            'type'     => 'required|in:immediate,monthly,quarterly,custom',
+            'timezone' => 'required_if:type,custom|nullable|string|max:100',
+            'date'     => 'required_if:type,custom|nullable|date_format:Y-m-d',
+            'time'     => 'required_if:type,custom|nullable|date_format:H:i',
+        ]);
+
+        // Get the original appointment
+        $original = Appointment::where('partner_id', $partnerId)
+            ->where('appointment_id', $appointmentId)
+            ->firstOrFail();
+
+        // Calculate the follow-up date based on type
+        $baseDate = \Carbon\Carbon::parse($original->date);
+
+        $followUpDate = match($validated['type']) {
+            'immediate'  => $baseDate->copy()->addWeek(),
+            'monthly'    => $baseDate->copy()->addMonth(),
+            'quarterly'  => $baseDate->copy()->addMonths(3),
+            'custom'     => \Carbon\Carbon::parse($validated['date']),
+            default      => $baseDate->copy()->addWeek(),
+        };
+
+        $followUpTime = $validated['type'] === 'custom'
+            ? $validated['time']
+            : $original->time;
+
+        $followUpTimezone = $validated['type'] === 'custom'
+            ? $validated['timezone']
+            : $original->timezone;
+
+        // Create a new appointment as the follow-up
+        Appointment::create([
+            'partner_id'   => $partnerId,
+            'client_name'  => $original->client_name,
+            'title'        => 'Follow-up: ' . $original->title,
+            'timezone'     => $followUpTimezone,
+            'date'         => $followUpDate->format('Y-m-d'),
+            'time'         => $followUpTime,
+            'description'  => 'Follow-up appointment for: ' . $original->title,
+            'related_to'   => $original->related_to,
+            'assignee_id'  => auth()->id(),
+            'status'       => 'Upcoming',
+            'invitees'     => $original->invitees,
+        ]);
+
+        // Mark original as having a follow-up (optional — update status if needed)
+        return back()->with('success', 'Follow-up appointment scheduled.');
+    }
+
+    public function updateAppointment(Request $request, string $partnerId, string $appointmentId)
+    {
+        $validated = $request->validate([
+            'title'       => 'sometimes|required|string|max:255',
+            'client_name' => 'sometimes|required|string|max:255',
+            'timezone'    => 'sometimes|required|string|max:100',
+            'date'        => 'sometimes|required|date_format:Y-m-d',
+            'time'        => 'sometimes|required|date_format:H:i',
+            'description' => 'nullable|string',
+            'status'      => 'sometimes|in:Upcoming,Completed,Cancelled',
+            'invitees'    => 'nullable|array',
+            'meeting_url' => 'nullable|url',
+            'reschedule_reason' => 'sometimes|nullable|string',
+        ]);
+
+        // Extra check: if rescheduling, date+time must be in the future
+        if (isset($validated['date']) && isset($validated['time'])) {
+            $scheduled = \Carbon\Carbon::createFromFormat(
+                'Y-m-d H:i',
+                "{$validated['date']} {$validated['time']}"
+            );
+            if ($scheduled->isPast()) {
+                return back()->withErrors(['date' => 'Rescheduled time must be in the future.']);
+            }
+        }
+
+        Appointment::where('partner_id', $partnerId)
+            ->where('appointment_id', $appointmentId)
+            ->update($validated);
+
+        return back()->with('success', 'Appointment updated.');
+    }
+
+    public function destroyAppointment(string $partnerId, string $appointmentId)
+    {
+        Appointment::where('partner_id', $partnerId)
+            ->where('appointment_id', $appointmentId)
+            ->delete();
+
+        return back()->with('success', 'Appointment deleted.');
     }
 }
