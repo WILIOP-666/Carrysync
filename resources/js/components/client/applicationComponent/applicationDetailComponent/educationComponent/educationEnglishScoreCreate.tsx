@@ -20,11 +20,58 @@ interface FormState {
     scores: EnglishScoreItem[];
 }
 
+interface EnglishTestMaster {
+    id: number;
+    name: string;
+}
+
+interface ExistingEnglishScore {
+    english_test_id: number;
+    listening?: string | number | null;
+    reading?: string | number | null;
+    writing?: string | number | null;
+    speaking?: string | number | null;
+    overall_score?: string | number | null;
+}
+
 interface Props {
     clientId: number;
-    master_english_tests: any[];
-    existing_scores: any[];
+    master_english_tests: EnglishTestMaster[];
+    existing_scores: ExistingEnglishScore[];
     onClose: () => void;
+}
+
+const MAX_ENGLISH_SCORE = 999999.99;
+const MAX_INTEGER_DIGITS = 6;
+const MAX_DECIMAL_DIGITS = 2;
+
+function sanitizeScoreValue(value: string): string {
+    if (value === '') {
+        return '';
+    }
+
+    const normalized = value.replace(/[^\d.]/g, '');
+
+    if (normalized === '') {
+        return '';
+    }
+
+    const hasTrailingDot = normalized.endsWith('.');
+    const [rawIntegerPart = '', ...decimalParts] = normalized.split('.');
+    const integerPart = rawIntegerPart.slice(0, MAX_INTEGER_DIGITS);
+    const decimalPart = decimalParts.join('').slice(0, MAX_DECIMAL_DIGITS);
+
+    if (decimalParts.length > 0 || hasTrailingDot) {
+        return `${integerPart || '0'}${hasTrailingDot && decimalPart === '' ? '.' : `.${decimalPart}`}`;
+    }
+
+    return integerPart;
+}
+
+function preventInvalidNumberKey(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (['-', '+', 'e', 'E'].includes(event.key)) {
+        event.preventDefault();
+    }
 }
 
 export default function EnglishScoreEdit({
@@ -45,9 +92,9 @@ export default function EnglishScoreEdit({
 
     const { data, setData, post, processing } = useForm<FormState>({
         client_id: clientId,
-        scores: master_english_tests.map((master: any) => {
+        scores: master_english_tests.map((master) => {
             const existing = existing_scores.find(
-                (s: any) => Number(s.english_test_id) === Number(master.id),
+                (score) => Number(score.english_test_id) === Number(master.id),
             );
 
             return {
@@ -67,10 +114,15 @@ export default function EnglishScoreEdit({
         field: keyof EnglishScoreItem,
         value: string,
     ) => {
+        const sanitizedValue =
+            field === 'test_name' || field === 'english_test_id'
+                ? value
+                : sanitizeScoreValue(value);
+
         const newScores = [...data.scores];
         newScores[index] = {
             ...newScores[index],
-            [field]: value,
+            [field]: sanitizedValue,
         };
         setData('scores', newScores);
     };
@@ -85,7 +137,13 @@ export default function EnglishScoreEdit({
             },
             onError: (err) => {
                 console.error(err);
-                showNotification('error', 'Failed to update English test scores');
+                const firstError = Object.values(err)[0];
+                showNotification(
+                    'error',
+                    typeof firstError === 'string'
+                        ? firstError
+                        : 'Failed to update English test scores',
+                );
             },
         });
     };
@@ -139,9 +197,13 @@ export default function EnglishScoreEdit({
                                             {data.scores.map((score, index) => (
                                                 <div key={`${score.english_test_id}-${scoreField.key}`} className="px-1 py-2">
                                                     <NumberInput
-                                                        step="0.1"
+                                                        min="0"
+                                                        max={String(MAX_ENGLISH_SCORE)}
+                                                        step="0.01"
+                                                        inputMode="decimal"
                                                         value={score[scoreField.key]}
-                                                        placeholder="0"
+                                                        placeholder="0.00"
+                                                        onKeyDown={preventInvalidNumberKey}
                                                         onChange={(e) =>
                                                             handleChange(index, scoreField.key, e.target.value)
                                                         }

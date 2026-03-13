@@ -239,24 +239,26 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
     const handleConfirmDelete = () => {
         if (!deleteContext) return;
 
-        if (deleteContext.type === 'single') {
-            const deletedRoleId = deleteContext.id;
+            if (deleteContext.type === 'single') {
+                const deletedRoleId = deleteContext.id;
 
-            router.delete(`/roles/${deletedRoleId}`, {
-                preserveScroll: true,
-                replace: true,
-                onSuccess: () => {
-                    setSelectedRoles((currentSelectedRoles) =>
-                        currentSelectedRoles.filter((roleId) => roleId !== deletedRoleId)
-                    );
-                    setDeleteContext(null);
-                },
-                onError: (errors) => {
-                    showNotification('error', errors.error || 'Failed to delete role');
-                    setDeleteContext(null);
-                },
-            });
-        } else {
+                router.delete(`/roles/${deletedRoleId}`, {
+                    preserveScroll: true,
+                    replace: true,
+                    onSuccess: () => {
+                        showNotification('success', 'Role deleted successfully!');
+                        setSelectedRoles((currentSelectedRoles) =>
+                            currentSelectedRoles.filter((roleId) => roleId !== deletedRoleId)
+                        );
+                        setDeleteContext(null);
+                    },
+                    onError: (errors) => {
+                        showNotification('error', errors.error || 'Failed to delete role');
+                        setDeleteContext(null);
+                    },
+                });
+            } else {
+
             // BULK DELETE - Backend Endpoint
             router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
                 preserveScroll: true,
