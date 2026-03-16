@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str; // Tambahkan ini untuk helper string
 
 class PermissionsSeeder extends Seeder
 {
@@ -12,31 +13,34 @@ class PermissionsSeeder extends Seeder
      */
     public function run(): void
     {
-        // Define the structure of Modules and Resources
-        // This matches the DUMMY_DATA in the Frontend
+        // New Structure Model
         $structure = [
             'CRM' => [
-                'Clients',
-                'Enquiries',
-                'Office Check-ins',
+                'Client',
+                'Service',
+                'Partner',
+                'Product',
+                'Application',
+                'Account',
+                'Team User',
+                'Team Permission',
+                'Task',
+                'Report',
+            ],
+            'Settings' => [
+                'Company',
+                'Users',
+                'Manage Tags',
                 'Services',
-                'Partners',
-                'Products',
+                'Workflows',
+                'Templates',
                 'Accounts',
-            ],
-            'HRMS' => [
-                'Employees',
-                'Attendance',
-                'Leave Management',
-                'Payroll',
-            ],
-            'Accounting' => [
-                'Invoices',
-                'Expenses',
-                'Budgets',
-            ],
-            'Agrokart' => [
-                'Orders',
+                'Email',
+                'Subscription',
+                'Import Files',
+                'Custom Field',
+                'Advance Automation',
+                'API & Integration',
             ],
         ];
 
@@ -44,8 +48,9 @@ class PermissionsSeeder extends Seeder
 
         foreach ($structure as $group => $resources) {
             foreach ($resources as $resourcePx) {
-                // Convert "Office Check-ins" to "office_checkins" for the code name
-                $resourceSlug = strtolower(str_replace([' ', '-'], '_', $resourcePx));
+                // Menggunakan Str::slug agar "API & Integration" menjadi "api_integration"
+                // dan "Team User" menjadi "team_user"
+                $resourceSlug = Str::slug($resourcePx, '_');
 
                 foreach ($actions as $action) {
                     $permissionName = "{$resourceSlug}.{$action}";
@@ -54,9 +59,9 @@ class PermissionsSeeder extends Seeder
                     Permission::firstOrCreate(
                         ['permission_name' => $permissionName],
                         [
-                            'resource' => $group, // e.g., 'CRM'
-                            'action' => $action, // e.g., 'read'
-                            'display_name' => ucfirst($action) . " " . $resourcePx, // e.g., 'Read Clients'
+                            'resource' => $group, // 'CRM' atau 'Settings'
+                            'action' => $action, // e.g., 'read', 'create'
+                            'display_name' => ucfirst($action) . " " . $resourcePx, // e.g., 'Read Client'
                             'description' => "Allows {$action} access to {$resourcePx}",
                         ]
                     );
