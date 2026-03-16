@@ -209,6 +209,24 @@ class OfficeBranchSeeder extends Seeder
                 'email_type' => 'support',
                 'email_address' => 'birgunj@company.com.np',
             ],
+            [
+                'office_name' => 'All',
+                'website' => 'https://company.com',
+                'branch_type' => 'head_office',
+                'registered_business_name' => 'Company Nepal Pvt Ltd',
+                'registration_number' => 'NP-ALL',
+                'address_type' => 'business',
+                'is_default' => false,
+                'address' => 'Global',
+                'country' => 'Nepal',
+                'state' => 'All',
+                'city' => 'All',
+                'zipcode' => '00000',
+                'contact_type' => 'primary',
+                'phone_number' => '+977 0 000000',
+                'email_type' => 'primary',
+                'email_address' => 'all@company.com.np',
+            ],
         ];
 
         foreach ($branches as $branch) {
