@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
             ServiceSettingsSeeder::class,
             OfficeBranchSeeder::class,
             RoleSeeder::class,
+            PermissionsSeeder::class,
             RolePermissionSeeder::class,
             ProductTypeSeeder::class,
             PartnerTypeSeeder::class,
