@@ -536,7 +536,7 @@ export default function EditPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Street">
+                                <Field label="Street" error={errors.street}>
                                     <Input
                                         value={data.street}
                                         onChange={(e) => setData('street', e.target.value)}
@@ -544,7 +544,7 @@ export default function EditPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="ZIP Code">
+                                <Field label="ZIP Code" error={errors.zip}>
                                     <Input
                                         value={data.zip}
                                         onChange={(e) => setData('zip', e.target.value)}
@@ -555,7 +555,7 @@ export default function EditPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Phone">
+                                <Field label="Phone" error={errors.phone}>
                                     <div className="phone-input-wrapper">
                                         <PhoneInput
                                             country="au"
@@ -633,7 +633,7 @@ export default function EditPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Fax">
+                                <Field label="Fax" error={errors.fax}>
                                     <Input
                                         value={data.fax}
                                         onChange={(e) => setData('fax', e.target.value)}
@@ -641,7 +641,7 @@ export default function EditPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="Website">
+                                <Field label="Website" error={errors.website}>
                                     <Input
                                         value={data.website}
                                         onChange={(e) => setData('website', e.target.value)}
@@ -684,6 +684,9 @@ export default function EditPartnerModal({
                                                     placeholder="Branch name"
                                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
+                                                {errors[`branches.${index}.branch_name`] && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.branch_name`]}</p>
+                                                )}
                                             </div>
                                             <div>
                                                 <Label>Email {index === 0 && <span className="text-red-500">*</span>}</Label>
@@ -694,6 +697,9 @@ export default function EditPartnerModal({
                                                     placeholder="Branch email"
                                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
+                                                {errors[`branches.${index}.email`] && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.email`]}</p>
+                                                )}
                                             </div>
                                         </div>
 
@@ -707,6 +713,9 @@ export default function EditPartnerModal({
                                                     onClear={() => updateBranch(index, 'country', '')}
                                                     placeholder="Select country"
                                                 />
+                                                {errors[`branches.${index}.country`] && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.country`]}</p>
+                                                )}
                                             </div>
                                             <div>
                                                 <Label>State</Label>
@@ -718,6 +727,9 @@ export default function EditPartnerModal({
                                                     disabled={!branch.country}
                                                     placeholder={branch.country ? 'Select state' : 'Country first'}
                                                 />
+                                                {errors[`branches.${index}.state`] && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.state`]}</p>
+                                                )}
                                             </div>
                                             <div>
                                                 <Label>City</Label>
@@ -729,6 +741,9 @@ export default function EditPartnerModal({
                                                     disabled={!branch.state}
                                                     placeholder={branch.state ? 'Select city' : 'State first'}
                                                 />
+                                                {errors[`branches.${index}.city`] && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.city`]}</p>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
