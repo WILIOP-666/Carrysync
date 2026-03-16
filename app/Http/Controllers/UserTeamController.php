@@ -467,7 +467,7 @@ class UserTeamController extends Controller
             'admin', 'administrator' => 'red',
             'manager' => 'yellow',
             'staff' => 'blue',
-            'editor' => 'purple',
+            'editor' => 'gray',
             'viewer' => 'yellow',
             default => 'gray',
         };
