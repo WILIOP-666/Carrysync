@@ -68,24 +68,32 @@ interface ProfileEditFormProps {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function ProfileEditForm({ user, roles, branches }: ProfileEditFormProps) {
-    const { data, setData, put, processing, errors, isDirty, reset } = useForm({
+    const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
         name:             user.name,
         email:            user.email,
         title:            user.title,
-        role_id:          String(user.role_id ?? ''),
-        office_branch_id: String(user.branch_id ?? ''),
+        role:             roles.find((r) => r.role_id === user.role_id)?.role_name || '',
+        branch:           branches.find((b) => b.office_branch_id === user.branch_id)?.office_name || '',
         status:           user.status,
     });
+
+    React.useEffect(() => {
+        setDefaults({
+            name:             user.name,
+            email:            user.email,
+            title:            user.title,
+            role:             roles.find((r) => r.role_id === user.role_id)?.role_name || '',
+            branch:           branches.find((b) => b.office_branch_id === user.branch_id)?.office_name || '',
+            status:           user.status,
+        });
+    }, [user, roles, branches, setDefaults]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         put(`/users/${user.id}`, {
-            onSuccess: () => reset(),
+            preserveScroll: true,
         });
     };
-
-    // Derive selected role name for the trigger badge
-    const selectedRole = roles.find((r) => String(r.role_id) === data.role_id);
 
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -109,17 +117,16 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                 {/* Email */}
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="profile_email" className="text-xs text-gray-500">
-                        Email Address <span className="text-red-500">*</span>
+                        Email Address
                     </Label>
                     <Input
                         id="profile_email"
                         type="email"
                         value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
-                        className={errors.email ? 'border-red-500' : ''}
                         placeholder="user@example.com"
+                        disabled
+                        className="disabled:opacity-100"
                     />
-                    {errors.email && <p className="text-xs text-red-500">{errors.email}</p>}
                 </div>
 
                 {/* Title / Position */}
@@ -141,13 +148,13 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                     <Label className="text-xs text-gray-500">
                         Role <span className="text-red-500">*</span>
                     </Label>
-                    <Select value={data.role_id} onValueChange={(v) => setData('role_id', v)}>
-                        <SelectTrigger className={errors.role_id ? 'border-red-500' : ''}>
+                    <Select value={data.role} onValueChange={(v) => setData('role', v)}>
+                        <SelectTrigger className={errors.role ? 'border-red-500' : ''}>
                             <div className="flex items-center gap-1">
-                                {selectedRole ? (
+                                {data.role ? (
                                     <Badge
-                                        label={selectedRole.role_name}
-                                        colour={roleColour(selectedRole.role_name)}
+                                        label={data.role}
+                                        colour={roleColour(data.role)}
                                     />
                                 ) : (
                                     <span className="text-gray-400 text-sm">Select role</span>
@@ -156,36 +163,36 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                         </SelectTrigger>
                         <SelectContent>
                             {roles.map((role) => (
-                                <SelectItem key={role.role_id} value={String(role.role_id)}>
+                                <SelectItem key={role.role_id} value={role.role_name}>
                                     <Badge label={role.role_name} colour={roleColour(role.role_name)} />
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    {errors.role_id && <p className="text-xs text-red-500">{errors.role_id}</p>}
+                    {errors.role && <p className="text-xs text-red-500">{errors.role}</p>}
                 </div>
 
                 {/* Branch */}
                 <div className="flex flex-col gap-1.5">
                     <Label className="text-xs text-gray-500">Branch</Label>
-                    <Select value={data.office_branch_id} onValueChange={(v) => setData('office_branch_id', v)}>
+                    <Select value={data.branch} onValueChange={(v) => setData('branch', v)}>
                         <SelectTrigger>
                             <div className="flex items-center gap-1">
-                                {branches.find((b) => String(b.office_branch_id) === data.office_branch_id)?.office_name
-                                    ? <span className="text-sm text-gray-700">{branches.find((b) => String(b.office_branch_id) === data.office_branch_id)?.office_name}</span>
+                                {data.branch
+                                    ? <span className="text-sm text-gray-700">{data.branch}</span>
                                     : <span className="text-gray-400 text-sm">Select branch</span>
                                 }
                             </div>
                         </SelectTrigger>
                         <SelectContent>
                             {branches.map((b) => (
-                                <SelectItem key={b.office_branch_id} value={String(b.office_branch_id)}>
+                                <SelectItem key={b.office_branch_id} value={b.office_name}>
                                     {b.office_name}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    {errors.office_branch_id && <p className="text-xs text-red-500">{errors.office_branch_id}</p>}
+                    {errors.branch && <p className="text-xs text-red-500">{errors.branch}</p>}
                 </div>
 
                 {/* Status — badge pills in trigger + options */}
