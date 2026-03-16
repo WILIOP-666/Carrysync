@@ -13,13 +13,13 @@ import { Loader2, Save } from 'lucide-react';
 
 // ── Badge colour map (mirrors EditUserModal / UserTeamController) ──────────────
 const badgeStyles: Record<string, string> = {
-    green:  'bg-emerald-50  text-emerald-700  border border-emerald-200',
-    red:    'bg-red-50      text-red-700      border border-red-200',
-    yellow: 'bg-amber-50   text-amber-700    border border-amber-200',
-    orange: 'bg-orange-50  text-orange-700   border border-orange-200',
-    blue:   'bg-blue-50    text-blue-700     border border-blue-200',
-    purple: 'bg-purple-50  text-purple-700   border border-purple-200',
-    gray:   'bg-gray-100   text-gray-600     border border-gray-200',
+    green:  'bg-crm-success-25 text-crm-success-600 border border-crm-success-100',
+    red:    'bg-crm-danger-25 text-crm-danger-600 border border-crm-danger-100',
+    yellow: 'bg-crm-warning-25 text-crm-warning-600 border border-crm-warning-100',
+    orange: 'bg-orange-50 text-orange-700 border border-orange-200',
+    blue:   'bg-crm-hover-table-selection text-crm-primary-normal border border-crm-stroke-hard',
+    purple: 'bg-purple-50 text-purple-700 border border-purple-200',
+    gray:   'bg-crm-grey-input text-crm-grey-h2 border border-crm-stroke-light',
 };
 
 const roleColour = (roleName: string): string => {
@@ -32,6 +32,18 @@ const roleColour = (roleName: string): string => {
         case 'staff': return 'blue';
         case 'editor': return 'purple';
         case 'viewer': return 'yellow';
+        default: return 'gray';
+    }
+};
+
+const branchColour = (branchName: string): string => {
+    switch (branchName.toLowerCase()) {
+        case 'head office': return 'gray';
+        case 'kathmandu': return 'blue';
+        case 'pokhara': return 'gray';
+        case 'nepalgunj': return 'green';
+        case 'home branch': return 'orange';
+        case 'birgunj': return 'orange';
         default: return 'gray';
     }
 };
@@ -178,16 +190,18 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                     <Select value={data.branch} onValueChange={(v) => setData('branch', v)}>
                         <SelectTrigger>
                             <div className="flex items-center gap-1">
-                                {data.branch
-                                    ? <span className="text-sm text-gray-700">{data.branch}</span>
-                                    : <span className="text-gray-400 text-sm">Select branch</span>
+                                {data.branch ?
+                                    <Badge
+                                    label={data.branch}
+                                    colour={branchColour(data.branch)}
+                                    /> : <span className="text-gray-400 text-sm">Select branch</span>
                                 }
                             </div>
                         </SelectTrigger>
                         <SelectContent>
                             {branches.map((b) => (
                                 <SelectItem key={b.office_branch_id} value={b.office_name}>
-                                    {b.office_name}
+                                    <Badge label={b.office_name} colour={branchColour(b.office_name)} />
                                 </SelectItem>
                             ))}
                         </SelectContent>
