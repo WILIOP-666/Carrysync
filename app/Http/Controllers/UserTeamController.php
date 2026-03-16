@@ -54,7 +54,7 @@ class UserTeamController extends Controller
                     'roles' => $roles, // Changed from 'role' to 'roles'
                     'branch' => [
                         'label' => $user->officeBranch->office_name ?? 'N/A',
-                        'color' => $this->getBranchColor($user->officeBranch->office_name ?? ''),
+                        'color' => $this->getBranchColor($user->officeBranch->office_name ?? 'N/A'),
                     ],
                     'status' => [
                         'label' => $user->status ?? 'Active',
@@ -467,7 +467,7 @@ class UserTeamController extends Controller
             'admin', 'administrator' => 'red',
             'manager' => 'yellow',
             'staff' => 'blue',
-            'editor' => 'purple',
+            'editor' => 'gray',
             'viewer' => 'yellow',
             default => 'gray',
         };
@@ -482,6 +482,7 @@ class UserTeamController extends Controller
             'birgunj' => 'yellow',
             'pokhara' => 'gray',
             'kathmandu' => 'blue',
+            'all' => 'purple',
             default => 'gray',
         };
     }

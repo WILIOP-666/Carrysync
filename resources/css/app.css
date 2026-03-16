@@ -178,6 +178,9 @@
     --color-crm-secondary-green: var(--crm-secondary-green);
     --color-crm-primary-yellow: var(--crm-primary-yellow);
     --color-crm-primary-purple: var(--crm-primary-purple);
+    --color-crm-purple-25: var(--crm-purple-25);
+    --color-crm-purple-100: var(--crm-purple-100);
+    --color-crm-purple-600: var(--crm-purple-600);
     --color-crm-highlight-shade: var(--crm-highlight-shade);
     --color-crm-selected-table: var(--crm-selected-table);
     --color-crm-placeholder-fill: var(--crm-placeholder-fill);
@@ -294,6 +297,9 @@
     --crm-secondary-green: #4AC86E;
     --crm-primary-yellow: #E6DA3D;
     --crm-primary-purple: #D875DA;
+    --crm-purple-25: #F9F5FF;
+    --crm-purple-100: #F4EBFF;
+    --crm-purple-600: #7F56D9;
     --crm-highlight-shade: #E6FFE6;
     --crm-selected-table: #F9FAFB;
     --crm-placeholder-fill: #FBFBFB;
