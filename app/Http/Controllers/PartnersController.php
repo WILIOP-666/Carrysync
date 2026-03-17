@@ -676,29 +676,84 @@ class PartnersController extends Controller
         try {
             DB::transaction(function () use ($id) {
                 $partner = Partner::findOrFail($id);
-
-                // 1. Delete profile picture if exists
-                if ($partner->url) {
-                    Storage::disk('public')->delete($partner->url);
-                }
-
-                // 2. Detach all workflows (many-to-many relationship)
-                $partner->workflows()->detach();
-
-                // 3. Delete all partner branches (one-to-many relationship)
-                $partner->partnerBranches()->delete();
-
-                // 4. Delete the partner
-                $partner->delete();
+                $this->deletePartner($partner);
             });
 
             return redirect()->route('partners.index')
                 ->with('success', 'Partner deleted successfully.');
-                
+
         } catch (\Exception $e) {
             return redirect()->route('partners.index')
                 ->with('error', 'Failed to delete partner: ' . $e->getMessage());
         }
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct', 'exists:partners,partner_id'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($validated) {
+                $partners = Partner::whereIn('partner_id', $validated['ids'])->get();
+
+                foreach ($partners as $partner) {
+                    $this->deletePartner($partner);
+                }
+            });
+
+            return redirect()->route('partners.index')
+                ->with('success', 'Partners successfully deleted.');
+        } catch (\Exception $e) {
+            return redirect()->route('partners.index')
+                ->with('error', 'Failed to delete selected partners: ' . $e->getMessage());
+        }
+    }
+
+    private function deletePartner(Partner $partner): void
+    {
+        $applicationIds = Application::where('partner_id', $partner->partner_id)
+            ->pluck('application_id');
+
+        if ($applicationIds->isNotEmpty()) {
+            DB::table('attachments')
+                ->whereIn('application_id', $applicationIds)
+                ->update(['application_id' => null]);
+
+            DB::table('appointments')
+                ->whereIn('application_id', $applicationIds)
+                ->update(['application_id' => null]);
+
+            DB::table('notes')
+                ->whereIn('application_id', $applicationIds)
+                ->update(['application_id' => null]);
+
+            DB::table('comments')
+                ->whereIn('application_id', $applicationIds)
+                ->update(['application_id' => null]);
+
+            DB::table('composed_emails')
+                ->whereIn('application_id', $applicationIds)
+                ->update(['application_id' => null]);
+
+            DB::table('tasks')
+                ->whereIn('application_id', $applicationIds)
+                ->update(['application_id' => null]);
+
+            Application::whereIn('application_id', $applicationIds)->delete();
+        }
+
+        Product::where('partner_id', $partner->partner_id)->delete();
+
+        if ($partner->url) {
+            Storage::disk('public')->delete($partner->url);
+        }
+
+        $partner->workflows()->detach();
+        $partner->partnerBranches()->delete();
+        $partner->delete();
     }
 
     public function storeAgreement(Request $request, string $partner)
