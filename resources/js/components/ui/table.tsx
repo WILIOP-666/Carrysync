@@ -55,7 +55,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto rounded-lg custom-scrollbar">
+      className="relative w-full overflow-x-auto  custom-scrollbar">
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-xs", className)}

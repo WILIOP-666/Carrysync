@@ -78,7 +78,7 @@ export default function Pagination({
     const isNextDisabled = currentPage >= totalPages
 
     return (
-        <div className={cn('relative flex items-center justify-between w-full px-6 py-3 border-t border-[#E5E7EB]', className)}>
+        <div className={cn('relative flex items-center justify-between w-full px-6 py-3 border-[#E5E7EB]', className)}>
             <div className="flex items-center gap-4">
                 {/* ← Previous */}
                 <button
