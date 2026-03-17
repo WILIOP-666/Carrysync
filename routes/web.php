@@ -32,6 +32,9 @@ use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\TeamDetailController;
 
+Route::delete('/applications/bulk-delete', [\App\Http\Controllers\ApplicationController::class, 'bulkDestroy'])
+    ->name('applications.bulk-destroy');
+
 Route::get('/', function () {
     return auth()->check()
         ? redirect()->route('dashboard')

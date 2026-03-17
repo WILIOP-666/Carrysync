@@ -206,6 +206,21 @@ class ApplicationController extends Controller
     }
 
     /**
+     * Remove multiple applications from storage (Bulk Delete).
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => 'required|array',
+            'ids.*' => 'required|string',
+        ]);
+
+        Application::whereIn('application_id', $validated['ids'])->delete();
+
+        return back()->with('success', 'Selected applications deleted successfully.');
+    }
+
+    /**
      * Update the status of the specified application.
      */
     public function updateStatus(Request $request, string $id)
