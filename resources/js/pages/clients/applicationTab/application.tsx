@@ -1,17 +1,17 @@
 import React, { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, 
-} from '@/components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import type { SortDirection } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
 import Pagination from '@/components/ui/pagination';
 import CustomFilter from '@/components/client/applicationComponent/customFilter';
 import type { ActiveFilter } from '@/components/client/applicationComponent/customFilter';
 import { formatUTCDate } from '@/lib/utils/date';
 import ConfirmationDialog from '@/components/ui/confirmation-dialog';
+import { router } from '@inertiajs/react';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -47,18 +47,6 @@ interface ApplicationsTableProps {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-/** Parse "DD-MM-YYYY" and return a human-readable string, e.g. "24 Sep 2023" */
-function formatDate(ddmmyyyy: string): string {
-    const [day, month, year] = ddmmyyyy.split('-').map(Number);
-    if (!day || !month || !year) return ddmmyyyy;
-    const date = new Date(year, month - 1, day);
-    return new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
-}
-
 const DEFAULT_ITEMS_PER_PAGE = 10;
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -74,7 +62,11 @@ export default function ApplicationsTable({
     const [searchQuery, setSearchQuery] = React.useState('');
     const [activeFilters, setActiveFilters] = React.useState<ActiveFilter[]>([]);
 
-    // ── Delete confirmation state ─────────────────────────────────────────────
+    // ── Checkbox Selection State ──────────────────────────────────────────────
+    const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+    const [isBulkDeleteOpen, setIsBulkDeleteOpen] = React.useState(false);
+
+    // ── Delete confirmation state (Single Delete) ─────────────────────────────
     const [deleteTarget, setDeleteTarget] = React.useState<Application | null>(null);
 
     const handleDeleteClick = (app: Application) => setDeleteTarget(app);
@@ -84,6 +76,18 @@ export default function ApplicationsTable({
             onDeleteApplication(deleteTarget.id);
         }
         setDeleteTarget(null);
+    };
+
+    // ── Bulk Delete Logic ─────────────────────────────────────────────────────
+    const handleBulkDeleteConfirm = () => {
+        router.delete('/applications/bulk-delete', {
+            data: { ids: selectedIds },
+            preserveScroll: true,
+            onSuccess: () => {
+                setSelectedIds([]);
+                setIsBulkDeleteOpen(false);
+            },
+        });
     };
 
     // ── Sort state ────────────────────────────────────────────────────────────
@@ -129,7 +133,6 @@ export default function ApplicationsTable({
     const filteredAndSorted = useMemo(() => {
         let result = [...applications];
 
-        // 1. Search (across workflow, product, partner)
         const q = searchQuery.trim().toLowerCase();
         if (q) {
             result = result.filter(
@@ -140,7 +143,6 @@ export default function ApplicationsTable({
             );
         }
 
-        // 2. Custom filters — OR within a field, AND across fields
         for (const f of activeFilters) {
             if (f.values.length === 0) continue;
             result = result.filter((a) =>
@@ -162,7 +164,6 @@ export default function ApplicationsTable({
             );
         }
 
-        // 3. Sort
         if (sortColumn && sortDir) {
             result.sort((a, b) => {
                 const aVal = String(a[sortColumn as keyof Application] ?? '');
@@ -182,196 +183,248 @@ export default function ApplicationsTable({
         safePage * itemsPerPage,
     );
 
+    // Master Checkbox logic
+    const isAllSelected = pagedRows.length > 0 && pagedRows.every(app => selectedIds.includes(app.id));
+
     // ── Render ────────────────────────────────────────────────────────────────
     return (
         <>
-        <div className="flex flex-col h-full px-6">
-            {/* Filters and Actions */}
-            <CustomFilter
-                searchQuery={searchQuery}
-                setSearchQuery={handleSearchChange}
-                setShowModal={onAddApplication}
-                onFiltersChange={handleFiltersChange}
-            />
+            <div className="flex flex-col h-full px-6">
+                
+                {/* ── LAYOUT BUTTON BULK DELETE ── */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 mb-5">
+                    <div className="flex-1">
+                        <CustomFilter
+                            searchQuery={searchQuery}
+                            setSearchQuery={handleSearchChange}
+                            setShowModal={onAddApplication}
+                            onFiltersChange={handleFiltersChange}
+                        />
+                    </div>
+                    {/* Bulk Delete Button */}
+                    {selectedIds.length > 0 && (
+                        <Button
+                            variant="destructive"
+                            onClick={() => setIsBulkDeleteOpen(true)}
+                            className="flex items-center gap-2 h-10 transition-all shrink-0 shadow-sm"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Delete Selected ({selectedIds.length})
+                        </Button>
+                    )}
+                </div>
 
-            {/* Table */}
-            <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>
-                                <Checkbox />
-                            </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('workflow')} onSort={() => handleSort('workflow')}> Workflow </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('product')} onSort={() => handleSort('product')}> Product </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('partner')} onSort={() => handleSort('partner')}> Partner </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('salesForecast')} onSort={() => handleSort('salesForecast')}> Sales Forecast </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('status')} onSort={() => handleSort('status')}> Status </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('startedDate')} onSort={() => handleSort('startedDate')}> Started Date </TableHead>
-                            <TableHead sortable sortDirection={getSortDir('lastUpdated')} onSort={() => handleSort('lastUpdated')}> Last Updated </TableHead>
-                            <TableHead className="w-12 text-center">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {pagedRows.length > 0 ? (
-                            pagedRows.map((app) => (
-                                <TableRow key={app.id} className="hover:bg-gray-50">
-                                    <TableCell>
-                                        <Checkbox />
-                                    </TableCell>
+                {/* Table */}
+                <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-12">
+                                    <Checkbox
+                                        checked={isAllSelected}
+                                        onCheckedChange={(checked) => {
+                                            if (checked) {
+                                                // Add all current page IDs to selectedIds
+                                                const newIds = new Set([...selectedIds, ...pagedRows.map(a => a.id)]);
+                                                setSelectedIds(Array.from(newIds));
+                                            } else {
+                                                // Remove current page IDs from selectedIds
+                                                setSelectedIds(selectedIds.filter(id => !pagedRows.some(a => a.id === id)));
+                                            }
+                                        }}
+                                    />
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('workflow')} onSort={() => handleSort('workflow')}> Workflow </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('product')} onSort={() => handleSort('product')}> Product </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('partner')} onSort={() => handleSort('partner')}> Partner </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('salesForecast')} onSort={() => handleSort('salesForecast')}> Sales Forecast </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('status')} onSort={() => handleSort('status')}> Status </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('startedDate')} onSort={() => handleSort('startedDate')}> Started Date </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('lastUpdated')} onSort={() => handleSort('lastUpdated')}> Last Updated </TableHead>
+                                <TableHead className="w-12 text-center">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {pagedRows.length > 0 ? (
+                                pagedRows.map((app) => (
+                                    <TableRow key={app.id} className="hover:bg-gray-50">
+                                        <TableCell>
+                                            <Checkbox
+                                                checked={selectedIds.includes(app.id)}
+                                                onCheckedChange={(checked) => {
+                                                    if (checked) {
+                                                        setSelectedIds([...selectedIds, app.id]);
+                                                    } else {
+                                                        setSelectedIds(selectedIds.filter(id => id !== app.id));
+                                                    }
+                                                }}
+                                            />
+                                        </TableCell>
 
-                                    {/* Workflow — clickable link */}
-                                    <TableCell className="max-w-40">
-                                        <button
-                                            onClick={() => onViewApplication?.(app)}
-                                            className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal text-left"
-                                        >
-                                            <span
-                                                className="text-xs truncate"
-                                                title={app.workflow}
+                                        {/* Workflow — clickable link */}
+                                        <TableCell className="max-w-40">
+                                            <button
+                                                onClick={() => onViewApplication?.(app)}
+                                                className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal text-left"
                                             >
-                                                {app.workflow}
-                                            </span>
-                                        </button>
-                                    </TableCell>
-
-                                    {/* Product */}
-                                    <TableCell className="max-w-40">
-                                        <div
-                                            className="text-xs truncate"
-                                            title={app.product}
-                                        >
-                                            {app.product}
-                                        </div>
-                                    </TableCell>
-
-                                    {/* Partner */}
-                                    <TableCell className="max-w-40">
-                                        <div className="flex flex-col gap-0.5 overflow-hidden">
-                                            <span
-                                                className="text-xs font-medium truncate"
-                                                title={app.partner}
-                                            >
-                                                {app.partner}
-                                            </span>
-                                            {app.partnerSubtext && (
-                                                <span className="text-[10px] text-crm-grey-h3 truncate">
-                                                    {app.partnerSubtext}
+                                                <span
+                                                    className="text-xs truncate"
+                                                    title={app.workflow}
+                                                >
+                                                    {app.workflow}
                                                 </span>
+                                            </button>
+                                        </TableCell>
+
+                                        {/* Product */}
+                                        <TableCell className="max-w-40">
+                                            <div
+                                                className="text-xs truncate"
+                                                title={app.product}
+                                            >
+                                                {app.product}
+                                            </div>
+                                        </TableCell>
+
+                                        {/* Partner */}
+                                        <TableCell className="max-w-40">
+                                            <div className="flex flex-col gap-0.5 overflow-hidden">
+                                                <span
+                                                    className="text-xs font-medium truncate"
+                                                    title={app.partner}
+                                                >
+                                                    {app.partner}
+                                                </span>
+                                                {app.partnerSubtext && (
+                                                    <span className="text-[10px] text-crm-grey-h3 truncate">
+                                                        {app.partnerSubtext}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </TableCell>
+
+                                        {/* Sales Forecast */}
+                                        <TableCell>
+                                            <div className="text-xs">{app.salesForecast}</div>
+                                        </TableCell>
+
+                                        {/* Status */}
+                                        <TableCell
+                                            className={cn(
+                                                'w-44 text-gray-900',
+                                                app.status === 'In Progress'
+                                                    ? 'bg-purple-100'
+                                                    : app.status === 'At halt'
+                                                        ? 'bg-crm-warning-100'
+                                                        : app.status === 'Discontinued'
+                                                            ? 'bg-crm-danger-100'
+                                                            : app.status === 'Completed'
+                                                                ? 'bg-crm-success-100'
+                                                                : '',
                                             )}
-                                        </div>
-                                    </TableCell>
+                                        >
+                                            {app.status}
+                                        </TableCell>
 
-                                    {/* Sales Forecast */}
-                                    <TableCell>
-                                        <div className="text-xs">{app.salesForecast}</div>
-                                    </TableCell>
+                                        {/* Started Date */}
+                                        <TableCell>
+                                            <div className="text-xs">
+                                                {formatUTCDate(app.createdAt)}
+                                            </div>
+                                        </TableCell>
 
-                                    {/* Status */}
+                                        {/* Last Updated */}
+                                        <TableCell>
+                                            <div className="text-xs">
+                                                {formatUTCDate(app.updatedAt ?? app.createdAt)}
+                                            </div>
+                                        </TableCell>
+
+                                        {/* Actions */}
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    {onEditApplication && (
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                onEditApplication(app)
+                                                            }
+                                                            className="cursor-pointer"
+                                                        >
+                                                            <Edit className="mr-2 h-4 w-4" />
+                                                            Edit
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    {onDeleteApplication && (
+                                                        <DropdownMenuItem
+                                                            onClick={() => handleDeleteClick(app)}
+                                                            className="cursor-pointer text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            Delete
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
                                     <TableCell
-                                        className={cn(
-                                            'w-44 text-gray-900',
-                                            app.status === 'In Progress'
-                                                ? 'bg-purple-100'
-                                                : app.status === 'At halt'
-                                                  ? 'bg-crm-warning-100'
-                                                  : app.status === 'Discontinued'
-                                                    ? 'bg-crm-danger-100'
-                                                    : app.status === 'Completed'
-                                                      ? 'bg-crm-success-100'
-                                                      : '',
-                                        )}
-                                    >
-                                        {app.status}
-                                    </TableCell>
-
-                                    {/* Started Date */}
-                                    <TableCell>
-                                        <div className="text-xs">
-                                            {formatUTCDate(app.createdAt)}
-                                        </div>
-                                    </TableCell>
-
-                                    {/* Last Updated */}
-                                    <TableCell>
-                                        <div className="text-xs">
-                                            {formatUTCDate(app.updatedAt ?? app.createdAt)}
-                                        </div>
-                                    </TableCell>
-
-                                    {/* Actions */}
-                                    <TableCell>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon">
-                                                    <MoreHorizontal className="h-4 w-4" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                {onEditApplication && (
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            onEditApplication(app)
-                                                        }
-                                                        className="cursor-pointer"
-                                                    >
-                                                        <Edit className="mr-2 h-4 w-4" />
-                                                        Edit
-                                                    </DropdownMenuItem>
-                                                )}
-                                                {onDeleteApplication && (
-                                                    <DropdownMenuItem
-                                                        onClick={() => handleDeleteClick(app)}
-                                                        className="cursor-pointer text-red-600 focus:text-red-600"
-                                                    >
-                                                        <Trash2 className="mr-2 h-4 w-4" />
-                                                        Delete
-                                                    </DropdownMenuItem>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        colSpan={9}
+                                        className="h-24 text-center text-gray-500">
+                                        No applications found.
                                     </TableCell>
                                 </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell
-                                    colSpan={9}
-                                    className="h-24 text-center text-gray-500">
-                                    No applications found.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
+                            )}
+                        </TableBody>
+                    </Table>
 
-                {/* Pagination */}
-                <Pagination
-                    totalPages={totalPages}
-                    currentPage={safePage}
-                    itemsPerPage={itemsPerPage}
-                    onPageChange={setCurrentPage}
-                    onItemsPerPageChange={handleItemsPerPageChange}
-                />
+                    {/* Pagination */}
+                    <Pagination
+                        totalPages={totalPages}
+                        currentPage={safePage}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={setCurrentPage}
+                        onItemsPerPageChange={handleItemsPerPageChange}
+                    />
+                </div>
             </div>
-        </div>
 
-        <ConfirmationDialog
-            open={!!deleteTarget}
-            onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
-            title="Delete Application"
-            description={
-                <>
-                    Are you sure you want to delete{' '}
-                    <span className="font-semibold text-gray-900">"{deleteTarget?.workflow}"</span>?
-                    <br />
-                    <span className="text-sm text-gray-500">This action cannot be undone.</span>
-                </>
-            }
-            confirmText="Delete"
-            variant="destructive"
-            onConfirm={handleDeleteConfirm}
-        />
+            {/* Single Delete Confirmation */}
+            <ConfirmationDialog
+                open={!!deleteTarget}
+                onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+                title="Delete Application"
+                description={
+                    <>
+                        Are you sure you want to delete{' '}
+                        <span className="font-semibold text-gray-900">"{deleteTarget?.workflow}"</span>?
+                        <br />
+                        <span className="text-sm text-gray-500">This action cannot be undone.</span>
+                    </>
+                }
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={handleDeleteConfirm}
+            />
+
+            {/* Bulk Delete Confirmation */}
+            <ConfirmationDialog
+                open={isBulkDeleteOpen}
+                onOpenChange={setIsBulkDeleteOpen}
+                title="Bulk Delete Applications"
+                description={`Are you sure you want to delete ${selectedIds.length} selected applications? This action cannot be undone.`}
+                confirmText="Delete Selected"
+                variant="destructive"
+                onConfirm={handleBulkDeleteConfirm}
+            />
         </>
     );
 }
