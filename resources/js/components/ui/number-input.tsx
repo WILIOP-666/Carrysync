@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 
 type NumberInputProps = React.ComponentProps<'input'>;
 
-export function NumberInput({ className, ...props }: NumberInputProps) {
+export function NumberInput({ className, type = 'number', ...props }: NumberInputProps) {
     const inputRef = React.useRef<HTMLInputElement>(null);
 
     const handleStepperClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -28,7 +28,7 @@ export function NumberInput({ className, ...props }: NumberInputProps) {
         <div className="relative">
             <Input
                 ref={inputRef}
-                type="number"
+                type={type}
                 className={cn('crm-number-input pr-8', className)}
                 {...props}
             />

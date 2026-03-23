@@ -85,8 +85,9 @@ interface Props {
     english_scores: any[];
     other_scores: any[];
     master_degree_levels: any[];
-    master_institutions: any[];
     master_subject_areas: any[];
+    master_subjects: any[];
+    master_score_types: any[];
     master_english_tests: any[]; 
     master_other_tests: any[];
     interestedServices: any[];
@@ -104,8 +105,9 @@ export default function Detail({
     english_scores = [],
     other_scores = [],
     master_degree_levels = [],
-    master_institutions = [],
     master_subject_areas = [],
+    master_subjects = [],
+    master_score_types = [],
     master_english_tests= [],
     master_other_tests= [],
     interestedServices = [],
@@ -400,8 +402,9 @@ export default function Detail({
                         english_scores={english_scores} 
                         other_scores={other_scores} 
                         master_degree_levels={master_degree_levels}
-                        master_institutions={master_institutions}
                         master_subject_areas={master_subject_areas}
+                        master_subjects={master_subjects}
+                        master_score_types={master_score_types}
                         master_english_tests={master_english_tests}
                         master_other_tests={master_other_tests}
                     />

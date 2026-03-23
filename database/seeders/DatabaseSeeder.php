@@ -5,14 +5,6 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\Client;
-use App\Models\DegreeLevel;
-use App\Models\Institution;
-use App\Models\SubjectArea;
-use App\Models\EducationBackground;
-use App\Models\EnglishTestScore;
-use App\Models\OtherTestScore;
-use App\Models\MasterEnglishTest;
-use App\Models\MasterOtherTest;
 use App\Models\OfficeBranch;
 use App\Models\MasterCategory;
 use App\Models\PartnerType;
@@ -88,7 +80,7 @@ class DatabaseSeeder extends Seeder
 
         // ── 4. MODULE SPECIFIC SEEDERS ──
         $this->call([
-            EducationSeeder::class,      // Seeds Master Degree/Institutions + Leo's Education
+            EducationSeeder::class,      // Seeds Master Degree/Subject Areas + Leo's Education
             ApplicationSeeder::class,    // Seeds Workflows, Partners, Products
             ClientSeeder::class,         // Seeds random clients + applications
             TaskSeeder::class,

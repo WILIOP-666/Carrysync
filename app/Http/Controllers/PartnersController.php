@@ -161,9 +161,9 @@ class PartnersController extends Controller
 	        'state' => 'required|string|max:255',
 	        'zip' => 'required|string|max:255',
 	        'country' => 'required|string|max:255',
-	        'phone' => 'required|string|max:255',
+	        'phone' => 'required|numeric',
 	        'email' => 'required|string|max:255',
-	        'fax' => 'required|string|max:255',
+	        'fax' => 'required|numeric',
 	        'website' => 'required|string|max:255',
 
             //partner branch
@@ -537,9 +537,9 @@ class PartnersController extends Controller
             'state' => 'required|string|max:255',
             'zip' => 'required|string|max:255',
             'country' => 'required|string|max:255',
-            'phone' => 'required|string|max:255',
+            'phone' => 'required|numeric',
             'email' => 'required|email|max:255',
-            'fax' => 'required|string|max:255',
+            'fax' => 'required|numeric',
             'website' => 'required|string|max:255',
             'branches' => 'required|array|min:1',
             'branches.*.partner_branch_id' => 'nullable|exists:partner_branches,partner_branch_id',

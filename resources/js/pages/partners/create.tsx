@@ -247,6 +247,9 @@ export default function AddPartnerModal({
     });
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const formErrors = errors as Record<string, string>;
+    const getBranchError = (index: number, field: keyof Branch) =>
+        formErrors[`branches.${index}.${field}`];
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && open) handleClose(); };
@@ -358,8 +361,7 @@ export default function AddPartnerModal({
 
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Master Category */}
-                                <div>
-                                    <Label>Master Category</Label>
+                                <Field label="Master Category" required error={errors.master_category_id}>
                                     <select
                                         value={data.master_category_id}
                                         onChange={(e) => setData('master_category_id', e.target.value)}
@@ -370,12 +372,10 @@ export default function AddPartnerModal({
                                             <option key={c.value} value={c.value}>{c.label}</option>
                                         ))}
                                     </select>
-                                    {errors.master_category_id && <p className="mt-1 text-sm text-crm-danger-400">{errors.master_category_id}</p>}
-                                </div>
+                                </Field>
 
                                 {/* Partner Type */}
-                                <div>
-                                    <Label>Partner Type</Label>
+                                <Field label="Partner Type" required error={errors.partner_type_id}>
                                     <select
                                         value={data.partner_type_id}
                                         onChange={(e) => setData('partner_type_id', e.target.value)}
@@ -386,8 +386,7 @@ export default function AddPartnerModal({
                                             <option key={t.value} value={t.value}>{t.label}</option>
                                         ))}
                                     </select>
-                                    {errors.partner_type_id && <p className="mt-1 text-sm text-crm-danger-400">{errors.partner_type_id}</p>}
-                                </div>
+                                </Field>
                             </div>
 
                             {/* Partner Name */}
@@ -402,7 +401,7 @@ export default function AddPartnerModal({
                             </Field>
 
                             {/* Service Workflow */}
-                            <Field label="Service Workflow" error={errors.workflows as string}>
+                            <Field label="Service Workflow" required error={errors.workflows as string}>
                                 <SelectPills
                                     options={workflows}
                                     value={data.workflows}
@@ -418,7 +417,11 @@ export default function AddPartnerModal({
                                         onChange={(val: string) => setData('currency', val)}
                                     />
                                 </Field>
-                                <Field label="Business Reg. Number">
+                                <Field
+                                    label="Business Reg. Number"
+                                    required
+                                    error={errors.bussiness_registration_number}
+                                >
                                     <Input
                                         value={data.bussiness_registration_number}
                                         onChange={(e) => setData('bussiness_registration_number', e.target.value)}
@@ -447,8 +450,7 @@ export default function AddPartnerModal({
 
                             <div className="grid grid-cols-3 gap-3">
                                 {/* Country */}
-                                <div>
-                                    <Label>Country</Label>
+                                <Field label="Country" required error={errors.country}>
                                     <SearchableSelect
                                         value={data.country}
                                         options={countryOptions}
@@ -456,12 +458,10 @@ export default function AddPartnerModal({
                                         onClear={() => setData({ ...data, country: '', state: '', city: '' })}
                                         placeholder="Select country"
                                     />
-                                    {errors.country && <p className="mt-1 text-sm text-crm-danger-400">{errors.country}</p>}
-                                </div>
+                                </Field>
 
                                 {/* State */}
-                                <div>
-                                    <Label>State</Label>
+                                <Field label="State" required error={errors.state}>
                                     <SearchableSelect
                                         value={data.state}
                                         options={stateOptions}
@@ -470,12 +470,10 @@ export default function AddPartnerModal({
                                         disabled={!data.country}
                                         placeholder={data.country ? 'Select state' : 'Select country first'}
                                     />
-                                    {errors.state && <p className="mt-1 text-sm text-crm-danger-400">{errors.state}</p>}
-                                </div>
+                                </Field>
 
                                 {/* City */}
-                                <div>
-                                    <Label>City</Label>
+                                <Field label="City" required error={errors.city}>
                                     <SearchableSelect
                                         value={data.city}
                                         options={cityOptions}
@@ -484,8 +482,7 @@ export default function AddPartnerModal({
                                         disabled={!data.state}
                                         placeholder={data.state ? 'Select city' : 'Select state first'}
                                     />
-                                    {errors.city && <p className="mt-1 text-sm text-crm-danger-400">{errors.city}</p>}
-                                </div>
+                                </Field>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
@@ -497,7 +494,7 @@ export default function AddPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="ZIP Code">
+                                <Field label="ZIP Code" required error={errors.zip}>
                                     <Input
                                         value={data.zip}
                                         onChange={(e) => setData('zip', e.target.value)}
@@ -508,7 +505,7 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Phone">
+                                <Field label="Phone" required error={errors.phone}>
                                     <div className="phone-input-wrapper">
                                         <PhoneInput
                                             country="au"
@@ -586,7 +583,7 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Fax">
+                                <Field label="Fax" required error={errors.fax}>
                                     <Input
                                         value={data.fax}
                                         onChange={(e) => setData('fax', e.target.value)}
@@ -594,7 +591,7 @@ export default function AddPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="Website">
+                                <Field label="Website" required error={errors.website}>
                                     <Input
                                         value={data.website}
                                         onChange={(e) => setData('website', e.target.value)}
@@ -637,6 +634,11 @@ export default function AddPartnerModal({
                                                     placeholder="Branch name"
                                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
+                                                {getBranchError(index, 'branch_name') && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {getBranchError(index, 'branch_name')}
+                                                    </p>
+                                                )}
                                             </div>
                                             <div>
                                                 <Label>Email {index === 0 && <span className="text-red-500">*</span>}</Label>
@@ -647,12 +649,17 @@ export default function AddPartnerModal({
                                                     placeholder="Branch email"
                                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
+                                                {getBranchError(index, 'email') && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {getBranchError(index, 'email')}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-3 gap-3">
                                             <div>
-                                                <Label>Country</Label>
+                                                <Label>Country {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <SearchableSelect
                                                     value={branch.country}
                                                     options={countryOptions}
@@ -660,9 +667,14 @@ export default function AddPartnerModal({
                                                     onClear={() => updateBranch(index, 'country', '')}
                                                     placeholder="Select country"
                                                 />
+                                                {getBranchError(index, 'country') && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {getBranchError(index, 'country')}
+                                                    </p>
+                                                )}
                                             </div>
                                             <div>
-                                                <Label>State</Label>
+                                                <Label>State {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <SearchableSelect
                                                     value={branch.state}
                                                     options={branchStateOptions}
@@ -671,9 +683,14 @@ export default function AddPartnerModal({
                                                     disabled={!branch.country}
                                                     placeholder={branch.country ? 'Select state' : 'Country first'}
                                                 />
+                                                {getBranchError(index, 'state') && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {getBranchError(index, 'state')}
+                                                    </p>
+                                                )}
                                             </div>
                                             <div>
-                                                <Label>City</Label>
+                                                <Label>City {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <SearchableSelect
                                                     value={branch.city}
                                                     options={branchCityOptions}
@@ -682,6 +699,11 @@ export default function AddPartnerModal({
                                                     disabled={!branch.state}
                                                     placeholder={branch.state ? 'Select city' : 'State first'}
                                                 />
+                                                {getBranchError(index, 'city') && (
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {getBranchError(index, 'city')}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                     </div>
