@@ -14,8 +14,6 @@ import { FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
 interface Branch {
     partner_branch_id?: number;
     branch_name: string;
@@ -55,8 +53,6 @@ interface EditPartnerModalProps {
     masterCategories?: Array<{ value: string; label: string }>;
     partnerTypes?: Array<{ value: string; label: string }>;
 }
-
-// ── Shared helpers ────────────────────────────────────────────────────────────
 
 const nativeSelectClass =
     'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
@@ -351,15 +347,13 @@ export default function EditPartnerModal({
     return (
         <>
             <div
-                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-                    }`}
+                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}
                 onClick={handleClose}
             />
 
             <div
                 ref={drawerRef}
-                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-transform duration-300 ease-in-out ${open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'
-                    }`}
+                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-transform duration-300 ease-in-out ${open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'}`}
             >
                 <div className="flex h-full flex-col rounded-lg bg-white">
 
@@ -373,7 +367,6 @@ export default function EditPartnerModal({
                             type="button"
                             onClick={handleClose}
                             className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-crm-grey-h4 transition-colors hover:bg-crm-main-fill-bg"
-                            aria-label="Close"
                         >
                             <IconAssets name="close-outline" />
                         </button>
@@ -731,6 +724,7 @@ export default function EditPartnerModal({
                                                 )}
                                             </div>
                                             <div>
+                                                {/* Email Dibuat opsional */}
                                                 <Label className="flex items-center gap-1">
                                                     Email
                                                 </Label>

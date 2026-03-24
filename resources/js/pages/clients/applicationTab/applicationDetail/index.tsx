@@ -41,6 +41,8 @@ interface Application {
     raw_status?: string;
     startedDate: string;
     lastUpdated?: string;
+    createdAt: string;
+    updatedAt: string;
     client: ClientInfo;
 }
 

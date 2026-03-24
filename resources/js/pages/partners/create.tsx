@@ -669,6 +669,7 @@ export default function AddPartnerModal({
                                                 )}
                                             </div>
                                             <div>
+                                                {/* Email branch dibuat opsional */}
                                                 <Label className="flex items-center gap-1">
                                                     Email
                                                 </Label>
