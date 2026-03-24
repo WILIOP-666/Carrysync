@@ -82,7 +82,7 @@ interface PageProps {
     filters: Filters;
     workflows: { id: number; name: string }[];
     partners: { id: number; name: string }[];
-    products: { id: number; name: string }[];
+    products: { id: number; name: string; partner_id: number }[];
     clients: { id: number; name: string }[];
     [key: string]: unknown;
 }
@@ -370,11 +370,13 @@ export default function ApplicationsIndexPage() {
             router.delete(`/applications/${id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setSelectedIds((prev) => prev.filter((selectedIds) => selectedIds !== id));
-                }
+                    setSelectedIds((prev) =>
+                        prev.filter((selectedIds) => selectedIds !== id),
+                    );
+                },
             });
         }
-    }
+    };
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -530,9 +532,16 @@ export default function ApplicationsIndexPage() {
                                     className="hover:bg-gray-50"
                                 >
                                     <TableCell>
-                                        <Checkbox 
-                                        checked={selectedIds.includes(application.id)}
-                                        onCheckedChange={(checked) => handleSelectOne(application.id, !!checked)}
+                                        <Checkbox
+                                            checked={selectedIds.includes(
+                                                application.id,
+                                            )}
+                                            onCheckedChange={(checked) =>
+                                                handleSelectOne(
+                                                    application.id,
+                                                    !!checked,
+                                                )
+                                            }
                                         />
                                     </TableCell>
                                     <TableCell className="max-w-40">
@@ -542,7 +551,9 @@ export default function ApplicationsIndexPage() {
                                         >
                                             <span
                                                 className="truncate text-xs"
-                                                title={application.applicationName}
+                                                title={
+                                                    application.applicationName
+                                                }
                                             >
                                                 {application.applicationName}
                                             </span>
@@ -646,8 +657,14 @@ export default function ApplicationsIndexPage() {
                                                     <Edit className="mr-2 h-4 w-4" />
                                                     Edit
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem className="text-red-600"
-                                                onClick={() => handleDelete(application.id)}>
+                                                <DropdownMenuItem
+                                                    className="text-red-600"
+                                                    onClick={() =>
+                                                        handleDelete(
+                                                            application.id,
+                                                        )
+                                                    }
+                                                >
                                                     <Trash2 className="mr-2 h-4 w-4" />
                                                     Delete
                                                 </DropdownMenuItem>

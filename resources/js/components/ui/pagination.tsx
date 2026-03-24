@@ -54,7 +54,7 @@ function buildPages(current: number, total: number): (number | 'ellipsis')[] {
 
 export default function Pagination({
     currentPage = 1,
-    totalPages  = 10,
+    totalPages = 10,
     itemsPerPage = 10,
     onPageChange,
     onItemsPerPageChange,
@@ -78,7 +78,7 @@ export default function Pagination({
     const isNextDisabled = currentPage >= totalPages
 
     return (
-        <div className={cn('relative flex items-center justify-between w-full px-6 py-3 border-[#E5E7EB]', className)}>
+        <div className={cn('flex items-center justify-between w-full px-6 py-3 border-t border-[#E5E7EB]', className)}>
             <div className="flex items-center gap-4">
                 {/* ← Previous */}
                 <button
@@ -104,9 +104,7 @@ export default function Pagination({
                             <SelectValue placeholder={itemsPerPage} />
                         </SelectTrigger>
                         <SelectContent>
-                            {Array.from(new Set([itemsPerPage, 10, 15, 20, 50, 100]))
-                                .sort((a, b) => a - b)
-                                .map(val => (
+                            {[10, 15, 20, 50, 100].map(val => (
                                 <SelectItem key={val} value={String(val)} className="text-xs">
                                     {val}
                                 </SelectItem>
@@ -118,7 +116,7 @@ export default function Pagination({
             </div>
 
             {/* Page numbers */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5">
+            <div className="flex items-center gap-0.5">
                 {pages.map((p, idx) =>
                     p === 'ellipsis' ? (
                         <span
@@ -136,7 +134,7 @@ export default function Pagination({
                                 'flex h-9 w-9 items-center justify-center rounded-lg',
                                 'text-xs font-medium transition-colors duration-150 select-none',
                                 p === currentPage
-                                    ? 'bg-[#F0F0FA] text-[#5555B6] font-semibold'
+                                    ? 'bg-crm-primary-normal text-white font-semibold'
                                     : 'text-[#667085] hover:bg-[#F9FAFB] hover:text-[#344054]',
                             )}
                         >
