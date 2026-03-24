@@ -35,6 +35,13 @@ interface AddPartnerModalProps {
 const nativeSelectClass =
     'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
+// ── Formatter untuk Error Array Laravel ───────────────────────────────────────
+// Mengubah "The branches.0.branch_name field is required." menjadi "The branch name field is required."
+const formatBranchError = (err?: string) => {
+    if (!err) return '';
+    return err.replace(/branches\.\d+\./g, '').replace(/_/g, ' ');
+};
+
 // ── Searchable Select ─────────────────────────────────────────────────────────
 interface SearchableSelectOption {
     value: string;
@@ -359,7 +366,9 @@ export default function AddPartnerModal({
                             <div className="grid grid-cols-2 gap-4">
                                 {/* Master Category */}
                                 <div>
-                                    <Label>Master Category</Label>
+                                    <Label className="flex items-center gap-1">
+                                        Master Category <span className="text-crm-danger-400">*</span>
+                                    </Label>
                                     <select
                                         value={data.master_category_id}
                                         onChange={(e) => setData('master_category_id', e.target.value)}
@@ -375,7 +384,9 @@ export default function AddPartnerModal({
 
                                 {/* Partner Type */}
                                 <div>
-                                    <Label>Partner Type</Label>
+                                    <Label className="flex items-center gap-1">
+                                        Partner Type <span className="text-crm-danger-400">*</span>
+                                    </Label>
                                     <select
                                         value={data.partner_type_id}
                                         onChange={(e) => setData('partner_type_id', e.target.value)}
@@ -397,7 +408,6 @@ export default function AddPartnerModal({
                                     onChange={(e) => setData('partner_name', e.target.value)}
                                     placeholder="Enter partner name"
                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
-                                    required
                                 />
                             </Field>
 
@@ -448,7 +458,9 @@ export default function AddPartnerModal({
                             <div className="grid grid-cols-3 gap-3">
                                 {/* Country */}
                                 <div>
-                                    <Label>Country</Label>
+                                    <Label className="flex items-center gap-1">
+                                        Country <span className="text-crm-danger-400">*</span>
+                                    </Label>
                                     <SearchableSelect
                                         value={data.country}
                                         options={countryOptions}
@@ -461,7 +473,9 @@ export default function AddPartnerModal({
 
                                 {/* State */}
                                 <div>
-                                    <Label>State</Label>
+                                    <Label className="flex items-center gap-1">
+                                        State <span className="text-crm-danger-400">*</span>
+                                    </Label>
                                     <SearchableSelect
                                         value={data.state}
                                         options={stateOptions}
@@ -475,7 +489,9 @@ export default function AddPartnerModal({
 
                                 {/* City */}
                                 <div>
-                                    <Label>City</Label>
+                                    <Label className="flex items-center gap-1">
+                                        City <span className="text-crm-danger-400">*</span>
+                                    </Label>
                                     <SearchableSelect
                                         value={data.city}
                                         options={cityOptions}
@@ -489,7 +505,7 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Street" error={errors.street}>
+                                <Field label="Street" required error={errors.street}>
                                     <Input
                                         value={data.street}
                                         onChange={(e) => setData('street', e.target.value)}
@@ -497,7 +513,7 @@ export default function AddPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="ZIP Code" error={errors.zip}>
+                                <Field label="ZIP Code" required error={errors.zip}>
                                     <Input
                                         value={data.zip}
                                         onChange={(e) => setData('zip', e.target.value)}
@@ -508,7 +524,7 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Phone" error={errors.phone}>
+                                <Field label="Phone" required error={errors.phone}>
                                     <div className="phone-input-wrapper">
                                         <PhoneInput
                                             country="au"
@@ -574,7 +590,7 @@ export default function AddPartnerModal({
                                         `}</style>
                                     </div>
                                 </Field>
-                                <Field label="Email" error={errors.email}>
+                                <Field label="Email" required error={errors.email}>
                                     <Input
                                         type="email"
                                         value={data.email}
@@ -586,7 +602,7 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Fax" error={errors.fax}>
+                                <Field label="Fax" required error={errors.fax}>
                                     <Input
                                         value={data.fax}
                                         onChange={(e) => setData('fax', e.target.value)}
@@ -594,7 +610,7 @@ export default function AddPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="Website" error={errors.website}>
+                                <Field label="Website" required error={errors.website}>
                                     <Input
                                         value={data.website}
                                         onChange={(e) => setData('website', e.target.value)}
@@ -630,7 +646,9 @@ export default function AddPartnerModal({
 
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
-                                                <Label>Branch Name {index === 0 && <span className="text-red-500">*</span>}</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    Branch Name <span className="text-crm-danger-400">*</span>
+                                                </Label>
                                                 <Input
                                                     value={branch.branch_name}
                                                     onChange={(e) => updateBranch(index, 'branch_name', e.target.value)}
@@ -638,11 +656,15 @@ export default function AddPartnerModal({
                                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
                                                 {errors[`branches.${index}.branch_name`] && (
-                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.branch_name`]}</p>
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {formatBranchError(errors[`branches.${index}.branch_name`])}
+                                                    </p>
                                                 )}
                                             </div>
                                             <div>
-                                                <Label>Email {index === 0 && <span className="text-red-500">*</span>}</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    Email <span className="text-crm-danger-400">*</span>
+                                                </Label>
                                                 <Input
                                                     type="email"
                                                     value={branch.email}
@@ -651,14 +673,18 @@ export default function AddPartnerModal({
                                                     className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                                 />
                                                 {errors[`branches.${index}.email`] && (
-                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.email`]}</p>
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {formatBranchError(errors[`branches.${index}.email`])}
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-3 gap-3">
                                             <div>
-                                                <Label>Country</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    Country <span className="text-crm-danger-400">*</span>
+                                                </Label>
                                                 <SearchableSelect
                                                     value={branch.country}
                                                     options={countryOptions}
@@ -667,11 +693,15 @@ export default function AddPartnerModal({
                                                     placeholder="Select country"
                                                 />
                                                 {errors[`branches.${index}.country`] && (
-                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.country`]}</p>
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {formatBranchError(errors[`branches.${index}.country`])}
+                                                    </p>
                                                 )}
                                             </div>
                                             <div>
-                                                <Label>State</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    State <span className="text-crm-danger-400">*</span>
+                                                </Label>
                                                 <SearchableSelect
                                                     value={branch.state}
                                                     options={branchStateOptions}
@@ -681,11 +711,15 @@ export default function AddPartnerModal({
                                                     placeholder={branch.country ? 'Select state' : 'Country first'}
                                                 />
                                                 {errors[`branches.${index}.state`] && (
-                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.state`]}</p>
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {formatBranchError(errors[`branches.${index}.state`])}
+                                                    </p>
                                                 )}
                                             </div>
                                             <div>
-                                                <Label>City</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    City <span className="text-crm-danger-400">*</span>
+                                                </Label>
                                                 <SearchableSelect
                                                     value={branch.city}
                                                     options={branchCityOptions}
@@ -695,7 +729,9 @@ export default function AddPartnerModal({
                                                     placeholder={branch.state ? 'Select city' : 'State first'}
                                                 />
                                                 {errors[`branches.${index}.city`] && (
-                                                    <p className="mt-1 text-sm text-crm-danger-400">{errors[`branches.${index}.city`]}</p>
+                                                    <p className="mt-1 text-sm text-crm-danger-400">
+                                                        {formatBranchError(errors[`branches.${index}.city`])}
+                                                    </p>
                                                 )}
                                             </div>
                                         </div>
