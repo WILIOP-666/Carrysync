@@ -46,6 +46,9 @@ export default function ComposeEmailModal({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    // State baru khusus untuk menampung error validasi inline (tambahkan message)
+    const [formErrors, setFormErrors] = useState<{ to?: string; subject?: string; message?: string }>({});
+
     // Reset form on open
     useEffect(() => {
         if (isOpen) {
@@ -58,6 +61,7 @@ export default function ComposeEmailModal({
             setMessage('');
             setFiles([]);
             setNotification(null);
+            setFormErrors({}); // ← Reset error saat modal dibuka
             setEditorKey(k => k + 1);
         }
     }, [isOpen, userEmail]);
@@ -126,12 +130,27 @@ export default function ComposeEmailModal({
     };
 
     const handleSubmit = async () => {
+        setFormErrors({}); // Reset error sebelum validasi
+
+        const errors: { to?: string; subject?: string; message?: string } = {};
+
         if (selectedToItems.length === 0) {
-            showNotification('error', 'Recipient(s) in "To" field are required.');
-            return;
+            errors.to = 'Recipient(s) in "To" field are required.';
         }
+        
         if (!subject.trim()) {
-            showNotification('error', 'Subject is required.');
+            errors.subject = 'Subject is required.';
+        }
+
+        // Membersihkan tag HTML dari Rich Text Editor untuk mengecek apakah pesan benar-benar kosong
+        const strippedMessage = message.replace(/(<([^>]+)>)/gi, "").trim();
+        if (!strippedMessage) {
+            errors.message = 'Message is required.';
+        }
+
+        // Hentikan proses jika ada error dan tampilkan di bawah field
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
             return;
         }
 
@@ -161,8 +180,19 @@ export default function ComposeEmailModal({
             setTimeout(onClose, 1200);
         } catch (err: any) {
             console.error('Error sending email:', err);
-            const errorMsg = err.response?.data?.message || 'Failed to send email.';
-            showNotification('error', errorMsg);
+            
+            // Tangkap error validasi dari Laravel (jika lolos dari frontend)
+            if (err.response?.status === 422 && err.response?.data?.errors) {
+                const backendErrors = err.response.data.errors;
+                setFormErrors({
+                    to: backendErrors.to_recipients ? backendErrors.to_recipients[0] : undefined,
+                    subject: backendErrors.subject ? backendErrors.subject[0] : undefined,
+                    message: backendErrors.body ? backendErrors.body[0] : undefined, // Asumsi field backend bernama 'body'
+                });
+            } else {
+                const errorMsg = err.response?.data?.message || 'Failed to send email.';
+                showNotification('error', errorMsg); // Error server yang umum tetap pakai banner
+            }
         } finally {
             setLoading(false);
         }
@@ -220,12 +250,20 @@ export default function ComposeEmailModal({
                             <label className="flex items-center gap-1 text-sm font-semibold text-gray-900">
                                 To <span className="text-red-500">*</span>
                             </label>
-                            <ContactSelect
-                                selectedIds={toIds}
-                                selectedItems={selectedToItems}
-                                onChange={(ids, items) => setSelectedToItems(items)}
-                                placeholder=""
-                            />
+                            <div className={`rounded-lg transition-colors ${formErrors.to ? 'border border-red-500 ring-1 ring-red-500/20' : ''}`}>
+                                <ContactSelect
+                                    selectedIds={toIds}
+                                    selectedItems={selectedToItems}
+                                    onChange={(ids, items) => {
+                                        setSelectedToItems(items);
+                                        if (formErrors.to) setFormErrors({ ...formErrors, to: undefined });
+                                    }}
+                                    placeholder=""
+                                />
+                            </div>
+                            {formErrors.to && (
+                                <p className="text-sm text-red-500">{formErrors.to}</p>
+                            )}
                         </div>
 
                         {/* CC */}
@@ -258,23 +296,6 @@ export default function ComposeEmailModal({
                             </div>
                         </div>
 
-                        {/* Templates - Disabled per user request */}
-                        {/* 
-                        <div className="space-y-1">
-                            <label className="flex items-center gap-1 text-sm font-semibold text-gray-900">
-                                Templates
-                            </label>
-                            <Select value={template} onValueChange={setTemplate}>
-                                <SelectTrigger className="w-full h-9 bg-gray-50 border-gray-200 focus:ring-1 focus:ring-crm-primary-normal">
-                                    <SelectValue placeholder="" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="empty" disabled>No templates available</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div> 
-                        */}
-
                         {/* Subject */}
                         <div className="space-y-1">
                             <label className="flex items-center gap-1 text-sm font-semibold text-gray-900">
@@ -283,23 +304,40 @@ export default function ComposeEmailModal({
                             <Input
                                 type="text"
                                 value={subject}
-                                onChange={(e) => setSubject(e.target.value)}
-                                className="h-9 border-gray-200 focus-visible:border-crm-primary-normal focus-visible:ring-1 focus-visible:ring-crm-primary-normal"
+                                onChange={(e) => {
+                                    setSubject(e.target.value);
+                                    if (formErrors.subject) setFormErrors({ ...formErrors, subject: undefined });
+                                }}
+                                className={`h-9 transition-colors ${
+                                    formErrors.subject 
+                                        ? 'border-red-500 focus-visible:border-red-500 focus-visible:ring-1 focus-visible:ring-red-500' 
+                                        : 'border-gray-200 focus-visible:border-crm-primary-normal focus-visible:ring-1 focus-visible:ring-crm-primary-normal'
+                                }`}
                             />
+                            {formErrors.subject && (
+                                <p className="text-sm text-red-500">{formErrors.subject}</p>
+                            )}
                         </div>
 
                         {/* Message / Rich Text */}
                         <div className="space-y-1 flex flex-col min-h-[140px]">
+                            {/* Tambahkan bintang merah untuk Message */}
                             <label className="flex items-center gap-1 text-sm font-semibold text-gray-900">
-                                Message
+                                Message <span className="text-red-500">*</span>
                             </label>
-                            <div className="flex-1 flex flex-col">
+                            <div className={`flex-1 flex flex-col rounded-lg transition-colors ${formErrors.message ? 'border border-red-500 ring-1 ring-red-500/20' : ''}`}>
                                 <RichTextEditor
                                     key={editorKey}
                                     value={message}
-                                    onChange={setMessage}
+                                    onChange={(val) => {
+                                        setMessage(val);
+                                        if (formErrors.message) setFormErrors({ ...formErrors, message: undefined });
+                                    }}
                                 />
                             </div>
+                            {formErrors.message && (
+                                <p className="text-sm text-red-500">{formErrors.message}</p>
+                            )}
                         </div>
 
                         {/* Attachments Section */}
