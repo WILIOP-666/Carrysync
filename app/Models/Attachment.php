@@ -26,6 +26,7 @@ class Attachment extends Model
         'application_id',
         'workflow_id',
         'stages_id',
+        'partner_id',
     ];
 
     protected $casts = [
@@ -111,5 +112,10 @@ class Attachment extends Model
     {
         return $query->where('application_id', $applicationId)
                     ->whereNotNull('application_id');
+    }
+
+    public function partner()
+    {
+        return $this->belongsTo(Partner::class, 'partner_id', 'partner_id');
     }
 }

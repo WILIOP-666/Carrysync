@@ -1,4 +1,4 @@
-// components/partner/NPSCloudPickerModal.tsx
+// components/partner/CloudPickerModal.tsx
 import { useState } from "react";
 import { X, Search, FileText, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Check } from 'lucide-react';
 import { IconAssets } from '@/components/icon-assets';
@@ -7,28 +7,43 @@ import { ArrowUp, ArrowDown } from 'lucide-react';
 import { Skeleton } from '@mui/material';
 import { Stack } from '@mui/material';
 
-import { 
-    Activity, 
+import {
+    Activity,
     Stage,
-    StageWithActivities 
+    PaginationData
 } from './types';
 import { ActivityCard } from '@/components/client/applicationComponent/applicationDetailComponent/activitiesComponent/ActivityCard';
+import Pagination from '@/components/ui/pagination';
 
 interface ActivitiesProps {
     applicationId: string;
     onAddNote?: () => void;
     onUpload?: () => void;
+    onSendEmail?: () => void;
 }
 
-export default function Activities({ applicationId, onAddNote, onUpload }: ActivitiesProps) {
-    const [stages, setStages] = useState<StageWithActivities[]>([]);
+export default function Activities({ applicationId, onAddNote, onUpload, onSendEmail }: ActivitiesProps) {
+    const [stages, setStages] = useState<Stage[]>([]);
+    const [initialData, setInitialData] = useState<{
+        activities: Activity[];
+        pagination: PaginationData | null;
+        currentStageId: string | null;
+    }>({ activities: [], pagination: null, currentStageId: null });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
 
+    // Preload stage action icons to prevent staggered visual rendering
+    useEffect(() => {
+        ['note-outline', 'email-outline', 'calendar-outline', 'upload-outline'].forEach(name => {
+            const img = new Image();
+            img.src = `/Assets/${name}.svg`;
+        });
+    }, []);
+
     useEffect(() => {
         console.log('Activities: Fetching data for application:', applicationId);
-        fetchStagesAndActivities();
+        fetchStages();
     }, [applicationId, refreshTrigger]);
 
     useEffect(() => {
@@ -44,56 +59,20 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
         };
     }, []);
 
-    const fetchStagesAndActivities = async () => {
+    const fetchStages = async () => {
         try {
             setLoading(true);
-
-            console.log('Fetching stages from:', `/client-applications/${applicationId}/stages`);
-            console.log('Fetching activities from:', `/client-applications/${applicationId}/activities`);
-
-            // Fetch both stages and activities
-            const [stagesResponse, activitiesResponse] = await Promise.all([
-                axios.get(`/client-applications/${applicationId}/stages`),
-                axios.get(`/client-applications/${applicationId}/activities`)
-            ]);
-
-            console.log('Stages response:', stagesResponse.data);
-            console.log('Activities response:', activitiesResponse.data);
-
-            const stagesData = stagesResponse.data.stages || [];
-            const activitiesData = activitiesResponse.data.activities || [];
-
-            console.log(`Found ${stagesData.length} stages and ${activitiesData.length} activities`);
-
-            // Group activities by stage_id
-            const activityMap = new Map<string, Activity[]>();
-
-            activitiesData.forEach((activity: Activity) => {
-                const stageId = activity.stage?.id || 'unknown';
-                if (!activityMap.has(stageId)) {
-                    activityMap.set(stageId, []);
-                }
-                activityMap.get(stageId)!.push(activity);
+            const response = await axios.get(`/client-applications/${applicationId}/stages`);
+            setStages(response.data.stages || []);
+            setInitialData({
+                activities: response.data.initial_activities || [],
+                pagination: response.data.pagination || null,
+                currentStageId: response.data.current_stage?.id || null
             });
-
-            console.log('Activity map:', activityMap);
-
-            // Combine stages with their activities
-            const stagesWithActivities = stagesData.map((stage: Stage) => {
-                const stageActivities = activityMap.get(stage.id) || [];
-                console.log(`Stage ${stage.name} has ${stageActivities.length} activities`);
-
-                return {
-                    ...stage,
-                    activities: stageActivities
-                };
-            });
-
-            setStages(stagesWithActivities);
             setError(null);
         } catch (err) {
-            console.error('Error fetching data:', err);
-            setError('Failed to load activities');
+            console.error('Error fetching stages:', err);
+            setError('Failed to load stages');
         } finally {
             setLoading(false);
         }
@@ -164,12 +143,15 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
             {stages.map((stage, index) => (
                 <StageAccordion
                     key={stage.id}
+                    applicationId={applicationId}
                     stage={stage}
                     index={index}
                     isLast={index === stages.length - 1}
-                    onRefresh={handleRefresh}
                     onAddNote={onAddNote}
                     onUpload={onUpload}
+                    onSendEmail={onSendEmail}
+                    initialActivities={initialData.currentStageId === stage.id ? initialData.activities : []}
+                    initialPagination={initialData.currentStageId === stage.id ? initialData.pagination : null}
                 />
             ))}
         </div>
@@ -177,45 +159,73 @@ export default function Activities({ applicationId, onAddNote, onUpload }: Activ
 }
 
 interface StageAccordionProps {
-    stage: StageWithActivities;
+    applicationId: string;
+    stage: Stage;
     index: number;
     isLast: boolean;
-    onRefresh: () => void;
     onAddNote?: () => void;
     onUpload?: () => void;
+    onSendEmail?: () => void;
+    initialActivities?: Activity[];
+    initialPagination?: PaginationData | null;
 }
 
-function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }: StageAccordionProps) {
-    // Only expand if it's the current stage
+function StageAccordion({
+    applicationId,
+    stage,
+    index,
+    isLast,
+    onAddNote,
+    onUpload,
+    onSendEmail,
+    initialActivities = [],
+    initialPagination = null
+}: StageAccordionProps) {
     const [isExpanded, setIsExpanded] = useState(stage.is_current);
+    const [activities, setActivities] = useState<Activity[]>(initialActivities);
+    const [loading, setLoading] = useState(stage.is_current && initialActivities.length === 0);
+    const [pagination, setPagination] = useState<PaginationData | null>(initialPagination);
     const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
-    // Update expanded state when stage.is_current changes
     useEffect(() => {
-        setIsExpanded(stage.is_current);
-    }, [stage.is_current]);
+        if (isExpanded && activities.length === 0) {
+            fetchActivities(1);
+        }
+    }, [isExpanded]);
 
-    // Robust sorting logic
-    const sortedActivities = useMemo(() => {
-        if (!stage.activities) return [];
-        
-        return [...stage.activities].sort((a, b) => {
-            // Coba parsing tanggal secara aman
-            const timeA = a.created_at ? new Date(a.created_at.replace(/-/g, '/')).getTime() : 0;
-            const timeB = b.created_at ? new Date(b.created_at.replace(/-/g, '/')).getTime() : 0;
-            
-            // Jika parsing gagal, gunakan perbandingan string (alphabetical) sebagai fallback
-            if (isNaN(timeA) || isNaN(timeB)) {
-                return sortDirection === 'asc' 
-                    ? (a.created_at || '').localeCompare(b.created_at || '')
-                    : (b.created_at || '').localeCompare(a.created_at || '');
-            }
+    const fetchActivities = async (page: number, direction: 'asc' | 'desc' = sortDirection) => {
+        try {
+            setLoading(true);
+            const response = await axios.get(`/client-applications/${applicationId}/activities`, {
+                params: {
+                    stage_id: stage.id,
+                    page: page,
+                    direction: direction,
+                }
+            });
 
-            return sortDirection === 'asc' ? timeA - timeB : timeB - timeA;
-        });
-    }, [stage.activities, sortDirection]);
+            const newActivities = response.data.activities;
+            const paginationData = response.data.pagination;
 
-    console.log(`Stage ${stage.name} - Sorted activities (${sortDirection}):`, sortedActivities.length);
+            setActivities(newActivities);
+            setPagination(paginationData);
+        } catch (err) {
+            console.error(`Error fetching activities for stage ${stage.id}:`, err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSortChange = (direction: 'asc' | 'desc') => {
+        setSortDirection(direction);
+        fetchActivities(1, direction);
+    };
+
+    const handleRefresh = () => {
+        fetchActivities(pagination?.current_page || 1);
+    };
+
+
 
     return (
         <div className="flex gap-4">
@@ -244,67 +254,66 @@ function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }
             <div className="flex-1 pb-6">
                 {/* Stage header row */}
                 <div
-                    className={`rounded-lg px-4 py-3 transition-colors ${
-                        stage.status === 'completed'
-                            ? 'bg-crm-main-fill-bg'
-                            : stage.is_current
-                                ? 'bg-crm-main-fill-bg border border-crm-primary-normal/25'
-                                : 'bg-crm-main-fill-bg'
-                    }`}>
+                    className={`rounded-lg px-4 py-3 transition-colors ${stage.status === 'completed'
+                        ? 'bg-crm-main-fill-bg'
+                        : stage.is_current
+                            ? 'bg-crm-main-fill-bg border border-crm-primary-normal/25'
+                            : 'bg-crm-main-fill-bg'
+                        }`}>
                     <AppTooltip message="Click to Expand">
-                    <div className="flex items-center justify-between gap-4">
-                        {/* Stage name — clicking it toggles expand */}
-                        <div
-                            onClick={() => setIsExpanded(!isExpanded)}
-                            className="cursor-pointer flex items-center gap-2 flex-1 hover:opacity-75"
-                        >
+                        <div className="flex items-center justify-between gap-4">
+                            {/* Stage name — clicking it toggles expand */}
+                            <div
+                                onClick={() => setIsExpanded(!isExpanded)}
+                                className="cursor-pointer flex items-center gap-2 flex-1 hover:opacity-75"
+                            >
 
-                            <span className="text-sm font-medium text-gray-900">
-                                {stage.name}
-                            </span>
-                        </div>
-
-                        {/* Action buttons — only on the current (active) stage */}
-                        {stage.is_current && (
-                            <div className="flex items-center gap-4" onClick={(e) => e.stopPropagation()}>
-                                {/* Add Notes */}
-                                <AppTooltip message="Add Notes">
-                                <button onClick={onAddNote} className="rounded-lg cursor-pointer">
-                                    <IconAssets name="note-outline"/>
-                                </button>
-                                </AppTooltip>
-
-                                {/* Email */}
-                                <AppTooltip message="Sending Email">
-                                <button onClick={onAddNote} className="rounded-lg cursor-pointer">
-                                    <IconAssets name="email-outline" />
-                                </button>
-                                </AppTooltip>
-
-                                {/* Calendar */}
-                                <AppTooltip message="Add Appoinment">
-                                <button onClick={onAddNote} className="rounded-lg cursor-pointer">
-                                    <IconAssets name="calendar-outline" />
-                                </button>
-                                </AppTooltip>
-
-                                {/* Upload */}
-                                <AppTooltip message="Upload Document">
-                                <button
-                                    onClick={onUpload}
-                                    className="rounded-lg cursor-pointer"
-                                    title="Upload document">
-                                    <IconAssets name="upload-outline" />
-                                </button>
-                                </AppTooltip>
+                                <span className="text-sm font-medium text-gray-900">
+                                    {stage.name}
+                                </span>
                             </div>
-                        )}
-                    </div>
+
+                            {/* Action buttons — only on the current (active) stage */}
+                            {stage.is_current && (
+                                <div className="flex items-center gap-4" onClick={(e) => e.stopPropagation()}>
+                                    {/* Add Notes */}
+                                    <AppTooltip message="Add Notes">
+                                        <button onClick={onAddNote} className="rounded-lg cursor-pointer">
+                                            <IconAssets name="note-outline" />
+                                        </button>
+                                    </AppTooltip>
+
+                                    {/* Email */}
+                                    <AppTooltip message="Sending Email">
+                                        <button onClick={onSendEmail} className="rounded-lg cursor-pointer">
+                                            <IconAssets name="email-outline" />
+                                        </button>
+                                    </AppTooltip>
+
+                                    {/* Calendar */}
+                                    <AppTooltip message="Add Appoinment">
+                                        <button onClick={onAddNote} className="rounded-lg cursor-pointer">
+                                            <IconAssets name="calendar-outline" />
+                                        </button>
+                                    </AppTooltip>
+
+                                    {/* Upload */}
+                                    <AppTooltip message="Upload Document">
+                                        <button
+                                            onClick={onUpload}
+                                            className="rounded-lg cursor-pointer"
+                                            title="Upload document">
+                                            <IconAssets name="upload-outline" />
+                                        </button>
+                                    </AppTooltip>
+                                </div>
+                            )}
+                        </div>
                     </AppTooltip>
                 </div>
 
                 {/* Expanded Activities */}
-                {isExpanded && stage.activities.length > 0 && (
+                {isExpanded && (
                     <div className="mt-4 space-y-3 bg-crm-main-fill-bg p-4 rounded-lg border border-crm-primary-normal/25">
                         <div className="flex items-center justify-between">
                             <h3 className="text-xs font-bold uppercase tracking-widest text-crm-primary-normal">
@@ -314,37 +323,96 @@ function StageAccordion({ stage, index, isLast, onRefresh, onAddNote, onUpload }
                             {/* Short acs or dsc */}
                             <div className="flex items-center gap-1">
                                 <AppTooltip message="Sort Oldest First">
-                                <button
-                                    onClick={() => setSortDirection('asc')}
-                                    className={`p-1 rounded transition-colors ${sortDirection === 'asc' ? 'bg-crm-primary-normal text-white' : 'text-gray-400 hover:bg-gray-100'}`}
-                                >
-                                    <ArrowUp className="h-4 w-4" />
-                                </button>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); handleSortChange('asc'); }}
+                                        className={`p-1 rounded transition-colors ${sortDirection === 'asc' ? 'bg-crm-primary-normal text-white' : 'text-gray-400 hover:bg-gray-100'}`}
+                                    >
+                                        <ArrowUp className="h-4 w-4" />
+                                    </button>
                                 </AppTooltip>
                                 <AppTooltip message="Sort Newest First">
-                                <button
-                                    onClick={() => setSortDirection('desc')}
-                                    className={`p-1 rounded transition-colors ${sortDirection === 'desc' ? 'bg-crm-primary-normal text-white' : 'text-gray-400 hover:bg-gray-100'}`}>
-                                    <ArrowDown className="h-4 w-4" />
-                                </button>
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); handleSortChange('desc'); }}
+                                        className={`p-1 rounded transition-colors ${sortDirection === 'desc' ? 'bg-crm-primary-normal text-white' : 'text-gray-400 hover:bg-gray-100'}`}>
+                                        <ArrowDown className="h-4 w-4" />
+                                    </button>
                                 </AppTooltip>
                             </div>
                         </div>
-                        {sortedActivities.map((activity) => (
-                            <ActivityCard
-                                key={activity.id}
-                                activity={activity}
-                                stageName={stage.name}
-                                onRefresh={onRefresh}
-                            />
-                        ))}
-                    </div>
-                )}
 
-                {/* Empty State */}
-                {isExpanded && stage.activities.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center mt-3">
-                        <p className="text-sm text-gray-500">No activities found for this stage.</p>
+                        {loading ? (
+                            <Stack spacing={2} className='w-full'>
+                                <Skeleton height={60} />
+                                <Skeleton height={60} />
+                                <Skeleton height={60} />
+                            </Stack>
+                        ) : activities.length > 0 ? (
+                            <>
+                                {/* Build set of IDs that have been superseded by newer note updates */}
+                                {(() => {
+                                    // 1. Group all activities by note_id (if they have one)
+                                    const notesById = new Map<string, typeof activities>();
+                                    activities.forEach(a => {
+                                        const noteId = a.metadata?.note_id;
+                                        if (noteId) {
+                                            if (!notesById.has(noteId)) notesById.set(noteId, []);
+                                            notesById.get(noteId)!.push(a);
+                                        }
+                                    });
+
+                                    // 2. Determine which activity IDs are superseded
+                                    // An activity is superseded if it is NOT the newest entry for that note_id,
+                                    // OR if the newest entry for that note_id is a 'note_deleted' action.
+                                    const supersededIds = new Set<string>();
+
+                                    notesById.forEach((noteActivities) => {
+                                        // Sort by created_at descending (newest first)
+                                        noteActivities.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+                                        const newestActivity = noteActivities[0];
+                                        const isDeleted = newestActivity.type === 'note_deleted';
+
+                                        noteActivities.forEach(a => {
+                                            // If it's deleted, ALL history is superseded (uneditable).
+                                            // If not deleted, only older history is superseded.
+                                            if (isDeleted) {
+                                                supersededIds.add(a.id);
+                                            } else if (a.id !== newestActivity.id) {
+                                                supersededIds.add(a.id);
+                                            }
+                                        });
+                                    });
+                                    return activities.map((activity) => (
+                                        <ActivityCard
+                                            key={activity.id}
+                                            applicationId={applicationId}
+                                            activity={activity}
+                                            stageName={stage.name}
+                                            onRefresh={handleRefresh}
+                                            supersededIds={supersededIds}
+                                        />
+                                    ));
+                                })()
+                                }
+
+                                {/* Pagination inside Stage */}
+                                {pagination && pagination.total > 5 && (
+                                    <div className="pt-2">
+                                        <Pagination
+                                            currentPage={pagination.current_page}
+                                            totalPages={pagination.last_page}
+                                            itemsPerPage={5}
+                                            onPageChange={(page) => fetchActivities(page)}
+                                            className="border-none bg-transparent px-0"
+                                        />
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-8 text-center">
+                                <p className="text-sm text-gray-500">No activities found for this stage.</p>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

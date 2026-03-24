@@ -32,18 +32,20 @@ interface Education {
 
 interface EnglishScore {
     id: number;
+    english_test_id: number;
     master_test?: { name: string };
-    listening: number;
-    reading: number;
-    writing: number;
-    speaking: number;
-    overall_score: number;
+    listening: number | string | null;
+    reading: number | string | null;
+    writing: number | string | null;
+    speaking: number | string | null;
+    overall_score: number | string | null;
 }
 
 interface OtherScore {
     id: number;
+    other_test_id: number;
     master_test?: { name: string };
-    score: number;
+    score: number | string | null;
 }
 
 type DeleteTarget =

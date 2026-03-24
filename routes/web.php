@@ -29,6 +29,11 @@ use App\Http\Controllers\UserTeamController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ServiceSettingsController;
 use App\Http\Controllers\DocumentationController;
+use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\TeamDetailController;
+
+Route::delete('/applications/bulk-delete', [\App\Http\Controllers\ApplicationController::class, 'bulkDestroy'])
+    ->name('applications.bulk-destroy');
 
 Route::get('/', function () {
     return auth()->check()
@@ -60,7 +65,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{user}', [UserTeamController::class, 'update'])->name('update');
         Route::post('/{user}/resend', [UserTeamController::class, 'resendInvitation'])->name('resend');
         Route::delete('/{user}', [UserTeamController::class, 'destroy'])->name('destroy');
+        Route::get('/user/detail', [TeamDetailController::class, 'show'])->name('show');
+        Route::post('/{user}/avatar', [TeamDetailController::class, 'updateAvatar'])->name('avatar.update');
+        Route::put('/{user}/reset-password', [UserController::class, 'resetPassword'])->name('reset-password');
     });
+
+    Route::get('/team/user-detail', [TeamDetailController::class, 'show'])->name('team.user-detail');
 
     // Roles Management
     Route::prefix('roles')->name('roles.')->group(function () {
@@ -95,6 +105,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{partner}', 'destroy')->name('destroy');
         Route::post('/{partner}/agreement', 'storeAgreement')->name('agreement.store');
         Route::put('/{partner}/agreement', 'updateAgreement')->name('agreement.update');
+        Route::post('/{partner}/contacts', 'storeContact')->name('contacts.store');
+        Route::delete('/{partner}/contacts/{contact}', 'destroyContact')->name('contacts.destroy');
+        Route::post('/{partner}/notes', 'storeNote')->name('notes.store');
+        Route::put('/{partner}/notes/{note}', 'updateNote')->name('notes.update');
+        Route::delete('/{partner}/notes/{note}', 'destroyNote')->name('notes.destroy');
+        Route::post('/{partner}/documents', [AttachmentController::class, 'storeForPartner'])->name('documents.store');
+        Route::delete('/{partner}/documents/{attachment}', [AttachmentController::class, 'destroyForPartner'])->name('documents.destroy');
+        Route::get('/{partner}/documents/download-all', [AttachmentController::class, 'downloadAllForPartner'])->name('documents.download-all');
+        Route::post('/{partner}/appointments', 'storeAppointment')->name('appointments.store');
+        Route::put('/{partner}/appointments/{appointment}', 'updateAppointment')->name('appointments.update');
+        Route::post('/{partner}/appointments/{appointment}/follow-up', 'storeFollowUp')->name('appointments.follow-up');
+        Route::delete('/{partner}/appointments/{appointment}', 'destroyAppointment')->name('appointments.destroy');
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {
@@ -142,7 +164,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Get all activities
         Route::get('/{application}/activities', [ClientActivityController::class, 'index'])
             ->name('applications.activities.index');
-
+        Route::get('/{application}/timeline-activities', [ClientActivityController::class, 'timelineActivities'])
+            ->name('applications.timeline-activities');
+        
         // Stage management
         Route::get('/{application}/stages', [ClientActivityController::class, 'getStages'])
             ->name('applications.stages.index');
@@ -188,6 +212,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Task management (for application workflow tabs)
         Route::get('/{application}/tasks', [ClientTaskController::class, 'index'])
             ->name('applications.tasks.index');
+        Route::get('/{application}/tasks/{task}', [ClientTaskController::class, 'show'])
+            ->name('applications.tasks.show');
         Route::post('/{application}/tasks', [ClientTaskController::class, 'store'])
             ->name('applications.tasks.store');
         Route::put('/{application}/tasks/{task}', [ClientTaskController::class, 'update'])
@@ -246,6 +272,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('manage-email')->controller(ComposedEmailController::class)->name('manage-email.')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::get('/search-contacts', 'searchContacts')->name('search-contacts');
     });
 
     Route::prefix('companys')->controller(OfficeBranchController::class)->name('companys.')->group(function () {
@@ -318,6 +345,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Delete data
         Route::delete('/{id}', [ServiceSettingsController::class, 'destroy'])->name('destroy');
     });
+
 });
 
 require __DIR__ . '/settings.php';

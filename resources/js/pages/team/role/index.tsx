@@ -36,19 +36,24 @@ interface PageProps {
     branches?: any[];
 }
 
+type DeleteContext =
+    | { type: 'single'; id: number; name: string }
+    | { type: 'bulk'; ids: number[] };
+
 function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps) {
+    const DEFAULT_ITEMS_PER_PAGE = 10;
     const [openAddRole, setOpenAddRole] = useState(false);
     const [openEditRole, setOpenEditRole] = useState(false);
     const [openManagePermissions, setOpenManagePermissions] = useState(false);
     const [selectedRole, setSelectedRole] = useState<Role | null>(null);
     const [selectedRoles, setSelectedRoles] = useState<number[]>([]);
     const { showNotification } = useNotification();
-    const [deleteContext, setDeleteContext] = useState<{ id: number, name: string } | null>(null);
+    const [deleteContext, setDeleteContext] = useState<DeleteContext | null>(null);
 
     // Sorting & Pagination State
     const [sortConfig, setSortConfig] = useState<{ key: keyof Role; direction: 'asc' | 'desc' } | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
-    const ITEMS_PER_PAGE = 10;
+    const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
 
     // Header Content Filter State
     const [selectedBranch, setSelectedBranch] = useState<string>('all');
@@ -70,6 +75,11 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
 
     const handleDateRangeChange = (range: DateRange) => {
         setDateRange(range);
+        setCurrentPage(1);
+    };
+
+    const handleItemsPerPageChange = (items: number) => {
+        setItemsPerPage(items);
         setCurrentPage(1);
     };
 
@@ -170,10 +180,10 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
         return data;
     }, [roles, sortConfig, searchQuery]);
 
-    const totalPages = Math.ceil(processedData.length / ITEMS_PER_PAGE);
+    const totalPages = Math.ceil(processedData.length / itemsPerPage);
     const paginatedData = processedData.slice(
-        (currentPage - 1) * ITEMS_PER_PAGE,
-        currentPage * ITEMS_PER_PAGE
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
     );
 
     const generatePagination = () => {
@@ -187,7 +197,7 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
             if (i < totalPages && i > 1) range.push(i);
         }
         range.push(totalPages);
-        for (let i of range) {
+        for (const i of range) {
             if (l) {
                 if (i - l === 2) rangeWithDots.push(l + 1);
                 else if (i - l !== 1) rangeWithDots.push('...');
@@ -229,26 +239,31 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
     const handleConfirmDelete = () => {
         if (!deleteContext) return;
 
-        if (deleteContext.type === 'single') {
-            router.delete(`/roles/${deleteContext.id}`, {
-                preserveScroll: true,
-                replace: true,
-                onSuccess: () => {
-                    showNotification('success', 'Role deleted successfully!');
-                    setDeleteContext(null);
-                },
-                onError: (errors) => {
-                    showNotification('error', errors.error || 'Failed to delete role');
-                    setDeleteContext(null);
-                },
-            });
-        } else {
+            if (deleteContext.type === 'single') {
+                const deletedRoleId = deleteContext.id;
+
+                router.delete(`/roles/${deletedRoleId}`, {
+                    preserveScroll: true,
+                    replace: true,
+                    onSuccess: () => {
+                        showNotification('success', 'Role deleted successfully!');
+                        setSelectedRoles((currentSelectedRoles) =>
+                            currentSelectedRoles.filter((roleId) => roleId !== deletedRoleId)
+                        );
+                        setDeleteContext(null);
+                    },
+                    onError: (errors) => {
+                        showNotification('error', errors.error || 'Failed to delete role');
+                        setDeleteContext(null);
+                    },
+                });
+            } else {
+
             // BULK DELETE - Backend Endpoint
             router.post('/roles/bulk-delete', { ids: deleteContext.ids }, {
                 preserveScroll: true,
                 replace: true,
                 onSuccess: () => {
-                    showNotification('success', 'Roles deleted successfully!');
                     setSelectedRoles([]);
                     setDeleteContext(null);
                 },
@@ -373,7 +388,7 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
                             setSearchQuery={setSearchQuery}
                             handleEdit={handleEdit}
                             handleDelete={handleDelete}
-                            ITEMS_PER_PAGE={ITEMS_PER_PAGE}
+                            ITEMS_PER_PAGE={itemsPerPage}
                         />
                     </div>
 
@@ -382,6 +397,8 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
                         <Pagination
                             currentPage={currentPage}
                             totalPages={totalPages}
+                            itemsPerPage={itemsPerPage}
+                            onItemsPerPageChange={handleItemsPerPageChange}
                             onPageChange={setCurrentPage}
                         />
                     </div>

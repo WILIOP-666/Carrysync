@@ -11,6 +11,8 @@ import auth from '@/routes/auth';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import { Form, Head } from '@inertiajs/react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
 
 interface LoginProps {
     status?: string;
@@ -23,6 +25,9 @@ export default function Login({
     canResetPassword,
     canRegister,
 }: LoginProps) {
+    // State untuk mengatur visibility password
+    const [showPassword, setShowPassword] = useState(false);
+
     return (
         <AuthLayout
             title="Welcome to CRM Interlace Studies!"
@@ -75,15 +80,30 @@ export default function Login({
                                 )}
                             </div>
 
-                            <Input
-                                id="password"
-                                type="password"
-                                name="password"
-                                required
-                                autoComplete="current-password"
-                                placeholder="Password"
-                                className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-white/20"
-                            />
+                            {/* Wrapper relative untuk posisi icon mata */}
+                            <div className="relative">
+                                <Input
+                                    id="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    name="password"
+                                    required
+                                    autoComplete="current-password"
+                                    placeholder="Password"
+                                    className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-white/20 w-full pr-10"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white focus:outline-none"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                >
+                                    {showPassword ? (
+                                        <EyeOff className="h-4 w-4" />
+                                    ) : (
+                                        <Eye className="h-4 w-4" />
+                                    )}
+                                </button>
+                            </div>
                             <InputError message={errors.password} />
                         </div>
 
@@ -96,7 +116,7 @@ export default function Login({
                             />
                             <Label
                                 htmlFor="remember"
-                                className="text-sm text-gray-300"
+                                className="text-sm text-gray-300 cursor-pointer"
                             >
                                 Remember me
                             </Label>

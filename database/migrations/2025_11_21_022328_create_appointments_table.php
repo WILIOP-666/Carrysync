@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('appointments', function (Blueprint $table) {
             $table->id('appointment_id');
             $table->unsignedBigInteger('application_id')->nullable();
+            $table->unsignedBigInteger('partner_id')->nullable();
             $table->unsignedBigInteger('workflow_id')->nullable();
             $table->unsignedBigInteger('stages_id')->nullable();
             $table->string('client_name');
@@ -24,11 +25,16 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->enum('related_to', ['client','partner']);
             $table->unsignedBigInteger('assignee_id');
+            $table->json('invitees')->nullable();
+            $table->string('meeting_url')->nullable();
+            $table->enum('status', ['Upcoming', 'Completed', 'Cancelled'])->default('Upcoming');
+            $table->text('reschedule_reason')->nullable();
             $table->timestamps();
             $table->foreign('application_id')->references('application_id')->on('applications');
             $table->foreign('workflow_id')->references('workflow_id')->on('workflows');
             $table->foreign('stages_id')->references('workflow_stage_id')->on('workflow_stages');
             $table->foreign('assignee_id')->references('id')->on('users');
+            $table->foreign('partner_id')->references('partner_id')->on('partners')->nullOnDelete();
         });
     }
 

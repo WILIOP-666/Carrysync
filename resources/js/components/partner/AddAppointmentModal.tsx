@@ -1,9 +1,10 @@
 // components/partner/AddAppointmentModal.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X, Calendar, Clock, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { router } from "@inertiajs/react";
+import type { Appointment } from "@/components/partner/AppointmentsTab";
 
 interface Invitee { value: string; label: string; }
 
@@ -13,8 +14,8 @@ interface AddAppointmentModalProps {
     partnerId: number;
     partnerName?: string;
     inviteeOptions?: Invitee[];
+    editingAppointment?: Appointment | null;
 }
-
 const TIMEZONES = [
     "UTC", "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles",
     "Europe/London", "Europe/Paris", "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore",
@@ -38,28 +39,34 @@ function Field({ label, required, hint, error, children }: {
 
 export default function AddAppointmentModal({
     open, onOpenChange, partnerId, partnerName = "", inviteeOptions = [],
+    editingAppointment,
 }: AddAppointmentModalProps) {
-    const [relatedTo, setRelatedTo] = useState<"Client" | "Partner">("Client");
-    const [form, setForm] = useState({
-        client_name: partnerName,
-        timezone: "",
-        date: "",
-        time: "00:00",
-        title: "",
-        description: "",
-        invitees: [] as string[],
-    });
+
     const [processing, setProcessing] = useState(false);
     const [inviteeOpen, setInviteeOpen] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
     const set = (key: string, val: string) => setForm((f) => ({ ...f, [key]: val }));
 
-    const handleClose = () => {
+    useEffect(() => {
+    if (editingAppointment) {
+        setRelatedTo(
+            editingAppointment.related_to === "Partner" ? "Partner" : "Client"
+        );
+        setForm({
+            client_name: editingAppointment.client_name ?? partnerName,
+            timezone: editingAppointment.timezone ?? "",
+            date: editingAppointment.date ?? "",
+            time: editingAppointment.time ?? "00:00",
+            title: editingAppointment.title ?? "",
+            description: editingAppointment.description ?? "",
+            invitees: editingAppointment.invitees ?? [],
+        });
+    } else {
+        setRelatedTo("Client");
         setForm({ client_name: partnerName, timezone: "", date: "", time: "00:00", title: "", description: "", invitees: [] });
-        setErrors({});
-        onOpenChange(false);
-    };
+    }
+}, [editingAppointment]);
 
     const handleSubmit = () => {
         const errs: Record<string, string> = {};
@@ -70,10 +77,43 @@ export default function AddAppointmentModal({
         if (Object.keys(errs).length) { setErrors(errs); return; }
 
         setProcessing(true);
-        router.post(`/partners/${partnerId}/appointments`, { ...form, related_to: relatedTo }, {
-            onSuccess: () => { setProcessing(false); handleClose(); },
-            onError: () => setProcessing(false),
-        });
+
+        if (editingAppointment) {
+            // ← UPDATE existing
+            router.put(`/partners/${partnerId}/appointments/${editingAppointment.id}`,
+                { ...form, related_to: relatedTo, status: editingAppointment.status },
+                {
+                    onSuccess: () => { setProcessing(false); handleClose(); },
+                    onError: () => setProcessing(false),
+                }
+            );
+        } else {
+            // ← CREATE new
+            router.post(`/partners/${partnerId}/appointments`,
+                { ...form, related_to: relatedTo },
+                {
+                    onSuccess: () => { setProcessing(false); handleClose(); },
+                    onError: () => setProcessing(false),
+                }
+            );
+        }
+    };
+
+    const [relatedTo, setRelatedTo] = useState<"Client" | "Partner">("Client");
+    const [form, setForm] = useState({
+        client_name: partnerName,
+        timezone: "",
+        date: "",
+        time: "00:00",
+        title: "",
+        description: "",
+        invitees: [] as string[],
+    });
+
+    const handleClose = () => {
+        setForm({ client_name: partnerName, timezone: "", date: "", time: "00:00", title: "", description: "", invitees: [] });
+        setErrors({});
+        onOpenChange(false);
     };
 
     const toggleInvitee = (val: string) =>

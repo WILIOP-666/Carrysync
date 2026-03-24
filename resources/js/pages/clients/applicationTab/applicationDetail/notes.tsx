@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Search, Star, Edit2, Trash2, Pin } from 'lucide-react';
+import { Skeleton } from '@mui/material';
 import { useConfirmation } from '@/contexts/ConfirmationContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import CreateNoteModal from '../../../../components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotesModal';
@@ -109,8 +110,28 @@ export default function Notes({ applicationId }: NotesProps) {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center p-12">
-                <div className="text-gray-500">Loading notes...</div>
+            <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                    <div>
+                        <Skeleton width={120} height={32} />
+                        <Skeleton width={250} height={20} />
+                    </div>
+                    <Skeleton variant="rounded" width={110} height={40} />
+                </div>
+                <div className="flex gap-4">
+                    <Skeleton className="flex-1" height={40} />
+                    <Skeleton width={150} height={40} />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                    <Skeleton variant="rounded" height={80} />
+                    <Skeleton variant="rounded" height={80} />
+                    <Skeleton variant="rounded" height={80} />
+                </div>
+                <div className="space-y-4">
+                    <Skeleton variant="rounded" height={120} />
+                    <Skeleton variant="rounded" height={120} />
+                    <Skeleton variant="rounded" height={120} />
+                </div>
             </div>
         );
     }

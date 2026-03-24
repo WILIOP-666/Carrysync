@@ -198,11 +198,26 @@ class ApplicationController extends Controller
      */
     public function destroy(string $id)
     {
-        // $application = Application::findOrFail($id);
-        // $application->delete();
+        $application = Application::findOrFail($id);
+        $application->delete();
 
         return redirect()->route('applications.index')
             ->with('success', 'Application deleted successfully.');
+    }
+
+    /**
+     * Remove multiple applications from storage (Bulk Delete).
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => 'required|array',
+            'ids.*' => 'required|string',
+        ]);
+
+        Application::whereIn('application_id', $validated['ids'])->delete();
+
+        return back()->with('success', 'Selected applications deleted successfully.');
     }
 
     /**

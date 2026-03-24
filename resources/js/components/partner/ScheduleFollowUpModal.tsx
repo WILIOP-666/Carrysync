@@ -11,7 +11,8 @@ interface ScheduleFollowUpModalProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     appointmentId: number | string;
-    appointmentDate?: string; // ISO date of original appointment
+    appointmentDate?: string;
+    partnerId: number;
 }
 
 const TIMEZONES = [
@@ -48,7 +49,7 @@ function getSuggestedLabel(type: FollowUpType, baseDate?: string): string {
 }
 
 export default function ScheduleFollowUpModal({
-    open, onOpenChange, appointmentId, appointmentDate,
+    open, onOpenChange, appointmentId, appointmentDate, partnerId,
 }: ScheduleFollowUpModalProps) {
     const [selected, setSelected] = useState<FollowUpType>("immediate");
     const [customTimezone, setCustomTimezone] = useState("");
@@ -64,7 +65,7 @@ export default function ScheduleFollowUpModal({
 
     const handleSchedule = () => {
         setProcessing(true);
-        router.post(`/appointments/${appointmentId}/follow-up`, {
+        router.post(`/partners/${partnerId}/appointments/${appointmentId}/follow-up`, {  // ← FIX URL
             type: selected,
             ...(selected === "custom" && { timezone: customTimezone, date: customDate, time: customTime }),
         }, {

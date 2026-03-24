@@ -1,8 +1,8 @@
 // components/partner/ClientTableFilter.tsx
 import { useState, useRef, useEffect } from "react";
 import { Search, Filter, X, ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 export interface ClientActiveFilter {
     field: "product" | "workflow" | "currentStage" | "status" | "assignee";
@@ -108,6 +108,7 @@ export function ClientTableFilter({
         setSearchQuery("");
     }
 
+    const activeCount = activeFilters.reduce((sum, f) => sum + f.values.length, 0);
     const hasAny = activeFilters.length > 0 || searchQuery.trim().length > 0;
 
     return (
@@ -130,63 +131,99 @@ export function ClientTableFilter({
 
             {/* Filter button */}
             <div className="relative">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5 text-xs border-gray-300 text-gray-700"
+                <button
                     onClick={() => { setShowFilterMenu(v => !v); setOpenField(null); }}
+                    className={cn(
+                        "relative flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 select-none",
+                        activeCount > 0
+                            ? "border-[#5555B6] text-[#5555B6] bg-white hover:bg-[#F5F5FF]"
+                            : "border-[#D0D5DD] text-[#344054] bg-white hover:bg-[#F9FAFB]"
+                    )}
                 >
-                    <Filter className="h-3 w-3" />
+                    <Filter className="h-3.5 w-3.5" />
                     Filter
-                    {activeFilters.length > 0 && (
-                        <span className="ml-1 rounded-full bg-primary text-white text-[10px] px-1.5 py-0.5 leading-none">
-                            {activeFilters.length}
+                    <ChevronDown className={cn(
+                        "h-3.5 w-3.5 transition-transform duration-200",
+                        showFilterMenu && "rotate-180"
+                    )} />
+                    {activeCount > 0 && (
+                        <span className="absolute -top-2 -right-2 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white shadow">
+                            {activeCount}
                         </span>
                     )}
-                </Button>
+                </button>
 
                 {showFilterMenu && (
-                    <div className="absolute left-0 top-9 z-50 w-56 rounded-lg border border-gray-200 bg-white shadow-lg overflow-hidden">
-                        <p className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                            Filter By
-                        </p>
-                        <div className="max-h-80 overflow-y-auto">
+                    <div className="absolute left-0 top-full mt-2 z-50 w-56 rounded-xl border border-[#E4E7EC] bg-white shadow-xl overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#F2F4F7] bg-[#F9FAFB]">
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-[#667085]">Filter By</span>
+                            {activeCount > 0 && (
+                                <span className="text-[10px] font-semibold text-[#5555B6]">{activeCount} selected</span>
+                            )}
+                        </div>
+                        <div className="max-h-80 overflow-y-auto py-1">
                             {FIELD_OPTIONS.map(opt => {
                                 const isOpen = openField === opt.field;
                                 const options = getOptionsForField(opt.field);
-                                const activeCount = activeFilters.find(f => f.field === opt.field)?.values.length ?? 0;
+                                const fieldActiveCount = activeFilters.find(f => f.field === opt.field)?.values.length ?? 0;
+                                const fieldIsActive = fieldActiveCount > 0;
                                 return (
-                                    <div key={opt.field} className="border-t border-gray-100">
+                                    <div key={opt.field} className="border-t border-gray-100 first:border-t-0">
                                         <button
-                                            className="flex w-full items-center justify-between px-3 py-2.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                                            className={cn(
+                                                "flex w-full items-center justify-between px-4 py-3 text-xs text-left transition-colors",
+                                                "hover:bg-[#F9FAFB]",
+                                                isOpen && "bg-[#F5F5FF]"
+                                            )}
                                             onClick={() => setOpenField(isOpen ? null : opt.field)}
                                         >
-                                            <span className="flex items-center gap-1.5">
+                                            <span className={cn("font-medium", fieldIsActive ? "text-[#5555B6]" : "text-[#101828]")}>
                                                 {opt.label}
-                                                {activeCount > 0 && (
-                                                    <span className="rounded-full bg-primary text-white text-[9px] px-1.5 py-0.5 leading-none">
-                                                        {activeCount}
+                                                {fieldIsActive && (
+                                                    <span className="ml-1.5 text-[10px] font-normal text-[#5555B6] opacity-80">
+                                                        ({fieldActiveCount})
                                                     </span>
                                                 )}
                                             </span>
-                                            <ChevronDown className={`h-3.5 w-3.5 text-gray-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                                            <div className="flex items-center gap-1.5">
+                                                {fieldIsActive && (
+                                                    <span
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onClick={e => { e.stopPropagation(); removeFilter(opt.field); }}
+                                                        className="p-0.5 rounded hover:bg-red-50"
+                                                    >
+                                                        <X className="h-3 w-3 text-[#5555B6] hover:text-red-500" />
+                                                    </span>
+                                                )}
+                                                <ChevronDown className={cn(
+                                                    "h-3.5 w-3.5 text-[#98A2B3] transition-transform duration-200",
+                                                    isOpen && "rotate-180"
+                                                )} />
+                                            </div>
                                         </button>
                                         {isOpen && (
-                                            <div className="bg-gray-50 pb-1">
+                                            <div className="bg-[#FAFAFA] border-t border-[#F2F4F7] px-2 py-1 space-y-0.5">
                                                 {options.length === 0 ? (
-                                                    <p className="px-4 py-2 text-xs text-gray-400">No options available</p>
+                                                    <p className="px-3 py-2 text-xs text-gray-400">No options available</p>
                                                 ) : (
                                                     options.map(value => {
-                                                        const filter = activeFilters.find(f => f.field === opt.field);
-                                                        const checked = filter?.values.includes(value) ?? false;
+                                                        const checked = activeFilters.find(f => f.field === opt.field)?.values.includes(value) ?? false;
                                                         return (
                                                             <button
                                                                 key={value}
-                                                                className="flex w-full items-center gap-2.5 px-4 py-1.5 text-xs text-gray-600 hover:bg-gray-100"
+                                                                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-left hover:bg-white text-[#344054] transition-colors"
                                                                 onClick={() => toggleValue(opt.field, opt.label, value)}
                                                             >
-                                                                <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${checked ? "border-primary bg-primary" : "border-gray-300 bg-white"}`}>
-                                                                    {checked && <span className="text-white text-[8px] leading-none">✓</span>}
+                                                                <span className={cn(
+                                                                    "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border transition-colors",
+                                                                    checked ? "bg-[#5555B6] border-[#5555B6]" : "border-[#D0D5DD] bg-white"
+                                                                )}>
+                                                                    {checked && (
+                                                                        <svg viewBox="0 0 10 8" className="h-2.5 w-2.5 fill-white">
+                                                                            <path d="M1 4l2.5 2.5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                                                                        </svg>
+                                                                    )}
                                                                 </span>
                                                                 <span className="truncate">{getLabelForValue(opt.field, value)}</span>
                                                             </button>
@@ -215,7 +252,7 @@ export function ClientTableFilter({
             ))}
 
             {hasAny && (
-                <button onClick={clearAll} className="text-xs text-gray-400 hover:text-gray-600 underline">
+                <button onClick={clearAll} className="text-xs font-medium text-[#5555B6] hover:text-[#3333A0] transition-colors">
                     Clear all
                 </button>
             )}

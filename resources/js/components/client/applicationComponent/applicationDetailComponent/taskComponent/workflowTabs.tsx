@@ -1,10 +1,9 @@
 import { ListTodo, Check } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import CreateTaskForm from './createTaskForm';
 import UpdateTaskForm from './updateTaskForm';
 // ✅ Make sure this is importing the TABLE component, not the page wrapper
 import TaskTable from './taskTable';
-
 interface WorkflowTabsProps {
     applicationId: string;
     stages: any[];
@@ -12,6 +11,7 @@ interface WorkflowTabsProps {
     onTaskCreated: () => void;
     onTaskUpdated: () => void;
     onTaskDeleted: () => void;
+    onTaskEdit?: (task: any) => void;
 }
 
 export function WorkflowTabs({
@@ -20,15 +20,14 @@ export function WorkflowTabs({
     users = [],
     onTaskCreated,
     onTaskUpdated,
-    onTaskDeleted
+    onTaskDeleted,
+    onTaskEdit
 }: WorkflowTabsProps) {
     const [openCreateModal, setOpenCreateModal] = useState(false);
     const [selectedStage, setSelectedStage] = useState<{
         id: number;
         title: string;
     } | null>(null);
-    const [selectedTask, setSelectedTask] = useState<any>(null);
-    const [openUpdateModal, setOpenUpdateModal] = useState(false);
 
     const [expandedStages, setExpandedStages] = useState<Record<number, boolean>>(() => {
         const initial: Record<number, boolean> = {};
@@ -55,9 +54,7 @@ export function WorkflowTabs({
 
     const handleCloseModal = () => {
         setOpenCreateModal(false);
-        setOpenUpdateModal(false);
         setSelectedStage(null);
-        setSelectedTask(null);
     };
 
     const handleTaskCreated = () => {
@@ -66,8 +63,9 @@ export function WorkflowTabs({
     };
 
     const handleTaskClick = (task: any) => {
-        setSelectedTask(task);
-        setOpenUpdateModal(true);
+        if (onTaskEdit) {
+            onTaskEdit(task);
+        }
     };
 
     if (!stages || stages.length === 0) {
@@ -177,16 +175,6 @@ export function WorkflowTabs({
                 open={openCreateModal}
                 onClose={handleCloseModal}
                 onSuccess={handleTaskCreated}
-            />
-
-            {/* Update Task Drawer */}
-            <UpdateTaskForm
-                applicationId={applicationId}
-                task={selectedTask}
-                users={users}
-                open={openUpdateModal}
-                onClose={handleCloseModal}
-                onSuccess={onTaskUpdated}
             />
         </div>
     );

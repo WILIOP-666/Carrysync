@@ -12,7 +12,7 @@ import {
     Type,
     Underline,
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import {
     INSERT_ORDERED_LIST_COMMAND,
@@ -169,43 +169,56 @@ function ToolbarPlugin() {
 function OnChangePlugin({ onChange }: { onChange?: (value: string) => void }) {
     const [editor] = useLexicalComposerContext();
     const skipFirstFlag = useRef(true);
+    const onChangeRef = useRef(onChange);
+
+    // Keep ref up to date without triggering effect
+    useEffect(() => {
+        onChangeRef.current = onChange;
+    }, [onChange]);
 
     useEffect(() => {
         return editor.registerUpdateListener((payload) => {
-            const { editorState, dirtyElements } = payload;
-            
-            // Skip updates that don't change elements (like initialization)
-            // Safely check if dirtyElements exists
-            const hasChanges = dirtyElements ? dirtyElements.size > 0 : true;
-            
+            const { editorState, dirtyElements, dirtyLeaves } = payload;
+
+            // Skip updates that don't change content (like initialization)
+            const hasChanges = (dirtyElements && dirtyElements.size > 0) || (dirtyLeaves && dirtyLeaves.size > 0);
+
             if (!hasChanges && skipFirstFlag.current) {
                 skipFirstFlag.current = false;
                 return;
             }
-            
+
             editorState.read(() => {
                 const htmlString = $generateHtmlFromNodes(editor, null);
                 const root = $getRoot();
-                
-                // Only call onChange if there's actually a meaningful change or we've initialized
+
                 if (root.getTextContentSize() === 0 && root.getChildrenSize() <= 1) {
-                    onChange?.('');
+                    onChangeRef.current?.('');
                 } else {
-                    onChange?.(htmlString);
+                    onChangeRef.current?.(htmlString);
                 }
             });
         });
-    }, [editor, onChange]);
+    }, [editor]);
 
     return null;
 }
 
+// Move InitialValuePlugin here to ensure we understand it
+// Move InitialValuePlugin here to ensure we understand it
 function InitialValuePlugin({ value }: { value?: string }) {
     const [editor] = useLexicalComposerContext();
     const initialized = useRef(false);
 
     useEffect(() => {
-        if (!value || initialized.current) return;
+        // Only run this ONCE. If it's already initialized, never run again.
+        if (initialized.current) return;
+
+        // Mark as initialized immediately so subsequent renders don't trigger this
+        // even if the initial value was empty and gets filled by user typing later.
+        initialized.current = true;
+
+        if (!value) return;
 
         editor.update(() => {
             const parser = new DOMParser();
@@ -216,9 +229,7 @@ function InitialValuePlugin({ value }: { value?: string }) {
             root.clear();
             root.append(...nodes);
         });
-        
-        initialized.current = true;
-    }, [value, editor]);
+    }, [editor, value]);
 
     return null;
 }
@@ -232,7 +243,7 @@ export default function RichTextEditor({
     value?: string;
     onChange?: (value: string) => void;
 }) {
-    const initialConfig = {
+    const initialConfig = React.useMemo(() => ({
         namespace: 'MyEditor',
         theme: {
             paragraph: 'mb-2',
@@ -256,7 +267,7 @@ export default function RichTextEditor({
             console.error(error);
         },
         nodes: [HeadingNode, ListNode, ListItemNode, QuoteNode],
-    };
+    }), []);
 
     return (
         <div className="w-full space-y-2">

@@ -1,6 +1,8 @@
 import { Mail, Maximize2, MoreHorizontal, X } from 'lucide-react';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useState } from 'react';
+import ComposeEmailModal from './applicationComponent/applicationDetailComponent/activitiesComponent/email/ComposeEmailModal';
 
 const TABS = [
     'Activities',
@@ -33,6 +35,8 @@ interface HeaderProps {
 }
 
 export default function Header({ activeTab, onTabChange, client }: HeaderProps) {
+    const [showEmailModal, setShowEmailModal] = useState(false);
+
     return (
         <div className="border-b border-gray-200 bg-white shadow-sm">
             {/* User Info Section */}
@@ -73,7 +77,10 @@ export default function Header({ activeTab, onTabChange, client }: HeaderProps) 
                     </div>
 
                     {/* Send Email Button */}
-                    <button className="flex h-8 items-center gap-1.5 rounded-md bg-crm-primary-normal px-3 text-xs font-medium text-white transition-colors hover:bg-crm-primary-dark-hover">
+                    <button
+                        onClick={() => setShowEmailModal(true)}
+                        className="flex h-8 items-center gap-1.5 rounded-md bg-crm-primary-normal px-3 text-xs font-medium text-white transition-colors hover:bg-crm-primary-dark-hover"
+                    >
                         <Mail className="h-4 w-4" />
                         <span>Send Email</span>
                     </button>
@@ -88,16 +95,22 @@ export default function Header({ activeTab, onTabChange, client }: HeaderProps) 
                         <button
                             key={tab}
                             onClick={() => onTabChange(tab)}
-                            className={`h-12 shrink-0 border-b-2 px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                                activeTab === tab
+                            className={`h-12 shrink-0 border-b-2 px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors ${activeTab === tab
                                     ? 'border-crm-primary-normal text-crm-grey-h1'
                                     : 'border-transparent text-crm-grey-h3 hover:text-crm-grey-h1'
-                            }`}>
+                                }`}>
                             {tab}
                         </button>
                     ))}
                 </div>
             </div>
+
+            {/* Compose Email Modal */}
+            <ComposeEmailModal
+                applicationId="" // Optional for generic client header or pass related ID if available
+                isOpen={showEmailModal}
+                onClose={() => setShowEmailModal(false)}
+            />
         </div>
     );
 }

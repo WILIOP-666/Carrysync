@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useConfirmation } from '@/contexts/ConfirmationContext';
 import { useNotification } from '@/contexts/NotificationContext';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SortDirection} from '@/components/ui/table';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, SortDirection } from '@/components/ui/table';
 import { Checkbox } from '@/components/ui/checkbox';
 import Pagination from '@/components/ui/pagination';
 import { IconAssets } from '@/components/icon-assets';
@@ -57,9 +57,9 @@ export default function Documents({ applicationId }: DocumentsProps) {
     const [selectedDocuments, setSelectedDocuments] = useState<string[]>([]);
     const [stats, setStats] = useState({ total_documents: 0, completed_checklists: 0 });
     const [currentPage, setCurrentPage] = useState(1);
-    const [sortConfig, setSortConfig] = useState<{ column: string; direction: SortDirection }>({ 
-        column: 'filename', 
-        direction: 'asc' 
+    const [sortConfig, setSortConfig] = useState<{ column: string; direction: SortDirection }>({
+        column: 'filename',
+        direction: 'asc'
     });
     const [itemsPerPage, setItemsPerPage] = useState(10);
 
@@ -420,7 +420,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                             className="data-[state=checked]:bg-crm-primary-normal data-[state=checked]:border-crm-primary-normal"
                                                         />
                                                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded`}>
-                                                            <IconAssets 
+                                                            <IconAssets
                                                                 name={(() => {
                                                                     const ext = doc.filename.split('.').pop()?.toLowerCase();
                                                                     if (ext === 'pdf') return 'pdf_primary';
@@ -428,7 +428,7 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                                     if (ext === 'docx') return 'docx_primary';
                                                                     if (ext === 'xls' || ext === 'xlsx') return 'xls_primary';
                                                                     return 'pdf_primary';
-                                                                })()} 
+                                                                })()}
                                                                 className="h-8 w-8"
                                                             />
                                                         </div>
@@ -464,14 +464,14 @@ export default function Documents({ applicationId }: DocumentsProps) {
                                                 </TableCell>
                                                 <TableCell className="border-l border-crm-stroke-light">
                                                     <div className="flex items-center justify-center gap-1">
-                                                         <AppTooltip message="Delete Document">
+                                                        <AppTooltip message="Delete Document">
                                                             <button
                                                                 onClick={() => handleDeleteDocument(doc.id)}
                                                                 className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600">
                                                                 <Trash2 className="h-4 w-4" />
                                                             </button>
                                                         </AppTooltip>
-                                                        
+
                                                         <AppTooltip message="Download Document">
                                                             <a href={doc.download_url}
                                                                 className="rounded p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
@@ -489,18 +489,16 @@ export default function Documents({ applicationId }: DocumentsProps) {
                     </div>
 
                     {/* Pagination */}
-                    {totalPages > 0 && (
-                        <Pagination 
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            itemsPerPage={itemsPerPage}
-                            onPageChange={setCurrentPage}
-                            onItemsPerPageChange={(newVal) => {
-                                setItemsPerPage(newVal);
-                                setCurrentPage(1);
-                            }}
-                        />
-                    )}
+                    <Pagination
+                        currentPage={currentPage}
+                        totalPages={totalPages || 1}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={setCurrentPage}
+                        onItemsPerPageChange={(newVal) => {
+                            setItemsPerPage(newVal);
+                            setCurrentPage(1);
+                        }}
+                    />
                 </div>
             </div >
         </div >
