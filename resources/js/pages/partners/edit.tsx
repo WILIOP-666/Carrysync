@@ -14,8 +14,6 @@ import { FormEventHandler, useEffect, useMemo, useRef, useState } from 'react';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 
-// ── Types ─────────────────────────────────────────────────────────────────────
-
 interface Branch {
     partner_branch_id?: number;
     branch_name: string;
@@ -56,12 +54,9 @@ interface EditPartnerModalProps {
     partnerTypes?: Array<{ value: string; label: string }>;
 }
 
-// ── Shared helpers ────────────────────────────────────────────────────────────
-
 const nativeSelectClass =
     'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50';
 
-// ── Formatter untuk Error Array Laravel ───────────────────────────────────────
 const formatBranchError = (err?: string) => {
     if (!err) return '';
     return err.replace(/branches\.\d+\./g, '').replace(/_/g, ' ');
@@ -243,8 +238,6 @@ function Field({
     );
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
-
 export default function EditPartnerModal({
     open,
     onOpenChange,
@@ -303,7 +296,6 @@ export default function EditPartnerModal({
         });
     };
 
-    // ── Location options ──────────────────────────────────────────────────────
     const allCountries = useMemo(() => Country.getAllCountries(), []);
 
     const countryOptions = useMemo(
@@ -335,7 +327,6 @@ export default function EditPartnerModal({
             ? City.getCitiesOfState(countryCode, stateCode).map((c) => ({ value: c.name, label: c.name }))
             : [];
 
-    // ── Branch helpers ────────────────────────────────────────────────────────
     const addBranch = () =>
         setData('branches', [
             ...data.branches,
@@ -353,21 +344,16 @@ export default function EditPartnerModal({
         setData('branches', updated);
     };
 
-    // ── Render ────────────────────────────────────────────────────────────────
     return (
         <>
-            {/* Backdrop */}
             <div
-                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-                    }`}
+                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}
                 onClick={handleClose}
             />
 
-            {/* Drawer */}
             <div
                 ref={drawerRef}
-                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-transform duration-300 ease-in-out ${open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'
-                    }`}
+                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-160 transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-transform duration-300 ease-in-out ${open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'}`}
             >
                 <div className="flex h-full flex-col rounded-lg bg-white">
 
@@ -381,7 +367,6 @@ export default function EditPartnerModal({
                             type="button"
                             onClick={handleClose}
                             className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-crm-grey-h4 transition-colors hover:bg-crm-main-fill-bg"
-                            aria-label="Close"
                         >
                             <IconAssets name="close-outline" />
                         </button>
@@ -391,26 +376,50 @@ export default function EditPartnerModal({
                     <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
                         <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5">
 
-                            {/* ── Primary Information ──────────────────────── */}
                             <SectionHeading>Primary Information</SectionHeading>
 
-                            {/* Profile Picture */}
+                            {/* Profile Picture with Preview */}
                             <Field label="Profile Picture" error={errors.files as string}>
-                                {partner.url && (
-                                    <div className="mb-2 flex items-center gap-3">
-                                        <img
-                                            src={`/storage/${partner.url}`}
-                                            alt="Current profile"
-                                            className="h-12 w-12 rounded-lg object-cover ring-1 ring-crm-stroke-light"
-                                        />
-                                        <p className="text-xs text-crm-grey-h4">Current image — upload a new one to replace it</p>
+                                {data.files && data.files.length > 0 ? (
+                                    <div className="mb-2 flex items-center justify-between rounded-lg border border-crm-stroke-light bg-gray-50 p-3 shadow-sm">
+                                        <div className="flex items-center gap-4 overflow-hidden">
+                                            <img
+                                                src={URL.createObjectURL(data.files[0])}
+                                                alt="Preview"
+                                                className="h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-crm-stroke-hard shadow-sm"
+                                            />
+                                            <div className="flex flex-col overflow-hidden">
+                                                <p className="text-sm font-medium text-crm-grey-h1 truncate max-w-[200px]">{data.files[0].name}</p>
+                                                <p className="text-xs text-crm-primary-normal mt-0.5">Ready to upload</p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setData('files', [])}
+                                            className="shrink-0 rounded-full p-2 text-crm-danger-400 hover:bg-crm-danger-400/10 hover:text-crm-danger-500 transition-colors"
+                                            title="Remove image"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
                                     </div>
+                                ) : (
+                                    <>
+                                        {partner.url && (
+                                            <div className="mb-2 flex items-center gap-3">
+                                                <img
+                                                    src={`/storage/${partner.url}`}
+                                                    alt="Current profile"
+                                                    className="h-12 w-12 rounded-lg object-cover ring-1 ring-crm-stroke-light"
+                                                />
+                                                <p className="text-xs text-crm-grey-h4">Current image — upload a new one to replace it</p>
+                                            </div>
+                                        )}
+                                        <Dropzone onChange={(files) => setData('files', files)} />
+                                    </>
                                 )}
-                                <Dropzone onChange={(files) => setData('files', files)} />
                             </Field>
 
                             <div className="grid grid-cols-2 gap-4">
-                                {/* Master Category */}
                                 <div>
                                     <Label className="flex items-center gap-1">
                                         Master Category <span className="text-crm-danger-400">*</span>
@@ -430,7 +439,6 @@ export default function EditPartnerModal({
                                     )}
                                 </div>
 
-                                {/* Partner Type */}
                                 <div>
                                     <Label className="flex items-center gap-1">
                                         Partner Type <span className="text-crm-danger-400">*</span>
@@ -451,7 +459,6 @@ export default function EditPartnerModal({
                                 </div>
                             </div>
 
-                            {/* Partner Name */}
                             <Field label="Partner Name" required error={errors.partner_name}>
                                 <Input
                                     value={data.partner_name}
@@ -461,7 +468,6 @@ export default function EditPartnerModal({
                                 />
                             </Field>
 
-                            {/* Service Workflow */}
                             <Field label="Service Workflow" error={errors.workflows as string}>
                                 <SelectPills
                                     options={workflows}
@@ -488,7 +494,6 @@ export default function EditPartnerModal({
                                 </Field>
                             </div>
 
-                            {/* Commission Report Toggle */}
                             <div className="flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3">
                                 <Switch
                                     id="commission_report"
@@ -500,7 +505,6 @@ export default function EditPartnerModal({
                                 </Label>
                             </div>
 
-                            {/* ── Address & Contact ─────────────────────────── */}
                             <div className="border-t border-crm-stroke-light pt-4">
                                 <SectionHeading>Address &amp; Contact</SectionHeading>
                             </div>
@@ -647,7 +651,8 @@ export default function EditPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Field label="Fax" required error={errors.fax}>
+                                {/* Fax Dibuat opsional */}
+                                <Field label="Fax" error={errors.fax}>
                                     <Input
                                         value={data.fax}
                                         onChange={(e) => setData('fax', e.target.value)}
@@ -655,7 +660,8 @@ export default function EditPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                <Field label="Website" required error={errors.website}>
+                                {/* Website Dibuat opsional */}
+                                <Field label="Website" error={errors.website}>
                                     <Input
                                         value={data.website}
                                         onChange={(e) => setData('website', e.target.value)}
@@ -665,7 +671,6 @@ export default function EditPartnerModal({
                                 </Field>
                             </div>
 
-                            {/* ── Branch Information ───────────────────────── */}
                             <div className="border-t border-crm-stroke-light pt-4">
                                 <SectionHeading>Branch Information</SectionHeading>
                             </div>
@@ -707,8 +712,9 @@ export default function EditPartnerModal({
                                                 )}
                                             </div>
                                             <div>
+                                                {/* Email Dibuat opsional */}
                                                 <Label className="flex items-center gap-1">
-                                                    Email {index === 0 && <span className="text-crm-danger-400">*</span>}
+                                                    Email
                                                 </Label>
                                                 <Input
                                                     type="email"
@@ -795,7 +801,6 @@ export default function EditPartnerModal({
 
                         </div>
 
-                        {/* Footer */}
                         <div className="flex items-center justify-end gap-3 border-t border-crm-stroke-light px-5 py-4">
                             <Button
                                 type="button"
