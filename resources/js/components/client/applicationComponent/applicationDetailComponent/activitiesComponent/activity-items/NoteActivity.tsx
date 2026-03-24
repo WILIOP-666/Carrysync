@@ -128,7 +128,7 @@ export function NoteActivity({ activity, applicationId, onRefresh, isSuperseded 
             <div className="py-4">
                 <div className="flex items-start gap-2">
                     <IconAssets name="note-outline" className='mt-1' />
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                         {/* Title Row */}
                         <div className="mb-2 flex items-center justify-between gap-2">
                             {isEditing ? (
@@ -202,7 +202,7 @@ export function NoteActivity({ activity, applicationId, onRefresh, isSuperseded 
                             <div className="mt-1">
                                 <div
                                     ref={descriptionRef}
-                                    className={`text-sm ${isDeleted ? 'text-gray-400' : 'text-gray-600'} note-content transition-all duration-300 ${!showFull ? 'line-clamp-4' : ''}`}
+                                    className={`text-sm ${isDeleted ? 'text-gray-400' : 'text-gray-600'} note-content wrap-break-word transition-all duration-300 ${!showFull ? 'line-clamp-4' : ''}`}
                                     dangerouslySetInnerHTML={{ __html: activity.description ?? '' }}
                                 />
                                 {(canExpand || showFull) && (
