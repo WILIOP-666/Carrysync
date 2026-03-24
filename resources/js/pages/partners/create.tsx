@@ -413,7 +413,7 @@ export default function AddPartnerModal({
                                 />
                             </Field>
 
-                            <Field label="Service Workflow" error={errors.workflows as string}>
+                            <Field label="Service Workflow" required error={errors.workflows}>
                                 <SelectPills
                                     options={workflows}
                                     value={data.workflows}
@@ -432,20 +432,34 @@ export default function AddPartnerModal({
                                 <Field label="Business Reg. Number">
                                     <Input
                                         value={data.bussiness_registration_number}
-                                        onChange={(e) => setData('bussiness_registration_number', e.target.value)}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (!val.trim()) {
+                                                // Jika kosong, sekalian matikan toggle commission_report
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    bussiness_registration_number: val,
+                                                    commission_report: false,
+                                                }));
+                                            } else {
+                                                setData('bussiness_registration_number', val);
+                                            }
+                                        }}
                                         placeholder="Enter registration number"
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
                             </div>
 
-                            <div className="flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3">
+                            {/* Commission Report Toggle - DISABLED IF REG NUMBER IS EMPTY */}
+                            <div className={`flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3 transition-opacity ${!data.bussiness_registration_number?.trim() ? 'opacity-60 cursor-not-allowed' : ''}`}>
                                 <Switch
                                     id="commission_report"
                                     checked={data.commission_report}
                                     onCheckedChange={(val) => setData('commission_report', val)}
+                                    disabled={!data.bussiness_registration_number?.trim()}
                                 />
-                                <Label htmlFor="commission_report" className="cursor-pointer text-sm font-normal text-crm-grey-h2">
+                                <Label htmlFor="commission_report" className={`text-sm font-normal text-crm-grey-h2 ${!data.bussiness_registration_number?.trim() ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                                     Show on commission invoice report
                                 </Label>
                             </div>
@@ -596,7 +610,6 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                {/* Dibuat opsional */}
                                 <Field label="Fax" error={errors.fax}>
                                     <Input
                                         value={data.fax}
@@ -605,7 +618,6 @@ export default function AddPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                {/* Dibuat opsional */}
                                 <Field label="Website" error={errors.website}>
                                     <Input
                                         value={data.website}
@@ -657,7 +669,6 @@ export default function AddPartnerModal({
                                                 )}
                                             </div>
                                             <div>
-                                                {/* Email branch dibuat opsional */}
                                                 <Label className="flex items-center gap-1">
                                                     Email
                                                 </Label>

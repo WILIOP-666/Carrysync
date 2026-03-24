@@ -32,15 +32,19 @@ export default function SelectPills({
     opt.label.toLowerCase().includes(input.toLowerCase())
   );
 
-  // Handle option selection
+  // Handle option selection (TOGGLE BEHAVIOR)
   const handleSelect = (opt: Option) => {
-    if (!value.includes(opt.value)) {
+    if (value.includes(opt.value)) {
+      // Jika sudah terpilih, maka hapus (deselect)
+      onChange(value.filter((v) => v !== opt.value));
+    } else {
+      // Jika belum terpilih, maka tambahkan
       onChange([...value, opt.value]);
     }
-    setInput("");
+    setInput(""); // Kosongkan input pencarian setelah klik
   };
 
-  // Remove selected item
+  // Remove selected item (dari tombol X di dalam pill)
   const removeItem = (val: string) => {
     onChange(value.filter((v) => v !== val));
   };
