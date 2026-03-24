@@ -9,10 +9,46 @@ use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 
 class ClientApplicationController extends Controller
 {
+    private function validateApplication(Request $request, bool $requireClient = true): array
+    {
+        $rules = [
+            'workflow_id' => 'required|exists:workflows,workflow_id',
+            'partner_id' => 'required|exists:partners,partner_id',
+            'product_id' => 'required|exists:products,product_id',
+            'sales_forecast' => 'nullable|numeric|min:0',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
+            'started_date' => 'nullable|date',
+        ];
+
+        if ($requireClient) {
+            $rules['client_id'] = 'required|exists:clients,client_id';
+        }
+
+        return Validator::make($request->all(), $rules)
+            ->after(function ($validator) use ($request) {
+                $productId = $request->input('product_id');
+                $partnerId = $request->input('partner_id');
+
+                if (!$productId || !$partnerId) {
+                    return;
+                }
+
+                if (!Product::where('product_id', $productId)->exists()) {
+                    return;
+                }
+
+                if (!Product::where('product_id', $productId)->where('partner_id', $partnerId)->exists()) {
+                    $validator->errors()->add('product_id', 'The selected product does not belong to the selected partner.');
+                }
+            })
+            ->validate();
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -45,6 +81,7 @@ class ClientApplicationController extends Controller
             'products' => Product::all()->map(fn($p) => [
                 'id' => $p->product_id,
                 'name' => $p->name,
+                'partner_id' => $p->partner_id,
             ]),
             'clients' => Client::all()->map(fn($c) => [
                 'id' => $c->client_id,
@@ -58,15 +95,7 @@ class ClientApplicationController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'workflow_id' => 'required|exists:workflows,workflow_id',
-            'partner_id' => 'required|exists:partners,partner_id',
-            'product_id' => 'required|exists:products,product_id',
-            'client_id' => 'required|exists:clients,client_id',
-            'sales_forecast' => 'nullable|numeric|min:0',
-            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
-            'started_date' => 'nullable|date',
-        ]);
+        $validated = $this->validateApplication($request);
 
         $application = Application::create($validated);
 
@@ -137,14 +166,7 @@ class ClientApplicationController extends Controller
      */
     public function update(Request $request, Application $application)
     {
-        $validated = $request->validate([
-            'workflow_id' => 'required|exists:workflows,workflow_id',
-            'partner_id' => 'required|exists:partners,partner_id',
-            'product_id' => 'required|exists:products,product_id',
-            'sales_forecast' => 'nullable|numeric|min:0',
-            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
-            'started_date' => 'nullable|date',
-        ]);
+        $validated = $this->validateApplication($request, false);
 
         $application->update($validated);
 

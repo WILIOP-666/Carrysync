@@ -352,6 +352,7 @@ class ClientController extends Controller
             'products' => \App\Models\Product::all()->map(fn($p) => [
                 'id' => $p->product_id,
                 'name' => $p->name,
+                'partner_id' => $p->partner_id,
             ]),
             'master_degree_levels' => \App\Models\DegreeLevel::all(['id', 'name']),
             'master_institutions' => \App\Models\Institution::all(['id', 'name']),
