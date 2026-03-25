@@ -59,41 +59,41 @@ export default function Navbar() {
 
       {/* === RIGHT SECTION === */}
       <div className="flex items-center gap-3">
-        <button className="bg-primary w-8 h-8 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition">
+        <button className="bg-primary w-8 h-8 text-white rounded-lg flex items-center justify-center shadow hover:opacity-90 transition" aria-label="Add new">
           <IconAssets name="plus" className="w-4 h-4" />
         </button>
 
-        <div className="relative bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+        <button className="relative bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer" aria-label="Notifications">
           <IconAssets name="bell" className="w-4 h-4" />
           <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-crm-danger-400 text-[7px] text-white flex items-center justify-center rounded-full p- border border-white">
             1
           </span>
-        </div>
+        </button>
 
-        <div className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+        <button className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer" aria-label="Messages">
           <IconAssets name="mail-03" className="w-4 h-4" />
-        </div>
+        </button>
 
         {/* SETTINGS BUTTON - NOW FUNCTIONAL */}
-        <Link href={edit()} as="button" prefetch onClick={cleanup} className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+        <Link href={edit()} aria-label="Settings" as="button" prefetch onClick={cleanup} className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
           <IconAssets name="setting-01" className="w-4 h-4" />
         </Link>
 
-        <div className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer">
+        <button className="bg-white border rounded-lg w-8 h-8 flex items-center justify-center hover:bg-gray-100 transition cursor-pointer" aria-label="Search">
           <IconAssets name="Search" className="w-4 h-4" />
-        </div>
+        </button>
 
         {/* DROPDOWN MENU FOR AVATAR */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <div className="relative flex items-center cursor-pointer hover:opacity-80 transition">
+            <button className="relative flex items-center cursor-pointer hover:opacity-80 transition" aria-label="User profiles and settings">
               <img
                 src="/assets/Avatar.svg"
                 className="w-8 h-8 rounded-full object-cover"
-                alt="avatar"
+                alt=""
               />
               <IconAssets name="chevron-down" className="w-4 h-4 ml-2 opacity-70" />
-            </div>
+            </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56" align="end">
             <UserMenuContent user={auth.user} />
