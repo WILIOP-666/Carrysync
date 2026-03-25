@@ -1,3 +1,4 @@
+import { IconAssets } from '@/components/icon-assets';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -7,7 +8,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { IconAssets } from '@/components/icon-assets';
 import { useForm } from '@inertiajs/react';
 import { Briefcase, Calendar, DollarSign } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef } from 'react';
@@ -27,6 +27,7 @@ interface Partner {
 interface Product {
     id: number;
     name: string;
+    partner_id: number;
 }
 
 interface Client {
@@ -64,13 +65,28 @@ export default function AddApplicationModal({
     });
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const selectedProduct = products.find(
+        (product) => String(product.id) === data.product_id,
+    );
+    const derivedPartnerId = selectedProduct
+        ? String(selectedProduct.partner_id)
+        : '';
+    const selectedPartner = partners.find(
+        (partner) => String(partner.id) === derivedPartnerId,
+    );
 
     // Update client_id when clientId prop changes
     useEffect(() => {
         if (clientId) {
             setData('client_id', String(clientId));
         }
-    }, [clientId]);
+    }, [clientId, setData]);
+
+    useEffect(() => {
+        if (data.partner_id !== derivedPartnerId) {
+            setData('partner_id', derivedPartnerId);
+        }
+    }, [data.partner_id, derivedPartnerId, setData]);
 
     // Close on Escape
     useEffect(() => {
@@ -103,7 +119,9 @@ export default function AddApplicationModal({
             {/* ---------- Backdrop ---------- */}
             <div
                 className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${
-                    open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+                    open
+                        ? 'pointer-events-auto opacity-100'
+                        : 'pointer-events-none opacity-0'
                 }`}
                 onClick={handleClose}
             />
@@ -140,18 +158,22 @@ export default function AddApplicationModal({
                         className="flex flex-1 flex-col overflow-hidden"
                     >
                         <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5">
-
                             {/* Client Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Client <span className="text-crm-danger-400">*</span>
+                                    Client{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.client_id}
-                                    onValueChange={(value) => setData('client_id', value)}
+                                    onValueChange={(value) =>
+                                        setData('client_id', value)
+                                    }
                                     disabled={!!clientId}
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select client" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -175,13 +197,18 @@ export default function AddApplicationModal({
                             {/* Product Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Product <span className="text-crm-danger-400">*</span>
+                                    Product{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.product_id}
-                                    onValueChange={(value) => setData('product_id', value)}
+                                    onValueChange={(value) =>
+                                        setData('product_id', value)
+                                    }
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select product" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -205,26 +232,22 @@ export default function AddApplicationModal({
                             {/* Partner Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Partner <span className="text-crm-danger-400">*</span>
+                                    Partner{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
-                                <Select
-                                    value={data.partner_id}
-                                    onValueChange={(value) => setData('partner_id', value)}
-                                >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
-                                        <SelectValue placeholder="Select partner" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {partners.map((partner) => (
-                                            <SelectItem
-                                                key={partner.id}
-                                                value={String(partner.id)}
-                                            >
-                                                {partner.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Input
+                                    value={selectedPartner?.name ?? ''}
+                                    readOnly
+                                    disabled
+                                    placeholder={
+                                        data.product_id
+                                            ? 'Partner unavailable'
+                                            : 'Select product first'
+                                    }
+                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 disabled:cursor-not-allowed disabled:opacity-100"
+                                />
                                 {errors.partner_id && (
                                     <p className="text-sm text-crm-danger-400">
                                         {errors.partner_id}
@@ -235,13 +258,18 @@ export default function AddApplicationModal({
                             {/* Workflow Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Workflow <span className="text-crm-danger-400">*</span>
+                                    Workflow{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.workflow_id}
-                                    onValueChange={(value) => setData('workflow_id', value)}
+                                    onValueChange={(value) =>
+                                        setData('workflow_id', value)
+                                    }
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select workflow" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -275,7 +303,10 @@ export default function AddApplicationModal({
                                         min="0"
                                         value={data.sales_forecast}
                                         onChange={(e) =>
-                                            setData('sales_forecast', e.target.value)
+                                            setData(
+                                                'sales_forecast',
+                                                e.target.value,
+                                            )
                                         }
                                         placeholder="Enter amount"
                                         className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
@@ -291,13 +322,18 @@ export default function AddApplicationModal({
                             {/* Status Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Status <span className="text-crm-danger-400">*</span>
+                                    Status{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.status}
-                                    onValueChange={(value) => setData('status', value)}
+                                    onValueChange={(value) =>
+                                        setData('status', value)
+                                    }
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select status" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -340,20 +376,22 @@ export default function AddApplicationModal({
                                     Started Date
                                 </label>
                                 <div className="flex flex-col gap-2">
-                                <div className="relative flex flex-col">
-                                    <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-crm-grey-h4"/>
-                                    <Input
-                                        id="started_date"
-                                        type="date"
-                                        value={data.started_date}
-                                        onChange={(e) =>
-                                            setData('started_date', e.target.value)
-                                        }
-                                        className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
-                                        
-                                    />
-                                </div>
-                                
+                                    <div className="relative flex flex-col">
+                                        <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-crm-grey-h4" />
+                                        <Input
+                                            id="started_date"
+                                            type="date"
+                                            value={data.started_date}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'started_date',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
+                                        />
+                                    </div>
+
                                     <h1 className="text-sm text-crm-grey-h5">
                                         DD/MM/YYYY
                                     </h1>

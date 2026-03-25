@@ -27,12 +27,16 @@ export default function CreateNoteModal({
     const drawerRef                       = useRef<HTMLDivElement>(null);
     const dismissTimer                    = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+    // State baru khusus untuk menampung error validasi inline
+    const [formErrors, setFormErrors]     = useState<{ title?: string; description?: string }>({});
+
     /* Reset form + remount Lexical editor each time drawer opens */
     useEffect(() => {
         if (isOpen) {
             setTitle('');
             setDescription('');
             setNotification(null);
+            setFormErrors({}); // ← Reset error saat modal dibuka
             setEditorKey(k => k + 1);  // ← new key → RichTextEditor remounts clean
         }
     }, [isOpen]);
@@ -60,8 +64,23 @@ export default function CreateNoteModal({
     }, []);
 
     const handleSubmit = async () => {
-        if (!title.trim() || !description.trim()) {
-            showNotification('error', 'Title and content are required.');
+        setFormErrors({}); // Reset error sebelum validasi
+
+        const errors: { title?: string; description?: string } = {};
+        
+        if (!title.trim()) {
+            errors.title = 'Title is required.';
+        }
+
+        // Membersihkan tag HTML dari Rich Text Editor untuk mengecek apakah isinya benar-benar kosong
+        const strippedDescription = description.replace(/(<([^>]+)>)/gi, "").trim();
+        if (!strippedDescription) {
+            errors.description = 'Content is required.';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
+            // Kita hapus showNotification di sini agar banner tidak muncul
             return;
         }
 
@@ -82,8 +101,18 @@ export default function CreateNoteModal({
             setTimeout(onClose, 1200);
         } catch (err: any) {
             console.error('Error creating note:', err);
-            const message = err.response?.data?.message || 'Failed to create note. Please try again.';
-            showNotification('error', message);
+            
+            // Tangkap error validasi dari Laravel (jika lolos dari frontend)
+            if (err.response?.status === 422 && err.response?.data?.errors) {
+                const backendErrors = err.response.data.errors;
+                setFormErrors({
+                    title: backendErrors.title ? backendErrors.title[0] : undefined,
+                    description: backendErrors.description ? backendErrors.description[0] : undefined,
+                });
+            } else {
+                const message = err.response?.data?.message || 'Failed to create note. Please try again.';
+                showNotification('error', message); // Error server yang umum tetap pakai banner
+            }
         } finally {
             setLoading(false);
         }
@@ -129,27 +158,49 @@ export default function CreateNoteModal({
                             <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
                                 Title <span className="text-crm-danger-400">*</span>
                             </label>
-                            {/* Input with info icon inside */}
                             <div className="relative">
                                 <Input
                                     type="text"
                                     value={title}
-                                    onChange={(e) => setTitle(e.target.value)}
+                                    onChange={(e) => {
+                                        setTitle(e.target.value);
+                                        if (formErrors.title) setFormErrors({ ...formErrors, title: undefined });
+                                    }}
                                     placeholder="Title goes here"
                                     maxLength={255}
-                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1
-                                            placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal
-                                            focus-visible:ring-crm-primary-normal/20"
+                                    className={`border bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 outline-none transition-colors ${
+                                        formErrors.title 
+                                            ? 'border-crm-danger-400 focus-visible:border-crm-danger-400 focus-visible:ring-crm-danger-400/20' 
+                                            : 'border-crm-stroke-hard focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20'
+                                    }`}
                                 />
                             </div>
+                            {formErrors.title && (
+                                <p className="text-sm text-crm-danger-400">{formErrors.title}</p>
+                            )}
                         </div>
 
-                        {/* Rich Text Editor */}
-                        <RichTextEditor
-                            key={editorKey}
-                            value={description}
-                            onChange={setDescription}
-                        />
+                        {/* Rich Text Editor Field */}
+                        <div className="space-y-1.5">
+                            {/* Tambahan label agar konsisten */}
+                            <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2 mb-1">
+                                Content <span className="text-crm-danger-400">*</span>
+                            </label>
+                            <div className={`rounded-lg overflow-hidden transition-colors ${formErrors.description ? 'border border-crm-danger-400 ring-1 ring-crm-danger-400/20' : ''}`}>
+                                <RichTextEditor
+                                    key={editorKey}
+                                    value={description}
+                                    onChange={(val) => {
+                                        setDescription(val);
+                                        if (formErrors.description) setFormErrors({ ...formErrors, description: undefined });
+                                    }}
+                                />
+                            </div>
+                            {formErrors.description && (
+                                <p className="text-sm text-crm-danger-400 mt-1">{formErrors.description}</p>
+                            )}
+                        </div>
+
                     </div>
 
                     {/* Footer */}

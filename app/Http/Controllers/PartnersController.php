@@ -170,7 +170,7 @@ class PartnersController extends Controller
             //partner branch
 	        'branches' => 'required|array|min:1',
             'branches.*.branch_name' => 'required|string|max:255',
-            'branches.*.email' => 'required|email|max:255',
+            'branches.*.email' => 'nullable|email|max:255',
             'branches.*.country' => 'required|string|max:255',
             'branches.*.state' => 'required|string|max:255',
             'branches.*.city' => 'required|string|max:255',
@@ -587,7 +587,7 @@ class PartnersController extends Controller
             'branches' => 'required|array|min:1',
             'branches.*.partner_branch_id' => 'nullable|exists:partner_branches,partner_branch_id',
             'branches.*.branch_name' => 'required|string|max:255',
-            'branches.*.email' => 'required|email|max:255',
+            'branches.*.email' => 'nullable|email|max:255',
             'branches.*.country' => 'required|string|max:255',
             'branches.*.state' => 'nullable|string|max:255',
             'branches.*.city' => 'required|string|max:255',
