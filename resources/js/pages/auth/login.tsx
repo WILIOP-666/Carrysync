@@ -61,6 +61,7 @@ export default function Login({
                                     focus-visible:ring-white/20
                                     w-full
                                 "
+                                aria-invalid={!!errors.email}
                             />
                             <InputError message={errors.email} />
                         </div>
@@ -90,6 +91,7 @@ export default function Login({
                                     autoComplete="current-password"
                                     placeholder="Password"
                                     className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-white/20 w-full pr-10"
+                                    aria-invalid={!!errors.password}
                                 />
                                 <button
                                     type="button"
@@ -175,7 +177,7 @@ export default function Login({
                             type="button"
                             className="w-full bg-transparent border-neutral-800 hover:border-neutral-700 hover:bg-neutral-900 hover:text-white text-white flex gap-3 items-center justify-center py-6"
                             onClick={() => window.location.href = auth.microsoft.redirect().url}>
-                            <svg className="h-5 w-5" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg">
+                            <svg className="h-5 w-5" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                 <path fill="#f3f3f3" d="M0 0h11v11H0z"/>
                                 <path fill="#f3f3f3" d="M12 0h11v11H12z"/>
                                 <path fill="#f3f3f3" d="M0 12h11v11H0z"/>
