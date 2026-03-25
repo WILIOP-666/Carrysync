@@ -24,6 +24,7 @@ const BannerNotification = ({
     const isError = notification.type === 'error';
     const bgColor = isError ? 'bg-[#EF4444]' : 'bg-[#4CAF50]'; // Red or Green
 
+    // new banner notification
     const leftMargin = isMobile ? 'left-0' : (state === 'expanded' ? 'md:left-[220px]' : 'md:left-[55px]');
 
     return (

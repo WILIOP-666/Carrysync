@@ -55,6 +55,7 @@ export default function AddApplicationModal({
     clientId,
 }: AddApplicationModalProps) {
     const { data, setData, post, processing, errors, reset } = useForm({
+        application_name: '',
         workflow_id: '',
         partner_id: '',
         product_id: '',
@@ -97,8 +98,28 @@ export default function AddApplicationModal({
         return () => document.removeEventListener('keydown', onKey);
     }, [open]);
 
+    useEffect(() => {
+    const product = products.find(
+        (p) => String(p.id) === data.product_id
+    );
+
+    if (product) {
+        const partner = partners.find(
+            (p) => p.id === product.partner_id
+        );
+
+        if (partner) {
+            setData(
+                'application_name',
+                `${product.name}`
+            );
+        }
+    }
+}, [data.product_id]);
+
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
+        //console.log('DATA DIKIRIM:', data);
         post('/client-applications', {
             onSuccess: () => {
                 reset();
