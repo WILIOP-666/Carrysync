@@ -388,7 +388,7 @@ export default function AddPartnerModal({
 
                                 {/* Partner Type */}
                                 <Field label="Partner Type" required error={errors.partner_type_id}>
-                                    <select
+                                     <select
                                         value={data.partner_type_id}
                                         onChange={(e) => setData('partner_type_id', e.target.value)}
                                         className={nativeSelectClass}
