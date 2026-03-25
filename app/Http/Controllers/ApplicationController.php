@@ -280,6 +280,7 @@ class ApplicationController extends Controller
      */
     public function assign(Request $request, string $id)
     {
+        $application = Application::findOrFail($id);
         $clientId = $application->client_id;
         
         $application->delete();
