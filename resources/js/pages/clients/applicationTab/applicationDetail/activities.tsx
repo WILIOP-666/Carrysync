@@ -251,7 +251,7 @@ function StageAccordion({
             </div>
 
             {/* Stage Card */}
-            <div className="flex-1 pb-6">
+            <div className="flex-1 pb-6 min-w-0">
                 {/* Stage header row */}
                 <div
                     className={`rounded-lg px-4 py-3 transition-colors ${stage.status === 'completed'

@@ -19,36 +19,51 @@ interface Props {
     clientId: number;
     onClose: () => void;
     master_degree_levels: any[];
-    master_institutions: any[];
     master_subject_areas: any[];
+    master_subjects: any[];
+    master_score_types: any[];
 }
 
 export default function EducationCreate({ 
     clientId, 
     onClose, 
     master_degree_levels, 
-    master_institutions, 
-    master_subject_areas 
+    master_subject_areas,
+    master_subjects,
+    master_score_types,
 }: Props) {
     const { showNotification } = useNotification();
+
+    const [scoreTypeError, setScoreTypeError] = React.useState('');
+    const [academicScoreError, setAcademicScoreError] = React.useState('');
 
     const { data, setData, post, processing, reset, errors } = useForm({
         degree_title: '',
         degree_level_id: '',
-        institution_id: '',
+        institution: '',
         subject_area_id: '',
+        subject_id: '',
         course_start: '',
         course_end: '',
         academic_score: '',
-        score_type: 'Percentage'
+        score_type_id: ''
     });
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (data.academic_score && !data.score_type_id) {
+            setScoreTypeError('Please select score type.');
+            return;
+        }
+        if (academicScoreError) {
+            return;
+        }
         post(`/education/store/${clientId}`, {
             onSuccess: () => {
                 showNotification('success', 'Education added successfully');
                 reset();
+                setScoreTypeError('');
+                setAcademicScoreError('');
                 handleClose();
             },
         });
@@ -107,7 +122,7 @@ export default function EducationCreate({
                                     Degree Level <span className="text-crm-danger-400">*</span>
                                 </Label>
                                 <Select
-                                    value={data.degree_level_id || undefined}
+                                    value={data.degree_level_id ?? ''}
                                     onValueChange={(value) => setData('degree_level_id', value)}
                                 >
                                     <SelectTrigger className="text-crm-grey-h1">
@@ -157,23 +172,14 @@ export default function EducationCreate({
                                 <Label className="text-sm font-medium text-crm-grey-h2">
                                     Institution <span className="text-crm-danger-400">*</span>
                                 </Label>
-                                <Select
-                                    value={data.institution_id || undefined}
-                                    onValueChange={(value) => setData('institution_id', value)}
-                                >
-                                    <SelectTrigger className="text-crm-grey-h1">
-                                        <SelectValue placeholder="Select institution" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {master_institutions.map((ins) => (
-                                            <SelectItem key={ins.id} value={String(ins.id)}>
-                                                {ins.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {errors.institution_id && (
-                                    <p className="text-sm text-crm-danger-400">{errors.institution_id}</p>
+                                <Input
+                                    type="text"
+                                    value={data.institution}
+                                    placeholder="Enter institution"
+                                    onChange={(e) => setData('institution', e.target.value)}
+                                />
+                                {errors.institution && (
+                                    <p className="text-sm text-crm-danger-400">{errors.institution}</p>
                                 )}
                             </div>
 
@@ -182,8 +188,11 @@ export default function EducationCreate({
                                     Subject Area <span className="text-crm-danger-400">*</span>
                                 </Label>
                                 <Select
-                                    value={data.subject_area_id || undefined}
-                                    onValueChange={(value) => setData('subject_area_id', value)}
+                                    value={data.subject_area_id ?? ''}
+                                    onValueChange={(value) => {
+                                        setData('subject_area_id', value);
+                                        setData('subject_id', '');
+                                    }}
                                 >
                                     <SelectTrigger className="text-crm-grey-h1">
                                         <SelectValue placeholder="Select subject area" />
@@ -201,31 +210,89 @@ export default function EducationCreate({
                                 )}
                             </div>
 
+                            <div className="space-y-1.5">
+                                <Label className="text-sm font-medium text-crm-grey-h2">
+                                    Subject <span className="text-crm-danger-400">*</span>
+                                </Label>
+                                <Select
+                                    value={data.subject_id ?? ''}
+                                    onValueChange={(value) => setData('subject_id', value)}
+                                    disabled={!data.subject_area_id}
+                                >
+                                    <SelectTrigger className="text-crm-grey-h1">
+                                        <SelectValue placeholder="Select subject" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {master_subjects
+                                            .filter((sub) => String(sub.subject_area_id) === String(data.subject_area_id))
+                                            .map((sub) => (
+                                                <SelectItem key={sub.id} value={String(sub.id)}>
+                                                    {sub.name}
+                                                </SelectItem>
+                                            ))}
+                                    </SelectContent>
+                                </Select>
+                                {errors.subject_id && (
+                                    <p className="text-sm text-crm-danger-400">{errors.subject_id}</p>
+                                )}
+                            </div>
+
                             <div className="space-y-2">
                                 <Label className="text-sm font-medium text-crm-grey-h2">Academic Score</Label>
                                 <div className="flex items-center gap-3">
                                     <RadioGroup
-                                        value={data.score_type}
-                                        onValueChange={(value) => setData('score_type', value)}
-                                        className="flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-selected-table px-3 py-2"
+                                        value={data.score_type_id}
+                                        onValueChange={(value) => {
+                                            setData('score_type_id', value);
+                                            setScoreTypeError('');
+                                        }}
+                                        className="flex items-center gap-3"
                                     >
-                                        <label className="flex items-center gap-2 text-sm text-crm-grey-h2">
-                                            <RadioGroupItem value="Percentage" />
-                                            Percentage
-                                        </label>
-                                        <label className="flex items-center gap-2 text-sm text-crm-grey-h2">
-                                            <RadioGroupItem value="GPA" />
-                                            GPA
-                                        </label>
+                                        {master_score_types.map((type) => (
+                                            <label key={type.id} className="flex items-center gap-2 text-sm text-crm-grey-h2">
+                                                <RadioGroupItem value={String(type.id)} />
+                                                {type.name}
+                                            </label>
+                                        ))}
                                     </RadioGroup>
                                     <Input
                                         type="text"
                                         value={data.academic_score}
-                                        placeholder="Value"
-                                        onChange={(e) => setData('academic_score', e.target.value)}
+                                        inputMode="decimal"
+                                        maxLength={8}
+                                        placeholder="00"
+                                        onChange={(e) => {
+                                            const value = e.target.value;
+                                            setData('academic_score', value);
+                                            if (!value) {
+                                                setScoreTypeError('');
+                                                setAcademicScoreError('');
+                                                return;
+                                            }
+                                            if (value.length > 8) {
+                                                setAcademicScoreError('Maksimal 8 karakter.');
+                                                return;
+                                            }
+                                            if (!/^\d+(?:,\d+)?$/.test(value)) {
+                                                setAcademicScoreError('Use numbers and comma, e.g. 99,5');
+                                                return;
+                                            }
+                                            const numericValue = parseFloat(value.replace(',', '.'));
+                                            if (!Number.isNaN(numericValue) && numericValue > 99) {
+                                                setAcademicScoreError('Maximum value is 99,0');
+                                                return;
+                                            }
+                                            setAcademicScoreError('');
+                                        }}
                                         className="flex-1"
                                     />
                                 </div>
+                                {scoreTypeError && (
+                                    <p className="text-sm text-crm-danger-400">{scoreTypeError}</p>
+                                )}
+                                {academicScoreError && (
+                                    <p className="text-sm text-crm-danger-400">{academicScoreError}</p>
+                                )}
                                 {errors.academic_score && (
                                     <p className="text-sm text-crm-danger-400">{errors.academic_score}</p>
                                 )}

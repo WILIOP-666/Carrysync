@@ -10,10 +10,50 @@ use App\Models\Product;
 use App\Models\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 
 class ApplicationController extends Controller
 {
+    private function validateApplication(Request $request, bool $requireClient = true, bool $requireApplicationName = true): array
+    {
+        $rules = [
+            'workflow_id' => 'required|exists:workflows,workflow_id',
+            'partner_id' => 'required|exists:partners,partner_id',
+            'product_id' => 'required|exists:products,product_id',
+            'sales_forecast' => 'nullable|numeric|min:0',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
+            'started_date' => 'nullable|date',
+        ];
+
+        if ($requireClient) {
+            $rules['client_id'] = 'required|exists:clients,client_id';
+        }
+
+        if ($requireApplicationName) {
+            $rules['application_name'] = 'required|string|max:255';
+        }
+
+        return Validator::make($request->all(), $rules)
+            ->after(function ($validator) use ($request) {
+                $productId = $request->input('product_id');
+                $partnerId = $request->input('partner_id');
+
+                if (!$productId || !$partnerId) {
+                    return;
+                }
+
+                if (!Product::where('product_id', $productId)->exists()) {
+                    return;
+                }
+
+                if (!Product::where('product_id', $productId)->where('partner_id', $partnerId)->exists()) {
+                    $validator->errors()->add('product_id', 'The selected product does not belong to the selected partner.');
+                }
+            })
+            ->validate();
+    }
+
     /**
      * Resolve a date preset string into a [from, to] Carbon pair.
      * Returns null if the preset is unrecognised.
@@ -92,7 +132,7 @@ class ApplicationController extends Controller
             // Data for AddApplicationModal
             'workflows' => Workflow::select('workflow_id as id', 'workflow_name as name')->orderBy('name')->get(),
             'partners'  => Partner::select('partner_id as id', 'partner_name as name')->orderBy('name')->get(),
-            'products'  => Product::select('product_id as id', 'name')->orderBy('name')->get(),
+            'products'  => Product::select('product_id as id', 'name', 'partner_id')->orderBy('name')->get(),
             'clients'   => Client::select('client_id as id', 'name')->orderBy('name')->get(),
 
             // Echo active filter state
@@ -117,6 +157,7 @@ class ApplicationController extends Controller
             'products' => Product::all()->map(fn($p) => [
                 'id' => $p->product_id,
                 'name' => $p->name,
+                'partner_id' => $p->partner_id,
             ]),
             'clients' => Client::all()->map(fn($c) => [
                 'id' => $c->client_id,
@@ -130,16 +171,7 @@ class ApplicationController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'application_name' => 'required|string|max:255',
-            'workflow_id' => 'required|exists:workflows,workflow_id',
-            'partner_id' => 'required|exists:partners,partner_id',
-            'product_id' => 'required|exists:products,product_id',
-            'client_id' => 'required|exists:clients,client_id',
-            'sales_forecast' => 'nullable|numeric|min:0',
-            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
-            'started_date' => 'nullable|date',
-        ]);
+        $validated = $this->validateApplication($request);
 
         $application = Application::create($validated);
 
@@ -175,17 +207,10 @@ class ApplicationController extends Controller
     /**
      * Update the specified application in storage.
      */
-    public function update(Request $request, Application $application)
+    public function update(Request $request, string $id)
     {
-        $validated = $request->validate([
-            'application_name' => 'required|string|max:255',
-            'workflow_id' => 'required|exists:workflows,workflow_id',
-            'partner_id' => 'required|exists:partners,partner_id',
-            'product_id' => 'required|exists:products,product_id',
-            'sales_forecast' => 'nullable|numeric|min:0',
-            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
-            'started_date' => 'nullable|date',
-        ]);
+        $application = Application::findOrFail($id);
+        $validated = $this->validateApplication($request, false);
 
         $application->update($validated);
 
@@ -203,6 +228,21 @@ class ApplicationController extends Controller
 
         return redirect()->route('applications.index')
             ->with('success', 'Application deleted successfully.');
+    }
+
+    /**
+     * Remove multiple applications from storage (Bulk Delete).
+     */
+    public function bulkDestroy(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'   => 'required|array',
+            'ids.*' => 'required|string',
+        ]);
+
+        Application::whereIn('application_id', $validated['ids'])->delete();
+
+        return back()->with('success', 'Selected applications deleted successfully.');
     }
 
     /**
@@ -240,6 +280,7 @@ class ApplicationController extends Controller
      */
     public function assign(Request $request, string $id)
     {
+        $application = Application::findOrFail($id);
         $clientId = $application->client_id;
         
         $application->delete();

@@ -1,4 +1,5 @@
 import { AlertCircle, X } from 'lucide-react';
+import { useSidebar } from '@/components/ui/sidebar';
 
 export interface NotificationState {
     type: 'success' | 'error';
@@ -15,14 +16,20 @@ const BannerNotification = ({
     notification,
     onClose
 }: BannerNotificationProps) => {
+    // get sidebar state
+    const { state, isMobile } = useSidebar();
+
     if (!notification) return null;
 
     const isError = notification.type === 'error';
     const bgColor = isError ? 'bg-[#EF4444]' : 'bg-[#4CAF50]'; // Red or Green
 
+    // new banner notification
+    const leftMargin = isMobile ? 'left-0' : (state === 'expanded' ? 'md:left-[220px]' : 'md:left-[55px]');
+
     return (
-        <div className="fixed top-[50px] right-0 left-0 md:left-72 z-10 animate-in slide-in-from-top duration-300">
-            <div className={`${bgColor} h-14 px-6 md:px-8 flex items-center justify-between shadow-md transition-colors duration-300`}>
+        <div className={`fixed top-[50px] right-0 ${leftMargin} z-50 animate-in slide-in-from-top duration-300 transition-all`}>
+            <div className={`${bgColor} h-15 px-6 md:px-8 flex items-center justify-between shadow-md transition-colors duration-300`}>
                 <div className="flex items-center gap-3">
                     {isError && <AlertCircle className="size-5 text-white/90" />}
                     <span className="font-medium text-white text-[15px] tracking-wide">

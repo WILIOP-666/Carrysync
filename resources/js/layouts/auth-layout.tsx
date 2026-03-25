@@ -1,4 +1,5 @@
 import { PropsWithChildren } from 'react';
+import { Head } from '@inertiajs/react';
 
 interface AuthLayoutProps {
     title: string;
@@ -14,11 +15,12 @@ export default function AuthLayout({
         <div className="relative h-screen w-screen bg-black overflow-hidden">
             {/* LEFT IMAGE */}
             <div className="absolute inset-y-0 left-0 hidden lg:block w-[50%]">
-                <div className="h-full w-full p-6">
+                <div className="h-full w-full py-6 pl-6">
                     <div className="relative h-full w-full rounded-2xl overflow-hidden">
                         <img
-                            src="/Assets/img/auth/australia.jpg"
+                            src="/Assets/img/auth/australia.webp"
                             alt="Login background"
+                            fetchPriority="high"
                             className="
                                 absolute inset-0
                                 h-full w-full
@@ -32,9 +34,8 @@ export default function AuthLayout({
 
             {/* RIGHT FORM */}
             <div className="relative h-full flex justify-end">
-                <div
-                    className=" w-full lg:w-[50%] flex items-center px-16">
-                    <div className="w-full max-w-xl text-white">
+                <div className="w-full lg:w-[50%] flex items-center justify-center p-6">
+                    <div className="max-w-xl text-white">
                         <h1 className="text-2xl font-semibold mb-2">
                             {title}
                         </h1>

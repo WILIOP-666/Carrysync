@@ -9,24 +9,89 @@ use App\Models\Partner;
 use App\Models\Product;
 use App\Models\Client;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
 
 class ClientApplicationController extends Controller
 {
+    private function validateApplication(Request $request, bool $requireClient = true): array
+    {
+        $rules = [
+            'workflow_id' => 'required|exists:workflows,workflow_id',
+            'partner_id' => 'required|exists:partners,partner_id',
+            'product_id' => 'required|exists:products,product_id',
+            'sales_forecast' => 'nullable|numeric|min:0',
+            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
+            'started_date' => 'nullable|date',
+        ];
+
+        if ($requireClient) {
+            $rules['client_id'] = 'required|exists:clients,client_id';
+        }
+
+        return Validator::make($request->all(), $rules)
+            ->after(function ($validator) use ($request) {
+                $productId = $request->input('product_id');
+                $partnerId = $request->input('partner_id');
+
+                if (!$productId || !$partnerId) {
+                    return;
+                }
+
+                if (!Product::where('product_id', $productId)->exists()) {
+                    return;
+                }
+
+                if (!Product::where('product_id', $productId)->where('partner_id', $partnerId)->exists()) {
+                    $validator->errors()->add('product_id', 'The selected product does not belong to the selected partner.');
+                }
+            })
+            ->validate();
+    }
+
     /**
      * Display a listing of the resource.
      */
-    public function index()
-    {
-        // You can add filtering, sorting, and pagination here
-        // $applications = Application::with(['client', 'assignee', 'workflow'])
-        //     ->latest()
-        //     ->paginate(10);
-
-        return Inertia::render('applications/index', [
-            // 'applications' => $applications,
+    public function index(Request $request)
+{
+    $applications = Application::with(['client','workflow','product','partner'])
+        ->latest()
+        ->get()
+        ->map(fn($app) => [
+            'id' => (string) $app->application_id,
+            'clientName' => $app->client?->name ?? '—',
+            'clientId' => $app->client?->client_id ?? '—',
+            'applicationName' => $app->application_name ?? '—',
+            'workflow' => $app->workflow?->workflow_name ?? '—',
+            'product' => $app->product?->name ?? '—',
+            'partner' => $app->partner?->partner_name ?? '—',
+            'salesForecast' => number_format($app->sales_forecast ?? 0, 2) . ' AUD',
+            'status' => match($app->status) {
+                'in_progress' => 'In Progress',
+                'at_halt' => 'At halt',
+                'discontinued' => 'Discontinued',
+                'completed' => 'Completed',
+                default => $app->status,
+            },
+            'startedDate' => $app->started_date,
+            'lastUpdatedDate' => $app->updated_at,
         ]);
-    }
+
+    return Inertia::render('applications/index', [
+        'applications' => $applications,
+
+        // 🔥 INI YANG NGILANGIN ERROR LU
+        'filters' => [
+            'branch' => $request->branch ?? null,
+            'date' => $request->date ?? null,
+            'date_from' => $request->date_from ?? null,
+            'date_to' => $request->date_to ?? null,
+        ],
+
+        // biar aman
+        'branches' => [],
+    ]);
+}
 
     /**
      * Show the form for creating a new resource.
@@ -45,6 +110,7 @@ class ClientApplicationController extends Controller
             'products' => Product::all()->map(fn($p) => [
                 'id' => $p->product_id,
                 'name' => $p->name,
+                'partner_id' => $p->partner_id,
             ]),
             'clients' => Client::all()->map(fn($c) => [
                 'id' => $c->client_id,
@@ -56,23 +122,21 @@ class ClientApplicationController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'workflow_id' => 'required|exists:workflows,workflow_id',
-            'partner_id' => 'required|exists:partners,partner_id',
-            'product_id' => 'required|exists:products,product_id',
-            'client_id' => 'required|exists:clients,client_id',
-            'sales_forecast' => 'nullable|numeric|min:0',
-            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
-            'started_date' => 'nullable|date',
-        ]);
+   public function store(Request $request)
+{
+    $validated = $this->validateApplication($request);
+    // 🔥 ambil product & partner
+    $product = Product::find($validated['product_id']);
 
-        $application = Application::create($validated);
+    // 🔥 generate application_name di backend
+    $validated['application_name'] = $product->name;
 
-        return redirect()->to(route('clients.show', $validated['client_id']) . '?tab=Applications')
-            ->with('success', 'Application created successfully.');
-    }
+    
+    $application = Application::create($validated);
+
+    return redirect()->route('applications.index', $validated['client_id'])
+        ->with('success', 'Application created successfully.');
+}
 
     /**
      * Display the specified resource (dedicated application-detail page).
@@ -137,14 +201,7 @@ class ClientApplicationController extends Controller
      */
     public function update(Request $request, Application $application)
     {
-        $validated = $request->validate([
-            'workflow_id' => 'required|exists:workflows,workflow_id',
-            'partner_id' => 'required|exists:partners,partner_id',
-            'product_id' => 'required|exists:products,product_id',
-            'sales_forecast' => 'nullable|numeric|min:0',
-            'status' => 'required|in:at_halt,in_progress,discontinued,completed',
-            'started_date' => 'nullable|date',
-        ]);
+        $validated = $this->validateApplication($request, false);
 
         $application->update($validated);
 
@@ -205,6 +262,7 @@ class ClientApplicationController extends Controller
      */
     public function assign(Request $request, string $id)
     {
+        $application = Application::findOrFail($id);
         $clientId = $application->client_id;
         
         $application->delete();

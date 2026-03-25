@@ -28,7 +28,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { formatUTCDate } from '@/lib/utils/date';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Edit, Eye, MoreHorizontal, Trash2 } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
 import Pagination from '../../components/ui/pagination';
 
@@ -82,7 +82,7 @@ interface PageProps {
     filters: Filters;
     workflows: { id: number; name: string }[];
     partners: { id: number; name: string }[];
-    products: { id: number; name: string }[];
+    products: { id: number; name: string; partner_id: number }[];
     clients: { id: number; name: string }[];
     [key: string]: unknown;
 }
@@ -370,11 +370,13 @@ export default function ApplicationsIndexPage() {
             router.delete(`/applications/${id}`, {
                 preserveScroll: true,
                 onSuccess: () => {
-                    setSelectedIds((prev) => prev.filter((selectedIds) => selectedIds !== id));
-                }
+                    setSelectedIds((prev) =>
+                        prev.filter((selectedIds) => selectedIds !== id),
+                    );
+                },
             });
         }
-    }
+    };
 
     const handleCloseModal = () => {
         setShowModal(false);
@@ -524,34 +526,47 @@ export default function ApplicationsIndexPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {pagedRows.map((application: Application) => (
+                            {pagedRows.map((application: Application) => 
+
+                            //console.log('Rendering application:', application); // Debug log
+                            (
+
                                 <TableRow
                                     key={application.id}
                                     className="hover:bg-gray-50"
                                 >
                                     <TableCell>
-                                        <Checkbox 
-                                        checked={selectedIds.includes(application.id)}
-                                        onCheckedChange={(checked) => handleSelectOne(application.id, !!checked)}
+                                        <Checkbox
+                                            checked={selectedIds.includes(
+                                                application.id,
+                                            )}
+                                            onCheckedChange={(checked) =>
+                                                handleSelectOne(
+                                                    application.id,
+                                                    !!checked,
+                                                )
+                                            }
                                         />
                                     </TableCell>
                                     <TableCell className="max-w-40">
                                         <a
                                             href={`/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`}
-                                            className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal"
+                                            className="flex flex-col items-start gap-1 overflow-hidden text-crm-blue-normal"
                                         >
                                             <span
                                                 className="truncate text-xs"
-                                                title={application.applicationName}
+                                                title={
+                                                    application.applicationName
+                                                }
                                             >
                                                 {application.applicationName}
                                             </span>
-                                            <span
-                                                className="truncate text-[8px] text-crm-grey-h3"
-                                                title={application.partner}
-                                            >
+                                            
+                                            <span className="truncate text-[8px] text-crm-grey-h3"
+                                            title={application.partner}>
                                                 {application.partner}
                                             </span>
+                                            
                                         </a>
                                     </TableCell>
                                     <TableCell className="max-w-40">
@@ -640,14 +655,30 @@ export default function ApplicationsIndexPage() {
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     onClick={() =>
+                                                        router.visit(
+                                                            `/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`,
+                                                        )
+                                                    }
+                                                >
+                                                    <Eye className="mr-2 h-4 w-4" />
+                                                    View
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() =>
                                                         handleEdit(application)
                                                     }
                                                 >
                                                     <Edit className="mr-2 h-4 w-4" />
                                                     Edit
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem className="text-red-600"
-                                                onClick={() => handleDelete(application.id)}>
+                                                <DropdownMenuItem
+                                                    className="text-red-600"
+                                                    onClick={() =>
+                                                        handleDelete(
+                                                            application.id,
+                                                        )
+                                                    }
+                                                >
                                                     <Trash2 className="mr-2 h-4 w-4" />
                                                     Delete
                                                 </DropdownMenuItem>
@@ -655,7 +686,7 @@ export default function ApplicationsIndexPage() {
                                         </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
-                            ))}
+                            ))} 
                         </TableBody>
                     </Table>
                     <Pagination
