@@ -44,6 +44,7 @@ export default function AppLayout({
     breadcrumbs = [],
 }: AppLayoutProps) {
     return (
+        // sidebar provider
         <SidebarProvider defaultOpen={true}>
             <NotificationProvider>
                 <ConfirmationProvider>
