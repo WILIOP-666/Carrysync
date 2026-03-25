@@ -302,7 +302,7 @@ export default function EmailSettings() {
                     </div>
 
                     {/* Table */}
-                    <div className="h-full px-4 overflow-hidden">
+                    <div className="h-full px-6 overflow-hidden border-t py-4">
                         <ContentEmail
                             accounts={paginatedAccounts}
                             selectedIds={selectedIds}
