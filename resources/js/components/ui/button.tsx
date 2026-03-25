@@ -12,6 +12,8 @@ const buttonVariants = cva(
         default: "bg-crm-primary-normal text-white hover:bg-crm-primary-dark-hover",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+        softDestructive:
+          "rounded-full border border-crm-delete-button-border bg-crm-delete-button-bg text-crm-delete-button-text shadow-none hover:bg-crm-delete-button-hover focus-visible:ring-crm-delete-button-border [&_svg]:text-crm-delete-button-icon",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground hover:border-primary [&:hover_svg]:text-primary dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
         secondary:

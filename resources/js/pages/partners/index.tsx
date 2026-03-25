@@ -1,5 +1,6 @@
 import AddPartnerModal from './create';
 import EditPartnerModal from './edit';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import PartnerFilter from '@/components/partner/PartnerFilter';
 import type { ActiveFilter } from '@/components/partner/PartnerFilter';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,8 @@ import {
     Plus,
     Trash2,
 } from 'lucide-react';
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import type { CheckedState } from '@radix-ui/react-checkbox';
+import { useMemo, useState, useCallback } from 'react';
 import Pagination from '@/components/ui/pagination';
 
 interface Workflow {
@@ -43,6 +45,7 @@ interface Partner {
     partner_id: number;
     partner_name: string;
     email: string;
+    phone?: string;
     sync: string;
     workflows: Workflow[];
     partner_type: string;
@@ -56,17 +59,6 @@ interface Partner {
 
 interface MasterCategory { value: string; label: string; }
 interface PartnerType { value: string; label: string; }
-
-function formatDate(ddmmyyyy: string): string {
-    const [day, month, year] = ddmmyyyy.split('-').map(Number);
-    if (!day || !month || !year) return ddmmyyyy;
-    const date = new Date(year, month - 1, day);
-    return new Intl.DateTimeFormat('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
-}
 
 interface Filters {
     branch: string | null;
@@ -88,7 +80,7 @@ interface PageProps {
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Partners', href: '/partners' }];
 const DEFAULT_ITEMS_PER_PAGE = 10;
 
-export default function Index() {
+function PartnersContent() {
     const {
         partnersData = [],
         workflows = [],
@@ -124,7 +116,7 @@ export default function Index() {
             };
             if (params.branch === 'all') delete params.branch;
             Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
-            router.get(route('partners.index'), params as Record<string, string>, {
+            router.get('/partners', params as Record<string, string>, {
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
@@ -154,6 +146,9 @@ export default function Index() {
     // ── Modal state ───────────────────────────────────────────────────────────
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
+    const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
+    const [selectedPartnerIds, setSelectedPartnerIds] = useState<number[]>([]);
+    const notifyWarning = (message: string) => window.alert(message);
 
     // ── Table filter / sort / pagination state ────────────────────────────────
     const [globalFilter, setGlobalFilter] = useState('');
@@ -163,7 +158,20 @@ export default function Index() {
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
 
-    useEffect(() => { setCurrentPage(1); }, [itemsPerPage, globalFilter, activeFilters]);
+    const handleSearchQueryChange = (query: string) => {
+        setGlobalFilter(query);
+        setCurrentPage(1);
+    };
+
+    const handlePartnerFiltersChange = (filters: ActiveFilter[]) => {
+        setActiveFilters(filters);
+        setCurrentPage(1);
+    };
+
+    const handleItemsPerPageChange = (count: number) => {
+        setItemsPerPage(count);
+        setCurrentPage(1);
+    };
 
     const handleSort = (col: string) => {
         if (sortColumn !== col) { setSortColumn(col); setSortDir('asc'); }
@@ -175,7 +183,7 @@ export default function Index() {
 
     const handleDeletePartner = (partner: Partner) => {
         if (!confirm(`Delete "${partner.partner_name}"? This cannot be undone.`)) return;
-        router.delete(route('partners.destroy', { partner: partner.partner_id }), {
+        router.delete(`/partners/${partner.partner_id}`, {
             preserveScroll: true,
         });
     };
@@ -217,9 +225,128 @@ export default function Index() {
     const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
     const safePage = Math.min(currentPage, totalPages);
     const pagedPartners = filteredAndSorted.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
+    const filteredPartnerIds = useMemo(
+        () => filteredAndSorted.map((partner) => partner.partner_id),
+        [filteredAndSorted]
+    );
+    const partnerIdSet = useMemo(
+        () => new Set(partnersData.map((partner) => partner.partner_id)),
+        [partnersData]
+    );
+    const filteredPartnerIdSet = useMemo(
+        () => new Set(filteredPartnerIds),
+        [filteredPartnerIds]
+    );
+    const normalizeSelectedPartnerIds = useCallback(
+        (ids: number[]) => ids.filter((id) => partnerIdSet.has(id)),
+        [partnerIdSet]
+    );
+    const normalizedSelectedPartnerIds = useMemo(
+        () => normalizeSelectedPartnerIds(selectedPartnerIds),
+        [selectedPartnerIds, normalizeSelectedPartnerIds]
+    );
+    const selectedPartnerIdSet = useMemo(
+        () => new Set(normalizedSelectedPartnerIds),
+        [normalizedSelectedPartnerIds]
+    );
+
+    const allFilteredSelected =
+        filteredPartnerIds.length > 0 &&
+        filteredPartnerIds.every((id) => selectedPartnerIdSet.has(id));
+    const someFilteredSelected =
+        !allFilteredSelected &&
+        filteredPartnerIds.some((id) => selectedPartnerIdSet.has(id));
+
+    const toggleSelectAllPartners = (checked: CheckedState) => {
+        if (checked === true) {
+            setSelectedPartnerIds((prev) => {
+                const normalizedPrev = normalizeSelectedPartnerIds(prev);
+                return Array.from(new Set([...normalizedPrev, ...filteredPartnerIds]));
+            });
+            return;
+        }
+
+        setSelectedPartnerIds((prev) => {
+            const normalizedPrev = normalizeSelectedPartnerIds(prev);
+            return normalizedPrev.filter((id) => !filteredPartnerIdSet.has(id));
+        });
+    };
+
+    const togglePartnerSelection = (partnerId: number, checked: CheckedState) => {
+        setSelectedPartnerIds((prev) => {
+            const normalizedPrev = normalizeSelectedPartnerIds(prev);
+
+            if (checked === true) {
+                return normalizedPrev.includes(partnerId) ? normalizedPrev : [...normalizedPrev, partnerId];
+            }
+
+            return normalizedPrev.filter((id) => id !== partnerId);
+        });
+    };
+
+    const handleBulkDelete = () => {
+        if (normalizedSelectedPartnerIds.length === 0) {
+            notifyWarning('Please select at least one partner.');
+            return;
+        }
+
+        setIsBulkDeleteDialogOpen(true);
+    };
+
+    const handleBulkEmail = () => {
+        if (normalizedSelectedPartnerIds.length === 0) {
+            notifyWarning('Please select at least one partner.');
+            return;
+        }
+
+        const selectedPartnerEmails = partnersData
+            .filter((partner) => selectedPartnerIdSet.has(partner.partner_id))
+            .map((partner) => (partner.email ?? '').trim())
+            .filter((email): email is string => email.length > 0);
+
+        if (selectedPartnerEmails.length === 0) {
+            notifyWarning('Selected partners do not have email addresses.');
+            return;
+        }
+
+        window.location.href = `mailto:?bcc=${encodeURIComponent(selectedPartnerEmails.join(','))}`;
+    };
+
+    const handleBulkSms = () => {
+        if (normalizedSelectedPartnerIds.length === 0) {
+            notifyWarning('Please select at least one partner.');
+            return;
+        }
+
+        const selectedPartnerPhones = partnersData
+            .filter((partner) => selectedPartnerIdSet.has(partner.partner_id))
+            .map((partner) => (partner.phone ?? '').trim())
+            .filter((phone): phone is string => phone.length > 0);
+
+        if (selectedPartnerPhones.length === 0) {
+            notifyWarning('Selected partners do not have phone numbers.');
+            return;
+        }
+
+        window.location.href = `sms:${selectedPartnerPhones.join(',')}`;
+    };
+
+    const handleConfirmBulkDelete = () => {
+        router.post('/partners/bulk-delete', {
+            ids: normalizedSelectedPartnerIds,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setSelectedPartnerIds([]);
+            },
+            onError: () => {
+                notifyWarning('Failed to delete selected partners.');
+            },
+        });
+    };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <>
             <Head title="Partners" />
 
             <HeaderContent
@@ -234,16 +361,25 @@ export default function Index() {
                 onDateRangeChange={handleDateRangeChange}
             />
 
+            <ConfirmationDialog
+                open={isBulkDeleteDialogOpen}
+                onOpenChange={setIsBulkDeleteDialogOpen}
+                title="Delete Selected Partners"
+                description="Are you sure you want to delete the selected partners?"
+                onConfirm={handleConfirmBulkDelete}
+                confirmText="Delete"
+            />
+
             <div className="px-4 border-b border-gray-200 bg-white">
                 <PartnerFilter
                     searchQuery={globalFilter}
-                    setSearchQuery={setGlobalFilter}
-                    onFiltersChange={setActiveFilters}
+                    setSearchQuery={handleSearchQueryChange}
+                    onFiltersChange={handlePartnerFiltersChange}
                 />
             </div>
 
             <div className="flex flex-col h-full px-6 py-4">
-                <div className="mb-3">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
                     <Button
                         className="h-8 gap-1.5 bg-primary text-xs text-white hover:bg-primary/90"
                         onClick={() => setIsModalOpen(true)}
@@ -251,13 +387,43 @@ export default function Index() {
                         <Plus className="h-3.5 w-3.5" />
                         New Partner
                     </Button>
+                    <Button
+                        variant="softDestructive"
+                        className="h-8 gap-1.5 px-3 text-xs font-semibold"
+                        onClick={handleBulkDelete}
+                    >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Bulk Delete{normalizedSelectedPartnerIds.length > 0 ? ` (${normalizedSelectedPartnerIds.length})` : ''}
+                    </Button>
+                    <Button
+                        variant="outline"
+                        className="h-8 gap-1.5 px-3 text-xs font-semibold"
+                        onClick={handleBulkEmail}
+                    >
+                        <Mail className="h-3.5 w-3.5" />
+                        Email
+                    </Button>
+                    <Button
+                        variant="outline"
+                        className="h-8 gap-1.5 px-3 text-xs font-semibold"
+                        onClick={handleBulkSms}
+                    >
+                        <MessageSquare className="h-3.5 w-3.5" />
+                        SMS
+                    </Button>
                 </div>
 
                 <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead><Checkbox /></TableHead>
+                                <TableHead>
+                                    <Checkbox
+                                        checked={allFilteredSelected ? true : (someFilteredSelected ? 'indeterminate' : false)}
+                                        onCheckedChange={toggleSelectAllPartners}
+                                        aria-label="Select all partners"
+                                    />
+                                </TableHead>
                                 <TableHead sortable sortDirection={getSortDir('partner_name')} onSort={() => handleSort('partner_name')}>Name</TableHead>
                                 <TableHead sortable sortDirection={getSortDir('email')} onSort={() => handleSort('email')}>Email Id</TableHead>
                                 <TableHead sortable sortDirection={getSortDir('sync')} onSort={() => handleSort('sync')}>Sync</TableHead>
@@ -274,7 +440,13 @@ export default function Index() {
                             {pagedPartners.length ? (
                                 pagedPartners.map((partner) => (
                                     <TableRow key={partner.partner_id} className="hover:bg-gray-50">
-                                        <TableCell><Checkbox /></TableCell>
+                                        <TableCell>
+                                            <Checkbox
+                                                checked={selectedPartnerIdSet.has(partner.partner_id)}
+                                                onCheckedChange={(checked) => togglePartnerSelection(partner.partner_id, checked)}
+                                                aria-label={`Select partner ${partner.partner_name}`}
+                                            />
+                                        </TableCell>
                                         <TableCell className="font-medium">
                                             <Link href={`/partners/${partner.partner_id}/detail`} className="text-blue-600 hover:text-blue-800 hover:underline">
                                                 {partner.partner_name}
@@ -346,7 +518,7 @@ export default function Index() {
                         currentPage={safePage}
                         onPageChange={setCurrentPage}
                         itemsPerPage={itemsPerPage}
-                        onItemsPerPageChange={(count: number) => setItemsPerPage(count)}
+                        onItemsPerPageChange={handleItemsPerPageChange}
                     />
                 </div>
             </div>
@@ -368,6 +540,14 @@ export default function Index() {
                     partnerTypes={partnerTypes}
                 />
             )}
+        </>
+    );
+}
+
+export default function Index() {
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <PartnersContent />
         </AppLayout>
     );
 }
