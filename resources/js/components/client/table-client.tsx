@@ -12,6 +12,7 @@ import type { SortDirection } from '@/components/ui/table';
 import Pagination from '../ui/pagination';
 import { formatUTCDate } from '@/lib/utils/date';
 import { AppTooltip } from '@/components/ui/app-tooltip';
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 
 export interface Application {
     id: string;
@@ -84,6 +85,7 @@ export default function TableClient({
     const [appSortColumn, setAppSortColumn] = useState<string | null>(null);
     const [appSortDir, setAppSortDir] = useState<SortDirection>(null);
     const [itemsPerPage, setItemsPerPage] = useState(10);
+    const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
 
     const handleItemsPerPageChange = (count: number) => {
         setItemsPerPage(count);
@@ -123,6 +125,12 @@ export default function TableClient({
     };
 
     const getAppSortDir = (col: string): SortDirection => (appSortColumn === col ? appSortDir : null);
+
+    const handleDeleteConfirm = () => {
+        if (!deleteTarget) return;
+        onDelete(deleteTarget.id, deleteTarget.name);
+        setDeleteTarget(null);
+    };
 
     const filteredAndSorted = useMemo(() => {
         let result = [...clients];
@@ -350,7 +358,7 @@ export default function TableClient({
                                             <DropdownMenuItem
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    onDelete(client.id, client.name);
+                                                    setDeleteTarget({ id: client.id, name: client.name });
                                                 }}
                                                 className="text-red-600 focus:text-red-600"
                                             >
@@ -445,6 +453,29 @@ export default function TableClient({
                 </TableBody>
             </Table>
             <Pagination totalPages={totalPages} currentPage={currentPage} onPageChange={setCurrentPage} itemsPerPage={itemsPerPage} onItemsPerPageChange={handleItemsPerPageChange} />
+            <ConfirmationDialog
+                open={!!deleteTarget}
+                onOpenChange={(open) => {
+                    if (!open) setDeleteTarget(null);
+                }}
+                title="Delete Client"
+                description={
+                    <>
+                        Are you sure you want to delete{' '}
+                        <span className="font-semibold text-gray-900">
+                            "{deleteTarget?.name}"
+                        </span>
+                        ?
+                        <br />
+                        <span className="text-sm text-gray-500">
+                            This action cannot be undone.
+                        </span>
+                    </>
+                }
+                confirmText="Delete"
+                variant="destructive"
+                onConfirm={handleDeleteConfirm}
+            />
         </div>
     );
 }
