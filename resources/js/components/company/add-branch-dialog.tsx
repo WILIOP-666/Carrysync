@@ -56,13 +56,13 @@ export function AddBranchDialog({
         onOpenChange(nextOpen);
     };
 
-    const handleDialogOpenChange = (nextOpen: boolean) => {
-        if (!nextOpen) {
-            setFormData(initialFormData);
-        }
+    // const handleDialogOpenChange = (nextOpen: boolean) => {
+    //     if (!nextOpen) {
+    //         setFormData(initialFormData);
+    //     }
 
-        onOpenChange(nextOpen);
-    };
+    //     onOpenChange(nextOpen);
+    // };
 
     const handleSave = () => {
         if (!formData.office_name.trim() || !formData.branch_type) {
@@ -78,16 +78,18 @@ export function AddBranchDialog({
     };
 
     return (
-        <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[800px]">
-                <DialogHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <DialogTitle>Add New Branch</DialogTitle>
-                            <p className="mt-2 text-sm text-muted-foreground">
-                                Create a comprehensive branch profile with all
-                                essential information
-                            </p>
+        <>
+            <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[800px]">
+                    <DialogHeader>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <DialogTitle>Add New Branch</DialogTitle>
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                    Create a comprehensive branch profile with all
+                                    essential information
+                                </p>
+                            </div>
                         </div>
                     </DialogHeader>
 

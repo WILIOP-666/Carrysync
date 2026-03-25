@@ -243,6 +243,9 @@ export default function AddPartnerModal({
     });
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const formErrors = errors as Record<string, string>;
+    const getBranchError = (index: number, field: keyof Branch) =>
+        formErrors[`branches.${index}.${field}`];
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && open) handleClose(); };
@@ -369,10 +372,8 @@ export default function AddPartnerModal({
                             </Field>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <Label className="flex items-center gap-1">
-                                        Master Category <span className="text-crm-danger-400">*</span>
-                                    </Label>
+                                {/* Master Category */}
+                                <Field label="Master Category" required error={errors.master_category_id}>
                                     <select
                                         value={data.master_category_id}
                                         onChange={(e) => setData('master_category_id', e.target.value)}
@@ -383,14 +384,11 @@ export default function AddPartnerModal({
                                             <option key={c.value} value={c.value}>{c.label}</option>
                                         ))}
                                     </select>
-                                    {errors.master_category_id && <p className="mt-1 text-sm text-crm-danger-400">{errors.master_category_id}</p>}
-                                </div>
+                                </Field>
 
-                                <div>
-                                    <Label className="flex items-center gap-1">
-                                        Partner Type <span className="text-crm-danger-400">*</span>
-                                    </Label>
-                                    <select
+                                {/* Partner Type */}
+                                <Field label="Partner Type" required error={errors.partner_type_id}>
+                                     <select
                                         value={data.partner_type_id}
                                         onChange={(e) => setData('partner_type_id', e.target.value)}
                                         className={nativeSelectClass}
@@ -400,8 +398,7 @@ export default function AddPartnerModal({
                                             <option key={t.value} value={t.value}>{t.label}</option>
                                         ))}
                                     </select>
-                                    {errors.partner_type_id && <p className="mt-1 text-sm text-crm-danger-400">{errors.partner_type_id}</p>}
-                                </div>
+                                </Field>
                             </div>
 
                             <Field label="Partner Name" required error={errors.partner_name}>
@@ -413,7 +410,8 @@ export default function AddPartnerModal({
                                 />
                             </Field>
 
-                            <Field label="Service Workflow" error={errors.workflows as string}>
+                            {/* Service Workflow */}
+                            <Field label="Service Workflow" required error={errors.workflows as string}>
                                 <SelectPills
                                     options={workflows}
                                     value={data.workflows}
@@ -429,23 +427,41 @@ export default function AddPartnerModal({
                                         onChange={(val: string) => setData('currency', val)}
                                     />
                                 </Field>
-                                <Field label="Business Reg. Number">
+                                <Field
+                                    label="Business Reg. Number"
+                                    required
+                                    error={errors.bussiness_registration_number}
+                                >
                                     <Input
                                         value={data.bussiness_registration_number}
-                                        onChange={(e) => setData('bussiness_registration_number', e.target.value)}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            if (!val.trim()) {
+                                                // Jika kosong, sekalian matikan toggle commission_report
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    bussiness_registration_number: val,
+                                                    commission_report: false,
+                                                }));
+                                            } else {
+                                                setData('bussiness_registration_number', val);
+                                            }
+                                        }}
                                         placeholder="Enter registration number"
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
                             </div>
 
-                            <div className="flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3">
+                            {/* Commission Report Toggle - DISABLED IF REG NUMBER IS EMPTY */}
+                            <div className={`flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3 transition-opacity ${!data.bussiness_registration_number?.trim() ? 'opacity-60 cursor-not-allowed' : ''}`}>
                                 <Switch
                                     id="commission_report"
                                     checked={data.commission_report}
                                     onCheckedChange={(val) => setData('commission_report', val)}
+                                    disabled={!data.bussiness_registration_number?.trim()}
                                 />
-                                <Label htmlFor="commission_report" className="cursor-pointer text-sm font-normal text-crm-grey-h2">
+                                <Label htmlFor="commission_report" className={`text-sm font-normal text-crm-grey-h2 ${!data.bussiness_registration_number?.trim() ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                                     Show on commission invoice report
                                 </Label>
                             </div>
@@ -455,10 +471,8 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-3 gap-3">
-                                <div>
-                                    <Label className="flex items-center gap-1">
-                                        Country <span className="text-crm-danger-400">*</span>
-                                    </Label>
+                                {/* Country */}
+                                <Field label="Country" required error={errors.country}>
                                     <SearchableSelect
                                         value={data.country}
                                         options={countryOptions}
@@ -466,12 +480,10 @@ export default function AddPartnerModal({
                                         onClear={() => setData({ ...data, country: '', state: '', city: '' })}
                                         placeholder="Select country"
                                     />
-                                    {errors.country && <p className="mt-1 text-sm text-crm-danger-400">{errors.country}</p>}
-                                </div>
-                                <div>
-                                    <Label className="flex items-center gap-1">
-                                        State <span className="text-crm-danger-400">*</span>
-                                    </Label>
+                                </Field>
+
+                                {/* State */}
+                                <Field label="State" required error={errors.state}>
                                     <SearchableSelect
                                         value={data.state}
                                         options={stateOptions}
@@ -480,12 +492,10 @@ export default function AddPartnerModal({
                                         disabled={!data.country}
                                         placeholder={data.country ? 'Select state' : 'Select country first'}
                                     />
-                                    {errors.state && <p className="mt-1 text-sm text-crm-danger-400">{errors.state}</p>}
-                                </div>
-                                <div>
-                                    <Label className="flex items-center gap-1">
-                                        City <span className="text-crm-danger-400">*</span>
-                                    </Label>
+                                </Field>
+
+                                {/* City */}
+                                <Field label="City" required error={errors.city}>
                                     <SearchableSelect
                                         value={data.city}
                                         options={cityOptions}
@@ -494,8 +504,7 @@ export default function AddPartnerModal({
                                         disabled={!data.state}
                                         placeholder={data.state ? 'Select city' : 'Select state first'}
                                     />
-                                    {errors.city && <p className="mt-1 text-sm text-crm-danger-400">{errors.city}</p>}
-                                </div>
+                                </Field>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
@@ -596,7 +605,6 @@ export default function AddPartnerModal({
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                {/* Dibuat opsional */}
                                 <Field label="Fax" error={errors.fax}>
                                     <Input
                                         value={data.fax}
@@ -605,7 +613,6 @@ export default function AddPartnerModal({
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
                                 </Field>
-                                {/* Dibuat opsional */}
                                 <Field label="Website" error={errors.website}>
                                     <Input
                                         value={data.website}
@@ -678,9 +685,7 @@ export default function AddPartnerModal({
 
                                         <div className="grid grid-cols-3 gap-3">
                                             <div>
-                                                <Label className="flex items-center gap-1">
-                                                    Country <span className="text-crm-danger-400">*</span>
-                                                </Label>
+                                                <Label>Country {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <SearchableSelect
                                                     value={branch.country}
                                                     options={countryOptions}
@@ -695,9 +700,7 @@ export default function AddPartnerModal({
                                                 )}
                                             </div>
                                             <div>
-                                                <Label className="flex items-center gap-1">
-                                                    State <span className="text-crm-danger-400">*</span>
-                                                </Label>
+                                                <Label>State {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <SearchableSelect
                                                     value={branch.state}
                                                     options={branchStateOptions}
@@ -713,9 +716,7 @@ export default function AddPartnerModal({
                                                 )}
                                             </div>
                                             <div>
-                                                <Label className="flex items-center gap-1">
-                                                    City <span className="text-crm-danger-400">*</span>
-                                                </Label>
+                                                <Label>City {index === 0 && <span className="text-red-500">*</span>}</Label>
                                                 <SearchableSelect
                                                     value={branch.city}
                                                     options={branchCityOptions}

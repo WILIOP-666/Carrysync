@@ -81,6 +81,7 @@ export default function EnglishScoreEdit({
     onClose,
 }: Props) {
     const { showNotification } = useNotification();
+    const [scoreErrors, setScoreErrors] = React.useState<Record<string, string>>({});
 
     const scoreFields = [
         { key: 'speaking', label: 'Speaking' },
@@ -90,7 +91,7 @@ export default function EnglishScoreEdit({
         { key: 'overall_score', label: 'Overall' },
     ] as const;
 
-    const { data, setData, post, processing } = useForm<FormState>({
+    const { data, setData, post, processing, errors } = useForm<FormState>({
         client_id: clientId,
         scores: master_english_tests.map((master) => {
             const existing = existing_scores.find(
@@ -114,21 +115,52 @@ export default function EnglishScoreEdit({
         field: keyof EnglishScoreItem,
         value: string,
     ) => {
-        const sanitizedValue =
-            field === 'test_name' || field === 'english_test_id'
-                ? value
-                : sanitizeScoreValue(value);
-
-        const newScores = [...data.scores];
-        newScores[index] = {
-            ...newScores[index],
-            [field]: sanitizedValue,
+        const nextScores = [...data.scores];
+        nextScores[index] = {
+            ...nextScores[index],
+            [field]: value,
         };
-        setData('scores', newScores);
+        setData('scores', nextScores);
+
+        if (!value) {
+            const nextErrors = { ...scoreErrors };
+            delete nextErrors[`${index}-${field}`];
+            setScoreErrors(nextErrors);
+            return;
+        }
+        if (value.length > 8) {
+            setScoreErrors({
+                ...scoreErrors,
+                [`${index}-${field}`]: 'Maksimal 8 karakter.',
+            });
+            return;
+        }
+        if (!/^\d+(?:,\d+)?$/.test(value)) {
+            setScoreErrors({
+                ...scoreErrors,
+                [`${index}-${field}`]: 'Use numbers and comma, e.g. 99,5',
+            });
+            return;
+        }
+        const numericValue = parseFloat(value.replace(',', '.'));
+        if (!Number.isNaN(numericValue) && numericValue > 99) {
+            setScoreErrors({
+                ...scoreErrors,
+                [`${index}-${field}`]: 'Maximum value is 99,0',
+            });
+            return;
+        }
+        const nextErrors = { ...scoreErrors };
+        delete nextErrors[`${index}-${field}`];
+        setScoreErrors(nextErrors);
     };
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (Object.keys(scoreErrors).length > 0) {
+            showNotification('error', 'Please fix score errors before saving.');
+            return;
+        }
         post('/education/english-score/update', {
             preserveScroll: true,
             onSuccess: () => {
@@ -176,7 +208,7 @@ export default function EnglishScoreEdit({
                                 <div
                                     className="grid gap-2"
                                     style={{
-                                        gridTemplateColumns: `140px repeat(${data.scores.length}, minmax(0, 1fr))`,
+                                        gridTemplateColumns: `140px repeat(${Math.max(1, data.scores.length)}, minmax(0, 1fr))`,
                                     }}
                                 >
                                     <div className="px-4 py-3" />
@@ -197,18 +229,27 @@ export default function EnglishScoreEdit({
                                             {data.scores.map((score, index) => (
                                                 <div key={`${score.english_test_id}-${scoreField.key}`} className="px-1 py-2">
                                                     <NumberInput
-                                                        min="0"
-                                                        max={String(MAX_ENGLISH_SCORE)}
-                                                        step="0.01"
-                                                        inputMode="decimal"
+                                                        type="text"
+                                                        step="0.1"
                                                         value={score[scoreField.key]}
-                                                        placeholder="0.00"
-                                                        onKeyDown={preventInvalidNumberKey}
+                                                        placeholder="00"
+                                                        inputMode="decimal"
+                                                        maxLength={8}
                                                         onChange={(e) =>
                                                             handleChange(index, scoreField.key, e.target.value)
                                                         }
                                                         className="h-10 w-full text-center"
                                                     />
+                                                    {scoreErrors[`${index}-${scoreField.key}`] && (
+                                                        <p className="mt-1 text-xs text-crm-danger-400">
+                                                            {scoreErrors[`${index}-${scoreField.key}`]}
+                                                        </p>
+                                                    )}
+                                                    {errors?.[`scores.${index}.${scoreField.key}`] && (
+                                                        <p className="mt-1 text-xs text-crm-danger-400">
+                                                            {errors[`scores.${index}.${scoreField.key}`]}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             ))}
                                         </React.Fragment>
