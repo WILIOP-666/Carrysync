@@ -4,6 +4,7 @@ import {
     DialogContent,
     DialogHeader,
     DialogTitle,
+    DialogDescription,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import { Country } from 'country-state-city';
 import ReactSelect, { components } from 'react-select';
+import { parsePhoneValue } from '@/components/common/PhoneNumberInput';
 
 interface Application {
     id: string;
@@ -127,11 +129,12 @@ export default function EditClientModal({
     assignees = [],
     branches = [],
 }: EditProspectModalProps) {
+    const [phoneClientError, setPhoneClientError] = useState<string | null>(null);
     const { data, setData, put, processing, errors, reset } = useForm({
         name: '',
         email: '',
         phone: '',
-        phoneCode: '+977',
+        phoneCode: '+61',
         addedFrom: 'system',
         notes: '',
         clientId: '' as string | number,
@@ -143,21 +146,10 @@ export default function EditClientModal({
         priority: 'medium',
     });
 
-    // Extract phone code and number from full phone string
-    const extractPhoneData = (fullPhone: string) => {
-        if (!fullPhone) return { code: '+977', number: '' };
-
-        const match = fullPhone.match(/^(\+\d+)\s*(.*)$/);
-        if (match) {
-            return { code: match[1], number: match[2] };
-        }
-        return { code: '+977', number: fullPhone };
-    };
-
     // Populate form when client data changes
     useEffect(() => {
         if (client) {
-            const phoneData = extractPhoneData(client.phoneNo || client.phone || '');
+            const phoneData = parsePhoneValue(client.phoneNo || client.phone || '', '+61');
 
             const tagsString = Array.isArray(client.tags)
                 ? client.tags.join(', ')
@@ -170,8 +162,8 @@ export default function EditClientModal({
             setData({
                 name: client.name || '',
                 email: client.email || '',
-                phone: phoneData.number,
-                phoneCode: phoneData.code,
+                phone: phoneData.phone,
+                phoneCode: phoneData.phoneCode,
                 addedFrom: client.addedFrom || 'system',
                 notes: client.notes || '',
                 clientId: client.clientId || '',
@@ -259,7 +251,22 @@ export default function EditClientModal({
 
         if (!client) return;
 
-        const fullPhone = `${data.phoneCode} ${data.phone}`;
+        const digitsOnly = (data.phone || '').replace(/\s+/g, '');
+        if (digitsOnly.length === 0) {
+            setPhoneClientError(null);
+            return;
+        }
+        if (digitsOnly.length < 6) {
+            setPhoneClientError('Phone number is too short.');
+            return;
+        }
+        if (digitsOnly.length > 20) {
+            setPhoneClientError('Phone number is too long (max 20 characters).');
+            return;
+        }
+
+        setPhoneClientError(null);
+        const fullPhone = `${data.phoneCode} ${digitsOnly}`;
 
         const submitData = {
             name: data.name,
@@ -306,6 +313,9 @@ export default function EditClientModal({
                             <DialogTitle className="text-lg font-semibold text-gray-900">
                                 Edit Client
                             </DialogTitle>
+                            <DialogDescription className="sr-only">
+                                Form to edit client information.
+                            </DialogDescription>
                             <p className="mt-0.5 text-sm text-gray-500">
                                 Update client information
                             </p>
@@ -418,16 +428,16 @@ export default function EditClientModal({
                                                 id="phone"
                                                 value={data.phone}
                                                 onChange={(e) =>
-                                                    setData('phone', e.target.value)
+                                                    setData('phone', e.target.value.replace(/^(\+\d{1,4})\s*/, ''))
                                                 }
                                                 placeholder="9746563063"
                                                 className="h-10 flex-1 rounded-l-none rounded-r-md border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                                 required
                                             />
                                         </div>
-                                        {errors.phone && (
-                                            <p className="text-xs text-red-500">
-                                                {errors.phone}
+                                        {(errors.phone || phoneClientError) && (
+                                            <p className="text-sm text-crm-danger-400">
+                                                {errors.phone || phoneClientError}
                                             </p>
                                         )}
                                     </div>
