@@ -52,6 +52,17 @@ export default function CreateTaskForm({
     const [editorKey, setEditorKey] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    // State untuk menampung error validasi inline
+    const [formErrors, setFormErrors] = useState<{ 
+        title?: string; 
+        category?: string; 
+        priority?: string;
+        assigneeId?: string;
+        dueDate?: string;
+        time?: string;
+        description?: string;
+    }>({});
+
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && open) onClose();
@@ -64,12 +75,33 @@ export default function CreateTaskForm({
     useEffect(() => {
         if (open) {
             resetForm();
+            setFormErrors({}); // Reset error state
             setEditorKey(k => k + 1);
         }
     }, [open]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setFormErrors({}); // Reset errors
+
+        // Client-side Validation
+        const errors: typeof formErrors = {};
+        if (!title.trim()) errors.title = 'Title is required.';
+        if (!category) errors.category = 'Category is required.';
+        if (!dueDate) errors.dueDate = 'Due Date is required.';
+        if (!time) errors.time = 'Time is required.';
+
+        // Validasi Description (Bersihkan tag HTML)
+        const strippedDescription = description.replace(/(<([^>]+)>)/gi, "").trim();
+        if (!strippedDescription) {
+            errors.description = 'Description is required.';
+        }
+        
+        if (Object.keys(errors).length > 0) {
+            setFormErrors(errors);
+            return;
+        }
+
         setLoading(true);
 
         try {
@@ -77,11 +109,16 @@ export default function CreateTaskForm({
             formData.append('title', title);
             formData.append('category', category);
             formData.append('stage_id', stageId.toString());
-            if (assigneeId) formData.append('assignee_id', assigneeId);
+            
+            // Hanya kirim assignee_id jika ada valuenya dan bukan 'unassigned'
+            if (assigneeId && assigneeId !== 'unassigned') {
+                formData.append('assignee_id', assigneeId);
+            }
+            
             formData.append('priority', priority);
-            if (dueDate) formData.append('duedate', dueDate);
-            if (time) formData.append('time', time);
-            if (description) formData.append('description', description);
+            formData.append('duedate', dueDate);
+            formData.append('time', time);
+            formData.append('description', description); // Description sekarang wajib
             formData.append('send_via', sendVia);
             formData.append('before', `${before} ${beforeUnit}`);
 
@@ -107,13 +144,22 @@ export default function CreateTaskForm({
             onClose();
         } catch (error: any) {
             console.error('Error creating task:', error);
-            const errorMessage = error.response?.data?.message || 'Failed to create task';
-            const validationErrors = error.response?.data?.errors;
             
-            if (validationErrors) {
-                const errorDetails = Object.values(validationErrors).flat().join('\n');
-                showNotification('error', `Failed to create task: ${errorDetails}`);
+            // Tangkap error validasi dari Laravel (422 Unprocessable Entity)
+            if (error.response?.status === 422 && error.response?.data?.errors) {
+                const backendErrors = error.response.data.errors;
+                setFormErrors({
+                    title: backendErrors.title ? backendErrors.title[0] : undefined,
+                    category: backendErrors.category ? backendErrors.category[0] : undefined,
+                    priority: backendErrors.priority ? backendErrors.priority[0] : undefined,
+                    assigneeId: backendErrors.assignee_id ? backendErrors.assignee_id[0] : undefined,
+                    dueDate: backendErrors.duedate ? backendErrors.duedate[0] : undefined,
+                    time: backendErrors.time ? backendErrors.time[0] : undefined,
+                    description: backendErrors.description ? backendErrors.description[0] : undefined,
+                });
             } else {
+                // Tampilkan banner HANYA jika error-nya adalah error server umum (500)
+                const errorMessage = error.response?.data?.message || 'Failed to create task';
                 showNotification('error', errorMessage);
             }
         } finally {
@@ -124,7 +170,7 @@ export default function CreateTaskForm({
     const resetForm = () => {
         setTitle('');
         setCategory('');
-        setAssigneeId('');
+        setAssigneeId('unassigned'); 
         setDueDate('');
         setTime('08:00');
         setPriority('medium');
@@ -189,10 +235,14 @@ export default function CreateTaskForm({
                             <Input
                                 type="text"
                                 value={title}
-                                onChange={(e) => setTitle(e.target.value)}
+                                onChange={(e) => {
+                                    setTitle(e.target.value);
+                                    if (formErrors.title) setFormErrors({ ...formErrors, title: undefined });
+                                }}
                                 placeholder="Enter task title"
-                                required
+                                className={`transition-colors ${formErrors.title ? 'border-crm-danger-400 focus-visible:border-crm-danger-400 focus-visible:ring-crm-danger-400/20' : ''}`}
                             />
+                            {formErrors.title && <p className="text-xs text-crm-danger-400">{formErrors.title}</p>}
                         </div>
 
                         {/* Category */}
@@ -200,8 +250,14 @@ export default function CreateTaskForm({
                             <Label className="text-xs font-medium text-crm-grey-h2">
                                 Category <span className="text-crm-danger-400">*</span>
                             </Label>
-                            <Select value={category} onValueChange={setCategory}>
-                                <SelectTrigger>
+                            <Select 
+                                value={category} 
+                                onValueChange={(val) => {
+                                    setCategory(val);
+                                    if (formErrors.category) setFormErrors({ ...formErrors, category: undefined });
+                                }}
+                            >
+                                <SelectTrigger className={`transition-colors ${formErrors.category ? 'border-crm-danger-400 focus:ring-crm-danger-400/20' : ''}`}>
                                     <SelectValue placeholder="Select Category" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -210,6 +266,7 @@ export default function CreateTaskForm({
                                     <SelectItem value="Document">Document</SelectItem>
                                 </SelectContent>
                             </Select>
+                            {formErrors.category && <p className="text-xs text-crm-danger-400">{formErrors.category}</p>}
                         </div>
 
                         {/* Assignee */}
@@ -217,8 +274,14 @@ export default function CreateTaskForm({
                             <Label className="text-xs font-medium text-crm-grey-h2">
                                 Assignee
                             </Label>
-                            <Select value={assigneeId} onValueChange={setAssigneeId}>
-                                <SelectTrigger>
+                            <Select 
+                                value={assigneeId} 
+                                onValueChange={(val) => {
+                                    setAssigneeId(val);
+                                    if (formErrors.assigneeId) setFormErrors({ ...formErrors, assigneeId: undefined });
+                                }}
+                            >
+                                <SelectTrigger className={`transition-colors ${formErrors.assigneeId ? 'border-crm-danger-400 focus:ring-crm-danger-400/20' : ''}`}>
                                     <SelectValue placeholder="Select Assignee" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -230,29 +293,40 @@ export default function CreateTaskForm({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            {formErrors.assigneeId && <p className="text-xs text-crm-danger-400">{formErrors.assigneeId}</p>}
                         </div>
 
                         {/* Due Date & Time */}
                         <div className="grid grid-cols-2 gap-4">
                             <div className="flex flex-col gap-1.5">
                                 <Label className="text-xs font-medium text-crm-grey-h2">
-                                    Due Date
+                                    Due Date <span className="text-crm-danger-400">*</span>
                                 </Label>
                                 <Input
                                     type="date"
                                     value={dueDate}
-                                    onChange={(e) => setDueDate(e.target.value)}
+                                    onChange={(e) => {
+                                        setDueDate(e.target.value);
+                                        if (formErrors.dueDate) setFormErrors({ ...formErrors, dueDate: undefined });
+                                    }}
+                                    className={`transition-colors ${formErrors.dueDate ? 'border-crm-danger-400 focus-visible:border-crm-danger-400 focus-visible:ring-crm-danger-400/20' : ''}`}
                                 />
+                                {formErrors.dueDate && <p className="text-xs text-crm-danger-400">{formErrors.dueDate}</p>}
                             </div>
                             <div className="flex flex-col gap-1.5">
                                 <Label className="text-xs font-medium text-crm-grey-h2">
-                                    Time
+                                    Time <span className="text-crm-danger-400">*</span>
                                 </Label>
                                 <Input
                                     type="time"
                                     value={time}
-                                    onChange={(e) => setTime(e.target.value)}
+                                    onChange={(e) => {
+                                        setTime(e.target.value);
+                                        if (formErrors.time) setFormErrors({ ...formErrors, time: undefined });
+                                    }}
+                                    className={`transition-colors ${formErrors.time ? 'border-crm-danger-400 focus-visible:border-crm-danger-400 focus-visible:ring-crm-danger-400/20' : ''}`}
                                 />
+                                {formErrors.time && <p className="text-xs text-crm-danger-400">{formErrors.time}</p>}
                             </div>
                         </div>
 
@@ -261,8 +335,15 @@ export default function CreateTaskForm({
                             <Label className="text-xs font-medium text-crm-grey-h2">
                                 Priority <span className="text-crm-danger-400">*</span>
                             </Label>
-                            <Select value={priority} onValueChange={setPriority}>
+                            <Select 
+                                value={priority} 
+                                onValueChange={(val) => {
+                                    setPriority(val);
+                                    if (formErrors.priority) setFormErrors({ ...formErrors, priority: undefined });
+                                }}
+                            >
                                 <SelectTrigger className={
+                                    formErrors.priority ? 'border-crm-danger-400 focus:ring-crm-danger-400/20' :
                                     priority === 'high' ? 'border-orange-200' : 
                                     priority === 'urgent' ? 'border-red-200' : ''
                                 }>
@@ -295,20 +376,27 @@ export default function CreateTaskForm({
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
+                            {formErrors.priority && <p className="text-xs text-crm-danger-400">{formErrors.priority}</p>}
                         </div>
 
                         <div className="h-px bg-crm-stroke-light" />
 
-                        {/* Description */}
+                        {/* Description (Sekarang Required) */}
                         <div className="flex flex-col gap-1.5">
                             <Label className="text-xs font-medium text-crm-grey-h2">
-                                Description
+                                Description <span className="text-crm-danger-400">*</span>
                             </Label>
-                            <RichTextEditor
-                                key={editorKey}
-                                value={description}
-                                onChange={setDescription}
-                            />
+                            <div className={`flex-1 flex flex-col rounded-lg transition-colors ${formErrors.description ? 'border border-crm-danger-400 ring-1 ring-crm-danger-400/20' : ''}`}>
+                                <RichTextEditor
+                                    key={editorKey}
+                                    value={description}
+                                    onChange={(val) => {
+                                        setDescription(val);
+                                        if (formErrors.description) setFormErrors({ ...formErrors, description: undefined });
+                                    }}
+                                />
+                            </div>
+                            {formErrors.description && <p className="text-xs text-crm-danger-400 mt-1">{formErrors.description}</p>}
                         </div>
 
                         {/* Followers */}

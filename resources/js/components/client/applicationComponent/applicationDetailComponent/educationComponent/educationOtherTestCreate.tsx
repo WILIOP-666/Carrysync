@@ -70,8 +70,9 @@ export default function OtherScoreEdit({
     onClose,
 }: Props) {
     const { showNotification } = useNotification();
+    const [scoreErrors, setScoreErrors] = React.useState<Record<number, string>>({});
 
-    const { data, setData, post, processing } = useForm<FormState>({
+    const { data, setData, post, processing, errors } = useForm<FormState>({
         client_id: clientId,
         scores: (master_other_tests || []).map((master) => {
             const current = existing_scores.find(
@@ -88,6 +89,10 @@ export default function OtherScoreEdit({
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (Object.keys(scoreErrors).length > 0) {
+            showNotification('error', 'Please fix score errors before saving.');
+            return;
+        }
         post('/education/other-score/update', {
             preserveScroll: true,
             onSuccess: () => {
@@ -137,22 +142,64 @@ export default function OtherScoreEdit({
                                     </Label>
 
                                     <NumberInput
-                                        min="0"
-                                        max={String(MAX_OTHER_SCORE)}
-                                        step="1"
-                                        inputMode="numeric"
+                                        type="text"
+                                        step="0.01"
                                         value={score.score}
-                                        placeholder="0"
-                                        onKeyDown={preventInvalidIntegerKey}
+                                        placeholder="00"
+                                        inputMode="decimal"
+                                        maxLength={8}
                                         onChange={(e) => {
+                                            const value = e.target.value;
                                             const newScores = [...data.scores];
                                             newScores[index] = {
                                                 ...newScores[index],
-                                                score: sanitizeOtherScore(e.target.value),
+                                                score: value,
                                             };
                                             setData('scores', newScores);
+
+                                            if (!value) {
+                                                const nextErrors = { ...scoreErrors };
+                                                delete nextErrors[score.other_test_id];
+                                                setScoreErrors(nextErrors);
+                                                return;
+                                            }
+                                            if (value.length > 8) {
+                                                setScoreErrors({
+                                                    ...scoreErrors,
+                                                    [score.other_test_id]: 'Maksimal 8 karakter.',
+                                                });
+                                                return;
+                                            }
+                                            if (!/^\d+(?:,\d+)?$/.test(value)) {
+                                                setScoreErrors({
+                                                    ...scoreErrors,
+                                                    [score.other_test_id]: 'Use numbers and comma, e.g. 99,5',
+                                                });
+                                                return;
+                                            }
+                                            const numericValue = parseFloat(value.replace(',', '.'));
+                                            if (!Number.isNaN(numericValue) && numericValue > 99) {
+                                                setScoreErrors({
+                                                    ...scoreErrors,
+                                                    [score.other_test_id]: 'Maximum value is 99,0',
+                                                });
+                                                return;
+                                            }
+                                            const nextErrors = { ...scoreErrors };
+                                            delete nextErrors[score.other_test_id];
+                                            setScoreErrors(nextErrors);
                                         }}
                                     />
+                                    {scoreErrors[score.other_test_id] && (
+                                        <p className="text-xs text-crm-danger-400">
+                                            {scoreErrors[score.other_test_id]}
+                                        </p>
+                                    )}
+                                    {errors?.[`scores.${index}.score`] && (
+                                        <p className="text-xs text-crm-danger-400">
+                                            {errors[`scores.${index}.score`]}
+                                        </p>
+                                    )}
                                 </div>
                             ))}
                         </div>

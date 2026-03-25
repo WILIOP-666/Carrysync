@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { IconAssets } from '@/components/icon-assets';
 import { PhoneNumberInput } from '@/components/common/PhoneNumberInput';
 import { useForm } from '@inertiajs/react';
-import { FormEventHandler, useEffect, useRef } from 'react';
+import { FormEventHandler, useEffect, useRef, useState } from 'react';
 import { Mail, User } from 'lucide-react';
 
 interface Assignee {
@@ -34,7 +34,8 @@ export default function AddProspectModal({
     assignees = [],
     branches = [],
 }: AddProspectModalProps) {
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const [phoneClientError, setPhoneClientError] = useState<string | null>(null);
+    const { data, setData, post, processing, errors, reset, transform } = useForm({
         name: '',
         email: '',
         phone: '',
@@ -67,20 +68,39 @@ export default function AddProspectModal({
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
 
-        const fullPhone = `${data.phoneCode} ${data.phone}`;
-        setData('phone', fullPhone);
+        const digitsOnly = (data.phone || '').replace(/\s+/g, '');
+        if (digitsOnly.length === 0) {
+            setPhoneClientError(null);
+            return;
+        }
+        if (digitsOnly.length < 6) {
+            setPhoneClientError('Phone number is too short.');
+            return;
+        }
+        if (digitsOnly.length > 20) {
+            setPhoneClientError('Phone number is too long (max 20 characters).');
+            return;
+        }
 
-        setTimeout(() => {
-            post('/clients', {
-                onSuccess: () => {
-                    reset();
-                    onOpenChange(false);
-                },
-                onError: (errors) => {
-                    console.error('Form errors:', errors);
-                },
-            });
-        }, 0);
+        setPhoneClientError(null);
+        const fullPhone = `${data.phoneCode} ${digitsOnly}`;
+        transform((formData) => ({
+            ...formData,
+            phone: fullPhone,
+        }));
+
+        post('/clients', {
+            onSuccess: () => {
+                reset();
+                onOpenChange(false);
+            },
+            onError: (errors) => {
+                console.error('Form errors:', errors);
+            },
+            onFinish: () => {
+                transform((formData) => formData);
+            },
+        });
     };
 
     const handleClose = () => {
@@ -195,11 +215,15 @@ export default function AddProspectModal({
                                     phoneCode={data.phoneCode}
                                     phone={data.phone}
                                     onPhoneCodeChange={(val) => setData('phoneCode', val)}
-                                    onPhoneChange={(val) => setData('phone', val)}
+                                    onPhoneChange={(val) => {
+                                        setPhoneClientError(null);
+                                        // strip leading country code if pasted in number field
+                                        const cleaned = val.replace(/^(\+\d{1,4})\s*/, '');
+                                        setData('phone', cleaned);
+                                    }}
                                     placeholder="Enter phone number"
                                     required
-                                    error={errors.phone}
-                                    hint="This is a hint text to help user."
+                                    error={errors.phone || phoneClientError || undefined}
                                 />
                             </div>
 
