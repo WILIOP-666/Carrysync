@@ -212,7 +212,7 @@ export function ContentEmail({
                                                         variant="secondary"
                                                         className="bg-gray-100 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-200"
                                                     >
-                                                        Label
+                                                        <span className="truncate max-w-[120px]">{user.name}</span>
                                                         <button className="ml-1 hover:text-gray-900">
                                                             ×
                                                         </button>

@@ -21,27 +21,31 @@ interface Education {
         color?: string; 
         color_style?: string 
     };
-    institution?: { name: string };
+    institution?: string;
     course_start?: string;
     course_end?: string;
     subject_area?: { name: string };
+    subject?: { name: string };
     academic_score: string | number;
+    score_type?: { id: number; name: string };
 }
 
 interface EnglishScore {
     id: number;
+    english_test_id: number;
     master_test?: { name: string };
-    listening: number;
-    reading: number;
-    writing: number;
-    speaking: number;
-    overall_score: number;
+    listening: number | string | null;
+    reading: number | string | null;
+    writing: number | string | null;
+    speaking: number | string | null;
+    overall_score: number | string | null;
 }
 
 interface OtherScore {
     id: number;
+    other_test_id: number;
     master_test?: { name: string };
-    score: number;
+    score: number | string | null;
 }
 
 type DeleteTarget =
@@ -69,8 +73,9 @@ interface Props {
     english_scores: EnglishScore[];
     other_scores: OtherScore[];
     master_degree_levels: any[];
-    master_institutions: any[];
     master_subject_areas: any[];
+    master_subjects: any[];
+    master_score_types: any[];
     master_english_tests: any[];
     master_other_tests: any[];
 }
@@ -78,10 +83,11 @@ interface Props {
 const EDUCATION_COLUMNS = [
     { label: 'Degree Title', key: 'degree_title' },
     { label: 'Degree Level', key: 'degree_level.name' },
-    { label: 'Institution', key: 'institution.name' },
+    { label: 'Institution', key: 'institution' },
     { label: 'Course Start', key: 'course_start' },
     { label: 'Course End', key: 'course_end' },
     { label: 'Subject Area', key: 'subject_area.name' },
+    { label: 'Subject', key: 'subject.name' },
     { label: 'Academic Score', key: 'academic_score' },
 ] as const;
 
@@ -100,8 +106,9 @@ export default function Educate({
     english_scores = [], 
     other_scores = [],
     master_degree_levels = [],
-    master_institutions = [],
     master_subject_areas = [],
+    master_subjects = [],
+    master_score_types = [],
     master_english_tests = [],
     master_other_tests = []
 }: Props) {
@@ -220,8 +227,8 @@ export default function Educate({
                     <div className="px-4 pt-2 pb-4">
                         <div className="rounded-lg border border-[#E4E7EC] overflow-hidden">
                             <div className="overflow-x-auto">
-                                <div className="min-w-max">
-                                    <Table className="w-full border-collapse">
+                                <div className="w-full">
+                                    <Table className="w-full border-collapse table-fixed">
                                         <TableHeader className="bg-crm-selected-table text-crm-grey-h3 font-semibold uppercase">
                                             <TableRow className="text-center hover:bg-transparent">
                                                 {EDUCATION_COLUMNS.map((col) => (
@@ -236,39 +243,44 @@ export default function Educate({
                                                         {col.label}
                                                     </TableHead>
                                                 ))}
-                                                <TableHead className="p-3 text-center">Action</TableHead>
+                                                <TableHead className="p-3 text-center w-24">Action</TableHead>
                                             </TableRow>
                                         </TableHeader>
                                         <TableBody className="divide-y divide-crm-stroke-light">
                                             {sortedData.length > 0 ? (
                                                 sortedData.map((edu) => (
                                                     <TableRow key={edu.id} className="text-left hover:bg-gray-50/50 transition-colors uppercase">
-                                                        <TableCell className="p-3 text-xs text-crm-grey-h2 font-medium min-w-[150px] max-w-[200px] whitespace-nowrap text-left align-middle">
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h2 font-medium w-40 whitespace-normal break-words text-left align-middle">
                                                             {edu.degree_title}
                                                         </TableCell>
-                                                        <TableCell className="p-3 text-center align-middle">
-                                                            <span className={`inline-flex h-8 w-40 items-center justify-center rounded-full border px-3 text-xs font-semibold uppercase tracking-wide whitespace-nowrap ${edu.degree_level?.color_style || 'bg-crm-selected-table text-crm-grey-h3 border-crm-stroke-light'}`}>
-                                                                {edu.degree_level?.name}
-                                                            </span>
+                                                        <TableCell className="p-3 align-middle w-44">
+                                                            <div className="flex justify-center">
+                                                                <span className={`inline-flex h-8 w-40 items-center justify-center rounded-full border px-3 text-xs font-semibold uppercase tracking-wide whitespace-nowrap ${edu.degree_level?.color_style || 'bg-crm-selected-table text-crm-grey-h3 border-crm-stroke-light'}`}>
+                                                                    {edu.degree_level?.name}
+                                                                </span>
+                                                            </div>
                                                         </TableCell>
-                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 whitespace-nowrap text-left align-middle">
-                                                            {edu.institution?.name || '-'}
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 whitespace-normal break-words text-left align-middle w-48">
+                                                            {edu.institution || '-'}
                                                         </TableCell>
-                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle">
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle w-28">
                                                             {formatDateSlash(edu.course_start)}
                                                         </TableCell>
-                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle">
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle w-28">
                                                             {formatDateSlash(edu.course_end)}
                                                         </TableCell>
-                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 min-w-[150px] max-w-[220px] whitespace-normal break-words text-left align-middle">
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 whitespace-normal break-words text-left align-middle w-48">
                                                             {edu.subject_area?.name || '-'}
                                                         </TableCell>
-                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle">
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 whitespace-normal break-words text-left align-middle w-48">
+                                                            {edu.subject?.name || '-'}
+                                                        </TableCell>
+                                                        <TableCell className="p-3 text-xs text-crm-grey-h3 text-left align-middle w-24">
                                                             {edu.academic_score === null || edu.academic_score === '' ? '-' : edu.academic_score}
                                                         </TableCell>
                                                         
                                                         {/* ACTION COLUMN */}
-                                                        <TableCell className="p-3">
+                                                        <TableCell className="p-3 w-24">
                                                             <div className="flex items-center justify-center gap-3">
                                                                 <Button
                                                                     type="button"
@@ -302,7 +314,7 @@ export default function Educate({
                                                 ))
                                             ) : (
                                                 <TableRow className="hover:bg-transparent">
-                                                    <TableCell colSpan={8} className="p-10 text-center text-crm-grey-h3 italic bg-crm-selected-table">
+                                                    <TableCell colSpan={9} className="p-10 text-center text-crm-grey-h3 italic bg-crm-selected-table">
                                                         No education data found.
                                                     </TableCell>
                                                 </TableRow>
@@ -457,8 +469,9 @@ export default function Educate({
                     clientId={clientId}
                     onClose={() => setIsModalOpen(false)}
                     master_degree_levels={master_degree_levels}
-                    master_institutions={master_institutions}
                     master_subject_areas={master_subject_areas}
+                    master_subjects={master_subjects}
+                    master_score_types={master_score_types}
                 />
             )}
             {isEditModalOpen && selectedEducation && (
@@ -469,8 +482,9 @@ export default function Educate({
                         setSelectedEducation(null);
                     }}
                     master_degree_levels={master_degree_levels}
-                    master_institutions={master_institutions}
                     master_subject_areas={master_subject_areas}
+                    master_subjects={master_subjects}
+                    master_score_types={master_score_types}
                 />
             )}
             {isEnglishEditOpen && (

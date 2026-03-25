@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useRef } from 'react';
 import BannerNotification, { NotificationState } from '@/components/common/banner-notification';
 import { usePage } from '@inertiajs/react';
 
@@ -9,8 +9,19 @@ interface NotificationContextType {
 const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { props } = usePage<any>();
+    const { props } = usePage<{
+        flash?: {
+            success?: string;
+            error?: string;
+        };
+    }>();
+    const flash = props?.flash;
     const [notification, setNotification] = useState<NotificationState | null>(null);
+    const lastFlashRef = useRef<string | null>(
+        typeof window !== 'undefined'
+            ? sessionStorage.getItem('last_flash_notification')
+            : null,
+    );
 
     const showNotification = (type: 'success' | 'error', message: string) => {
         setNotification({ type, message });
@@ -20,41 +31,29 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     // Handle Inertia Flash messages
     useEffect(() => {
-        let hasFlashed = false;
+        const nextFlash =
+            flash?.success
+                ? { type: 'success' as const, message: flash.success }
+                : flash?.error
+                  ? { type: 'error' as const, message: flash.error }
+                  : null;
 
-        if (props.flash?.success) {
-            showNotification('success', props.flash.success);
-            hasFlashed = true;
-        } else if (props.flash?.error) {
-            showNotification('error', props.flash.error);
-            hasFlashed = true;
+        if (!nextFlash) return;
+
+        const key = `${nextFlash.type}:${nextFlash.message}`;
+        const lastKey =
+            lastFlashRef.current ??
+            (typeof window !== 'undefined'
+                ? sessionStorage.getItem('last_flash_notification')
+                : null);
+        if (lastKey === key) return;
+
+        lastFlashRef.current = key;
+        if (typeof window !== 'undefined') {
+            sessionStorage.setItem('last_flash_notification', key);
         }
-
-        // Deep-clean Inertia's history state cache to permanently eradicate "Back" button ghost notifications.
-        if (hasFlashed && window.history.state) {
-            const state = window.history.state;
-            if (state && state.page && state.page.props && state.page.props.flash) {
-                // Wipe the flash props safely out of the cloned state object
-                const clonedProps = { ...state.page.props };
-                clonedProps.flash = { success: null, error: null };
-
-                // Construct a new history state and force overwrite the current timeline entry
-                const newState = {
-                    ...state,
-                    page: {
-                        ...state.page,
-                        props: clonedProps
-                    }
-                };
-
-                window.history.replaceState(newState, '', window.location.href);
-            }
-
-            // Also nullify natively on the current component cycle
-            props.flash.success = null;
-            props.flash.error = null;
-        }
-    }, [props.flash]);
+        showNotification(nextFlash.type, nextFlash.message);
+    }, [flash]);
 
     return (
         <NotificationContext.Provider value={{ showNotification }}>

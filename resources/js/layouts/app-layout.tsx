@@ -44,9 +44,10 @@ export default function AppLayout({
     breadcrumbs = [],
 }: AppLayoutProps) {
     return (
-        <NotificationProvider>
-            <ConfirmationProvider>
-                <SidebarProvider defaultOpen={true}>
+        // sidebar provider
+        <SidebarProvider defaultOpen={true}>
+            <NotificationProvider>
+                <ConfirmationProvider>
                     <div className="flex min-h-screen w-full flex-col bg-gray-200">
 
                         {/* === FIXED NAVBAR === */}
@@ -59,8 +60,8 @@ export default function AppLayout({
                             {children}
                         </LayoutContent>
                     </div>
-                </SidebarProvider>
-            </ConfirmationProvider>
-        </NotificationProvider>
+                </ConfirmationProvider>
+            </NotificationProvider>
+        </SidebarProvider>
     );
 }
