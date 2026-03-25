@@ -28,7 +28,7 @@ import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
 import { formatUTCDate } from '@/lib/utils/date';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Edit, MoreHorizontal, Trash2 } from 'lucide-react';
+import { Edit, Eye, MoreHorizontal, Trash2 } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
 import Pagination from '../../components/ui/pagination';
 
@@ -526,7 +526,11 @@ export default function ApplicationsIndexPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {pagedRows.map((application: Application) => (
+                            {pagedRows.map((application: Application) => 
+
+                            //console.log('Rendering application:', application); // Debug log
+                            (
+
                                 <TableRow
                                     key={application.id}
                                     className="hover:bg-gray-50"
@@ -547,7 +551,7 @@ export default function ApplicationsIndexPage() {
                                     <TableCell className="max-w-40">
                                         <a
                                             href={`/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`}
-                                            className="flex flex-col items-start gap-1 overflow-hidden hover:text-crm-blue-normal"
+                                            className="flex flex-col items-start gap-1 overflow-hidden text-crm-blue-normal"
                                         >
                                             <span
                                                 className="truncate text-xs"
@@ -557,12 +561,12 @@ export default function ApplicationsIndexPage() {
                                             >
                                                 {application.applicationName}
                                             </span>
-                                            <span
-                                                className="truncate text-[8px] text-crm-grey-h3"
-                                                title={application.partner}
-                                            >
+                                            
+                                            <span className="truncate text-[8px] text-crm-grey-h3"
+                                            title={application.partner}>
                                                 {application.partner}
                                             </span>
+                                            
                                         </a>
                                     </TableCell>
                                     <TableCell className="max-w-40">
@@ -651,6 +655,16 @@ export default function ApplicationsIndexPage() {
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuItem
                                                     onClick={() =>
+                                                        router.visit(
+                                                            `/clients/${application.clientId}/detail?tab=Applications&app=${application.id}&appTab=activities`,
+                                                        )
+                                                    }
+                                                >
+                                                    <Eye className="mr-2 h-4 w-4" />
+                                                    View
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() =>
                                                         handleEdit(application)
                                                     }
                                                 >
@@ -672,7 +686,7 @@ export default function ApplicationsIndexPage() {
                                         </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
-                            ))}
+                            ))} 
                         </TableBody>
                     </Table>
                     <Pagination
