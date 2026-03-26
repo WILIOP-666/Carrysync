@@ -175,7 +175,7 @@ class ClientNotesController extends Controller
      */
     public function togglePin(Request $request, Application $application, string $noteId)
     {
-        $note = Notes::where('application_id', $application->id)
+        $note = Notes::where('application_id', $application->application_id)
             ->where('note_id', $noteId)
             ->firstOrFail();
 
