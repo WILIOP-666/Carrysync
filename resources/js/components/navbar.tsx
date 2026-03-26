@@ -90,7 +90,7 @@ export default function Navbar() {
               <img
                 src="/assets/Avatar.svg"
                 className="w-8 h-8 rounded-full object-cover"
-                alt=""
+                alt="Avatar"
               />
               <IconAssets name="chevron-down" className="w-4 h-4 ml-2 opacity-70" />
             </button>
