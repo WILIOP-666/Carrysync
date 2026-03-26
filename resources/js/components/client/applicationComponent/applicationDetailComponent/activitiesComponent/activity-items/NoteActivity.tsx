@@ -206,7 +206,7 @@ export function NoteActivity({ activity, applicationId, onRefresh, isSuperseded 
                                         if (!showFull && canExpand) setShowFull(true);
                                     }}
                                     title={!showFull && canExpand ? "Click to expand" : undefined}
-                                    className={`text-sm ${isDeleted ? 'text-gray-400' : 'text-gray-600'} note-content wrap-break-word transition-all duration-300 ${!showFull ? 'line-clamp-1 cursor-pointer w-[50%]' : ''}`}
+                                    className={`text-sm ${isDeleted ? 'text-gray-400' : 'text-gray-600'} note-content wrap-break-word transition-all duration-300 ${!showFull ? 'line-clamp-1 cursor-pointer w-[50%] **:text-left!' : ''}`}
                                     style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                                     dangerouslySetInnerHTML={{ __html: activity.description ?? '' }}
                                 />
