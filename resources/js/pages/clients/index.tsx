@@ -10,6 +10,9 @@ import type { DateFilterValue, DateRange } from '@/components/ui/header-content'
 import TableClient from '@/components/client/table-client';
 import type { Client } from '@/components/client/table-client';
 import { Button } from '@/components/ui/button';
+import FilterPanel from '@/components/client/filterPanel';
+import ClientSearchAutocomplete from '@/components/client/ClientSearchAutocomplete';
+import type { FilterColumn, SavedFilter } from '@/types/filter';
 
 interface Assignee {
     id: number;
@@ -26,9 +29,11 @@ interface Props {
     clients: Client[];
     assignees: Assignee[];
     branches: Branch[];
+    filterColumns?: FilterColumn[];
+    savedFilters?: SavedFilter[];
 }
 
-export default function ClientIndexPage({ clients, assignees, branches }: Props) {
+export default function ClientIndexPage({ clients, assignees, branches, filterColumns = [], savedFilters = [] }: Props) {
     const [isProspectModalOpen, setIsProspectModalOpen] = React.useState(false);
     const [isEditModalOpen, setIsEditModalOpen] = React.useState(false);
     const [selectedClient, setSelectedClient] = React.useState<Client | null>(null);
@@ -89,41 +94,47 @@ export default function ClientIndexPage({ clients, assignees, branches }: Props)
 
             {/* Main Content */}
             <div className="flex flex-col h-full px-6">
-                {/* Filters and Search Area */}
-                <div className="flex items-center justify-between py-5">
-                    <div className="flex items-center justify-between w-full gap-4">
-                        {/* Search Bar */}
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                            <Input
-                                placeholder="Search client..."
-                                className="pl-10 w-64 h-9 text-xs border-[#D0D5DD] focus:ring-[#5555B6] focus:border-[#5555B6]"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                            />
-                        </div>
-                        <Button
-                            variant="default"
-                            className="h-9 text-xs border-[#D0D5DD] focus:ring-[#5555B6] focus:border-[#5555B6]"
-                            onClick={() => setIsProspectModalOpen(true)}
-                        >
-                            <Plus className="mr-2 h-4 w-4" />
-                            Add Prospect
-                        </Button>
-                    </div>
+                {/* Filters and Search Area - Single horizontal row like Figma */}
+                <div className="flex items-center gap-3 py-5 flex-wrap">
+                    {/* Search Bar */}
+                    <ClientSearchAutocomplete
+                        value={searchQuery}
+                        onChange={setSearchQuery}
+                        onSearch={(q) => setSearchQuery(q)}
+                        className="pl-10 w-56 h-9 text-sm border-[#D0D5DD] rounded-lg focus:ring-[#5555B6] focus:border-[#5555B6]"
+                    />
 
-                    <div className="flex items-center gap-2">
-                        <AddProspectModal
-                            open={isProspectModalOpen}
-                            onOpenChange={setIsProspectModalOpen}
-                            assignees={assignees}
-                            branches={branches}
+                    {/* Smart Filter Panel (renders Saved Filters, badges, Add New Filters, Save Filter, Clear inline) */}
+                    {filterColumns.length > 0 && (
+                        <FilterPanel
+                            columns={filterColumns}
+                            savedFilters={savedFilters}
                         />
-                    </div>
+                    )}
+
+                    {/* Spacer to push Add Prospect to right */}
+                    <div className="flex-1" />
+
+                    {/* Add Prospect Button */}
+                    <Button
+                        variant="default"
+                        className="h-9 text-xs flex-shrink-0 bg-[#5555B6] hover:bg-[#4444A0]"
+                        onClick={() => setIsProspectModalOpen(true)}
+                    >
+                        <Plus className="mr-2 h-4 w-4" />
+                        New Prospects
+                    </Button>
+
+                    <AddProspectModal
+                        open={isProspectModalOpen}
+                        onOpenChange={setIsProspectModalOpen}
+                        assignees={assignees}
+                        branches={branches}
+                    />
                 </div>
 
                 {/* Table Container */}
-                <TableClient 
+                <TableClient
                     clients={clients}
                     searchQuery={searchQuery}
                     onView={handleView}

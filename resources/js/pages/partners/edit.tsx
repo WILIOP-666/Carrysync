@@ -246,7 +246,7 @@ export default function EditPartnerModal({
     masterCategories = [],
     partnerTypes = [],
 }: EditPartnerModalProps) {
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset, setError, clearErrors } = useForm({
         _method: 'PUT',
         files: [] as File[],
         phone: partner.phone || '',
@@ -278,6 +278,9 @@ export default function EditPartnerModal({
     });
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const formErrors = errors as Record<string, string>;
+    const getBranchError = (index: number, field: keyof Branch) =>
+        formErrors[`branches.${index}.${field}`];
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && open) handleClose(); };
@@ -289,6 +292,40 @@ export default function EditPartnerModal({
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
+        
+        clearErrors();
+        let hasFrontendError = false;
+
+        const primaryStateOptions = data.country ? State.getStatesOfCountry(data.country) : [];
+        if (primaryStateOptions.length > 0 && !data.state) {
+            setError('state', 'State is required for this country.');
+            hasFrontendError = true;
+        }
+
+        const primaryCityOptions = (data.country && data.state) ? City.getCitiesOfState(data.country, data.state) : [];
+        if (primaryCityOptions.length > 0 && !data.city) {
+            setError('city', 'City is required for this state.');
+            hasFrontendError = true;
+        }
+
+        data.branches.forEach((branch, index) => {
+            const bStateOptions = branch.country ? State.getStatesOfCountry(branch.country) : [];
+            if (bStateOptions.length > 0 && !branch.state) {
+                setError(`branches.${index}.state`, 'State is required.');
+                hasFrontendError = true;
+            }
+
+            const bCityOptions = (branch.country && branch.state) ? City.getCitiesOfState(branch.country, branch.state) : [];
+            if (bCityOptions.length > 0 && !branch.city) {
+                setError(`branches.${index}.city`, 'City is required.');
+                hasFrontendError = true;
+            }
+        });
+
+        if (hasFrontendError) {
+            return; 
+        }
+
         post(partners.update(partner.partner_id).url, {
             preserveScroll: true,
             onSuccess: () => { reset(); onOpenChange(false); },
@@ -468,7 +505,7 @@ export default function EditPartnerModal({
                                 />
                             </Field>
 
-                            <Field label="Service Workflow" required error={errors.workflows}>
+                            <Field label="Service Workflow" required error={errors.workflows as string}>
                                 <SelectPills
                                     options={workflows}
                                     value={data.workflows}
@@ -490,7 +527,6 @@ export default function EditPartnerModal({
                                         onChange={(e) => {
                                             const val = e.target.value;
                                             if (!val.trim()) {
-                                                // Jika kosong, sekalian matikan toggle commission_report
                                                 setData((prev) => ({
                                                     ...prev,
                                                     bussiness_registration_number: val,
@@ -503,10 +539,12 @@ export default function EditPartnerModal({
                                         placeholder="Enter registration number"
                                         className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
+                                    {errors.bussiness_registration_number && (
+                                        <p className="mt-1 text-sm text-crm-danger-400">{errors.bussiness_registration_number}</p>
+                                    )}
                                 </Field>
                             </div>
 
-                            {/* Commission Report Toggle - DISABLED IF REG NUMBER IS EMPTY */}
                             <div className={`flex items-center gap-3 rounded-lg border border-crm-stroke-light bg-crm-grey-light-input px-4 py-3 transition-opacity ${!data.bussiness_registration_number?.trim() ? 'opacity-60 cursor-not-allowed' : ''}`}>
                                 <Switch
                                     id="commission_report"
@@ -539,29 +577,29 @@ export default function EditPartnerModal({
                                 </div>
                                 <div>
                                     <Label className="flex items-center gap-1">
-                                        State <span className="text-crm-danger-400">*</span>
+                                        State {stateOptions.length > 0 && <span className="text-crm-danger-400">*</span>}
                                     </Label>
                                     <SearchableSelect
                                         value={data.state}
                                         options={stateOptions}
                                         onChange={(val) => setData({ ...data, state: val, city: '' })}
                                         onClear={() => setData({ ...data, state: '', city: '' })}
-                                        disabled={!data.country}
-                                        placeholder={data.country ? 'Select state' : 'Select country first'}
+                                        disabled={!data.country || stateOptions.length === 0}
+                                        placeholder={!data.country ? 'Select country first' : (stateOptions.length === 0 ? 'No states available' : 'Select state')}
                                     />
                                     {errors.state && <p className="mt-1 text-sm text-crm-danger-400">{errors.state}</p>}
                                 </div>
                                 <div>
                                     <Label className="flex items-center gap-1">
-                                        City <span className="text-crm-danger-400">*</span>
+                                        City {cityOptions.length > 0 && <span className="text-crm-danger-400">*</span>}
                                     </Label>
                                     <SearchableSelect
                                         value={data.city}
                                         options={cityOptions}
                                         onChange={(val) => setData('city', val)}
                                         onClear={() => setData('city', '')}
-                                        disabled={!data.state}
-                                        placeholder={data.state ? 'Select city' : 'Select state first'}
+                                        disabled={!data.state || cityOptions.length === 0}
+                                        placeholder={!data.state ? 'Select state first' : (cityOptions.length === 0 ? 'No cities available' : 'Select city')}
                                     />
                                     {errors.city && <p className="mt-1 text-sm text-crm-danger-400">{errors.city}</p>}
                                 </div>
@@ -588,7 +626,7 @@ export default function EditPartnerModal({
 
                             <div className="grid grid-cols-2 gap-4">
                                 <Field label="Phone" required error={errors.phone}>
-                                    <div className="phone-input-wrapper">
+                                    <div className="phone-input-wrapper w-full">
                                         <PhoneInput
                                             country="au"
                                             value={data.phone}
@@ -597,8 +635,8 @@ export default function EditPartnerModal({
                                             searchPlaceholder="Search country..."
                                             inputStyle={{
                                                 width: '100%',
-                                                height: '40px',
-                                                fontSize: '14px',
+                                                height: '31px',
+                                                fontSize: '13px',
                                                 fontFamily: 'inherit',
                                                 color: 'var(--crm-grey-h1, #111827)',
                                                 backgroundColor: 'var(--crm-grey-light-input, #f9fafb)',
@@ -613,7 +651,7 @@ export default function EditPartnerModal({
                                                 border: '1px solid var(--crm-stroke-hard, #d1d5db)',
                                                 borderRight: 'none',
                                                 borderRadius: '6px 0 0 6px',
-                                                padding: '0 8px',
+                                                padding: '0 3px',
                                             }}
                                             dropdownStyle={{
                                                 fontFamily: 'inherit',
@@ -629,7 +667,7 @@ export default function EditPartnerModal({
                                                 borderRadius: '4px',
                                                 padding: '6px 8px',
                                                 width: 'calc(100% - 16px)',
-                                                margin: '4px 8px',
+                                                margin: '4px 4px',
                                             }}
                                         />
                                         <style>{`
@@ -724,7 +762,6 @@ export default function EditPartnerModal({
                                                 )}
                                             </div>
                                             <div>
-                                                {/* Email Dibuat opsional */}
                                                 <Label className="flex items-center gap-1">
                                                     Email
                                                 </Label>
@@ -763,15 +800,15 @@ export default function EditPartnerModal({
                                             </div>
                                             <div>
                                                 <Label className="flex items-center gap-1">
-                                                    State <span className="text-crm-danger-400">*</span>
+                                                    State {branchStateOptions.length > 0 && <span className="text-crm-danger-400">*</span>}
                                                 </Label>
                                                 <SearchableSelect
                                                     value={branch.state}
                                                     options={branchStateOptions}
                                                     onChange={(val) => updateBranch(index, 'state', val)}
                                                     onClear={() => updateBranch(index, 'state', '')}
-                                                    disabled={!branch.country}
-                                                    placeholder={branch.country ? 'Select state' : 'Country first'}
+                                                    disabled={!branch.country || branchStateOptions.length === 0}
+                                                    placeholder={!branch.country ? 'Country first' : (branchStateOptions.length === 0 ? 'No states' : 'Select state')}
                                                 />
                                                 {errors[`branches.${index}.state`] && (
                                                     <p className="mt-1 text-sm text-crm-danger-400">
@@ -781,15 +818,15 @@ export default function EditPartnerModal({
                                             </div>
                                             <div>
                                                 <Label className="flex items-center gap-1">
-                                                    City <span className="text-crm-danger-400">*</span>
+                                                    City {branchCityOptions.length > 0 && <span className="text-crm-danger-400">*</span>}
                                                 </Label>
                                                 <SearchableSelect
                                                     value={branch.city}
                                                     options={branchCityOptions}
                                                     onChange={(val) => updateBranch(index, 'city', val)}
                                                     onClear={() => updateBranch(index, 'city', '')}
-                                                    disabled={!branch.state}
-                                                    placeholder={branch.state ? 'Select city' : 'State first'}
+                                                    disabled={!branch.state || branchCityOptions.length === 0}
+                                                    placeholder={!branch.state ? 'State first' : (branchCityOptions.length === 0 ? 'No cities' : 'Select city')}
                                                 />
                                                 {errors[`branches.${index}.city`] && (
                                                     <p className="mt-1 text-sm text-crm-danger-400">
