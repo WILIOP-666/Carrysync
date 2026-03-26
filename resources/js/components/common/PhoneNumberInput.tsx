@@ -223,6 +223,11 @@ export function PhoneNumberInput({
                     className="flex-1 bg-transparent px-3 text-sm text-crm-grey-h1 outline-none placeholder:text-crm-grey-h5 disabled:cursor-not-allowed"
                 />
             </div>
+            {error ? (
+                <p className="text-sm text-crm-danger-400">{error}</p>
+            ) : hint ? (
+                <p className="text-xs text-crm-grey-h4">{hint}</p>
+            ) : null}
         </div>
     );
 }
