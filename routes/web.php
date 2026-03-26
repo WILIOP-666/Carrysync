@@ -31,6 +31,7 @@ use App\Http\Controllers\ServiceSettingsController;
 use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\TeamDetailController;
+use App\Http\Controllers\SavedFilterController;
 
 Route::delete('/applications/bulk-delete', [\App\Http\Controllers\ApplicationController::class, 'bulkDestroy'])
     ->name('applications.bulk-destroy');
@@ -103,6 +104,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{partner}/edit', 'edit')->name('edit');
         Route::put('/{partner}', 'update')->name('update');
         Route::delete('/{partner}', 'destroy')->name('destroy');
+        Route::post('/bulk-delete', 'bulkDestroy')->name('bulkDestroy');
         Route::post('/{partner}/agreement', 'storeAgreement')->name('agreement.store');
         Route::put('/{partner}/agreement', 'updateAgreement')->name('agreement.update');
         Route::post('/{partner}/contacts', 'storeContact')->name('contacts.store');
@@ -129,6 +131,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::prefix('clients')->controller(ClientController::class)->name('clients.')->group(function () {
+        Route::get('/filter-suggestions', 'getFilterSuggestions')->name('filter-suggestions');
+        Route::get('/search-particular', 'searchParticular')->name('search-particular');
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
         Route::post('/', 'store')->name('store');
@@ -344,6 +348,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Delete data
         Route::delete('/{id}', [ServiceSettingsController::class, 'destroy'])->name('destroy');
+    });
+
+    // Saved Filters
+    Route::prefix('saved-filters')->name('saved-filters.')->group(function () {
+        Route::get('/', [SavedFilterController::class, 'index'])->name('index');
+        Route::post('/', [SavedFilterController::class, 'store'])->name('store');
+        Route::put('/{id}', [SavedFilterController::class, 'update'])->name('update');
+        Route::delete('/{id}', [SavedFilterController::class, 'destroy'])->name('destroy');
     });
 
 });
