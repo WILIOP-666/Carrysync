@@ -101,7 +101,7 @@ export default function ClientIndexPage({ clients, assignees, branches, filterCo
                         value={searchQuery}
                         onChange={setSearchQuery}
                         onSearch={(q) => setSearchQuery(q)}
-                        className="pl-10 w-56 h-9 text-sm border-[#D0D5DD] rounded-full focus:ring-[#5555B6] focus:border-[#5555B6]"
+                        className="pl-10 w-56 h-9 text-sm border-[#D0D5DD] rounded-lg focus:ring-[#5555B6] focus:border-[#5555B6]"
                     />
 
                     {/* Smart Filter Panel (renders Saved Filters, badges, Add New Filters, Save Filter, Clear inline) */}
@@ -134,7 +134,7 @@ export default function ClientIndexPage({ clients, assignees, branches, filterCo
                 </div>
 
                 {/* Table Container */}
-                <TableClient 
+                <TableClient
                     clients={clients}
                     searchQuery={searchQuery}
                     onView={handleView}
