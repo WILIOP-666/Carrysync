@@ -25,7 +25,7 @@ class ClientEducationController extends Controller
             'course_start'    => 'required|date',
             'course_end'      => 'nullable|date',
             'academic_score'  => ['nullable', 'numeric', 'max:99'],
-            'score_type_id'   => 'required_with:academic_score|exists:score_types,id',
+            'score_type_id'   => 'nullable|required_with:academic_score|exists:score_types,id',
         ]);
 
         // 2. Hubungkan dengan ID Client
