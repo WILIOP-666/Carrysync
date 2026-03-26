@@ -1,5 +1,6 @@
 import AddApplicationModal from '@/components/client/applicationComponent/addApplication';
 import CustomFilter from '@/components/client/applicationComponent/customFilter';
+import EditApplicationModal from '@/components/client/applicationComponent/editApplication';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -45,6 +46,13 @@ interface Application {
     rawStatus: string;
     startedDate: string;
     lastUpdatedDate: string;
+    workflow_id?: number;
+    product_id?: number;
+    partner_id?: number;
+    client_id?: number;
+    raw_status?: string;
+    raw_started_date?: string;
+    sales_forecast?: string;
 }
 
 /** Imported from customFilter — one field can have multiple checked values (OR within field, AND across fields). */
@@ -97,6 +105,9 @@ export default function ApplicationsIndexPage() {
         products,
         clients,
     } = usePage<PageProps>().props;
+
+    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
 
     // ── Server-side filter state (initialised from echoed props) ─────────────
     const [selectedBranch, setSelectedBranch] = React.useState<string>(
@@ -223,6 +234,7 @@ export default function ApplicationsIndexPage() {
     );
     const [showModal, setShowModal] = React.useState(false);
     const [editingId, setEditingId] = React.useState<string | null>(null);
+    
     const [newApplication, setNewApplication] = React.useState({
         applicationName: '',
         clientName: '',
@@ -351,19 +363,10 @@ export default function ApplicationsIndexPage() {
     };
 
     const handleEdit = (application: Application) => {
-        setEditingId(application.id);
-        setNewApplication({
-            applicationName: application.applicationName,
-            clientName: application.clientName,
-            workflow: application.workflow,
-            product: application.product,
-            partner: application.partner,
-            salesForecast: application.salesForecast,
-            status: application.status,
-            startedDate: application.startedDate,
-        });
-        setShowModal(true);
-    };
+        
+    setSelectedApplication(application);
+    setIsEditModalOpen(true);
+};
 
     const handleDelete = (id: string) => {
         if (window.confirm('Are you sure want to delete this application')) {
@@ -665,6 +668,7 @@ export default function ApplicationsIndexPage() {
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() =>
+                                                        
                                                         handleEdit(application)
                                                     }
                                                 >
@@ -699,6 +703,14 @@ export default function ApplicationsIndexPage() {
                 </div>
             </div>
 
+            <EditApplicationModal
+                            open={isEditModalOpen}
+                            onOpenChange={setIsEditModalOpen}
+                            application={selectedApplication}
+                            workflows={workflows}
+                            partners={partners}
+                            products={products}
+                        />
             <AddApplicationModal
                 open={showModal}
                 onOpenChange={setShowModal}
