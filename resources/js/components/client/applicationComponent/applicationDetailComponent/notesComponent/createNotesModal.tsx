@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
 import { X } from 'lucide-react';
+import RichTextEditor from '@/components/RichTextEditor';
 import { Button } from '@/components/ui/button';
 
 interface CreateNoteModalProps {
@@ -140,12 +141,10 @@ export default function CreateNoteModal({
                                 <label className="mb-1 block text-sm font-medium text-crm-grey-h2">
                                     Content
                                 </label>
-                                <textarea
+                                <RichTextEditor
+                                    key="create-note-editor"
                                     value={description}
-                                    onChange={(e) => setDescription(e.target.value)}
-                                    rows={6}
-                                    placeholder="Write your note here..."
-                                    className="w-full rounded-lg border border-crm-stroke-hard bg-crm-grey-light-input px-3 py-2 text-sm text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-1 focus-visible:ring-crm-primary-normal/20 focus-visible:outline-none"
+                                    onChange={(val) => setDescription(val)}
                                 />
                             </div>
 

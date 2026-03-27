@@ -15,11 +15,14 @@ use App\Models\Attachment;
 use App\Models\Appointment;
 use App\Models\Notes;
 use App\Models\User;
+use App\Models\Task;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Carbon;
+
+// TODO: refactor code to apply DRY on the code
 
 class PartnersController extends Controller
 {
@@ -437,6 +440,34 @@ class PartnersController extends Controller
                 'label' => $u->name,
             ]),
 
+            'tasks' => $partner->tasks()->with(['assignee', 'attachments'])->get()->map(fn($t) => [
+                'task_id'         => $t->task_id,
+                'task_name'       => $t->title,
+                'category'        => $t->category,
+                'assignee_name'   => $t->assignee?->name ?? 'Unassigned',
+                'assignee_avatar' => $t->assignee?->avatar ?? null,
+                'priority'        => $t->priority,
+                'status'          => $t->status,
+                'due_date'        => $t->duedate?->format('d M Y') ?? '—',
+                'attachments'     => $t->attachments->map(fn($a) => [
+                    'name' => $a->file_name,
+                    'size' => $a->file_size >= 1048576
+                        ? number_format($a->file_size / 1048576, 2) . ' MB'
+                        : number_format($a->file_size / 1024, 2) . ' KB',
+                    'type' => $a->file_type,
+                    'url'  => Storage::url($a->url),
+                ])->toArray(),
+            ]),
+
+            'assigneeOptions' => User::select('id', 'name', 'avatar')
+                ->orderBy('name')
+                ->get()
+                ->map(fn($u) => [
+                    'value'  => (string) $u->id,
+                    'label'  => $u->name,
+                    'avatar' => $u->avatar ?? null,
+                ])
+                ->toArray(),
             
         ]);
     }
@@ -994,5 +1025,128 @@ class PartnersController extends Controller
             ->delete();
 
         return back()->with('success', 'Appointment deleted.');
+    }
+
+    public function storeTask(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'title'         => 'required|string|max:255',
+            'category'      => 'required|string|max:100',
+            'assignee_id'   => 'nullable|exists:users,id',
+            'priority'      => 'required|in:low,medium,high,urgent',
+            'duedate'       => 'nullable|date_format:Y-m-d',
+            'time'          => 'nullable|date_format:H:i',
+            'description'   => 'nullable|string',
+            'followers'     => 'nullable|array',
+            'followers.*'   => 'exists:users,id',
+            'attachments'   => 'nullable|array',
+            'attachments.*' => 'file|max:10240',
+        ]);
+
+        DB::transaction(function () use ($validated, $partnerId, $request) {
+            $dueDateTime = null;
+            if (!empty($validated['duedate'])) {
+                $time = $validated['time'] ?? '00:00';
+                $dueDateTime = \Carbon\Carbon::createFromFormat(
+                    'Y-m-d H:i', "{$validated['duedate']} {$time}"
+                );
+            }
+
+            $task = Task::create([
+                'partner_id'  => $partnerId,
+                'title'       => $validated['title'],
+                'category'    => $validated['category'],
+                'assignee_id' => $validated['assignee_id'] ?? null,
+                'priority'    => $validated['priority'],
+                'status'      => 'to_do',
+                'duedate'     => $dueDateTime,
+                'description' => $validated['description'] ?? null,
+                'created_by'  => auth()->id(),
+                'send_via'    => 'email',
+            ]);
+
+            if (!empty($validated['followers'])) {
+                $task->followers()->attach($validated['followers']);
+            }
+
+            if ($request->hasFile('attachments')) {
+                foreach ($request->file('attachments') as $file) {
+                    $path = $file->store("partners/{$partnerId}/tasks/{$task->task_id}", 'public');
+                    Attachment::create([
+                        'task_id'   => $task->task_id,
+                        'url'       => $path,
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_type' => $file->getClientOriginalExtension(),
+                        'file_size' => $file->getSize(),
+                        'mime_type' => $file->getMimeType(),
+                        'users_id'  => auth()->id(),
+                    ]);
+                }
+            }
+        });
+
+        // ← return is here, outside the closure, so Laravel actually sends it
+        return back()->with('success', 'Task created.');
+    }
+
+    public function updateTask(Request $request, string $partnerId, string $taskId)
+    {
+        $validated = $request->validate([
+            'title'       => 'sometimes|required|string|max:255',
+            'category'    => 'sometimes|required|string|max:100',
+            'assignee_id' => 'nullable|exists:users,id',
+            'priority'    => 'sometimes|required|in:low,medium,high,urgent',
+            'status'      => 'sometimes|in:to_do,in_progress,in_review,completed',
+            'duedate'     => 'nullable|date_format:Y-m-d',
+            'time'        => 'nullable|date_format:H:i',
+            'description' => 'nullable|string',
+            'followers'   => 'nullable|array',
+            'followers.*' => 'exists:users,id',
+        ]);
+
+        return DB::transaction(function () use ($validated, $partnerId, $taskId) {
+            $task = Task::where('partner_id', $partnerId)
+                ->where('task_id', $taskId)
+                ->firstOrFail();
+
+            if (!empty($validated['duedate'])) {
+                $time = $validated['time']
+                    ?? ($task->duedate ? $task->duedate->format('H:i') : '00:00');
+                $validated['duedate'] = \Carbon\Carbon::createFromFormat(
+                    'Y-m-d H:i', "{$validated['duedate']} {$time}"
+                );
+            }
+
+            unset($validated['time']);
+            $task->update($validated);
+
+            if (isset($validated['followers'])) {
+                $task->followers()->sync($validated['followers']);
+            }
+
+            return back()->with('success', 'Task updated.');
+        });
+    }
+
+    public function destroyTask(string $partnerId, string $taskId)
+    {
+        return DB::transaction(function () use ($partnerId, $taskId) {
+            $task = Task::where('partner_id', $partnerId)
+                ->where('task_id', $taskId)
+                ->with('attachments')
+                ->firstOrFail();
+
+            foreach ($task->attachments as $attachment) {
+                if (Storage::disk('public')->exists($attachment->url)) {
+                    Storage::disk('public')->delete($attachment->url);
+                }
+                $attachment->delete();
+            }
+
+            $task->followers()->detach();
+            $task->delete();
+
+            return back()->with('success', 'Task deleted.');
+        });
     }
 }
