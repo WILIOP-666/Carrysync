@@ -7,7 +7,7 @@ import { Branch } from '@/types/branch';
 import { BranchForm, type BranchFormData } from './branch-form';
 import { router } from '@inertiajs/react';
 
-const ITEMS_PER_PAGE = 6;
+const ITEMS_PER_PAGE = 8;
 
 interface BranchTabsProps {
     branches: Branch[];
@@ -118,7 +118,7 @@ function AllBranchesPanel({ branches, onEditBranch }: { branches: Branch[]; onEd
 
     return (
         <>
-            <div className="grid gap-4 p-6 md:grid-cols-2 lg:grid-cols-3 w-3/4">
+            <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-2 lg:grid-cols-4">
                 {pagedBranches.map((branch) => (
                     <BranchCard
                         key={branch.office_branch_id}
@@ -128,11 +128,13 @@ function AllBranchesPanel({ branches, onEditBranch }: { branches: Branch[]; onEd
                 ))}
             </div>
 
-            <BranchPagination
-                currentPage={safePage}
-                totalPages={totalPages}
-                onPageChange={setCurrentPage}
-            />
+            {totalPages > 1 && (
+                <BranchPagination
+                    currentPage={safePage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                />
+            )}
         </>
     );
 }

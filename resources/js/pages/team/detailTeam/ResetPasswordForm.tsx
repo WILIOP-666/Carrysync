@@ -70,7 +70,7 @@ export default function ResetPasswordForm({ user }: ResetPasswordFormProps) {
     const isFormEmpty = !data.new_password || !data.new_password_confirmation;
 
     return (
-        <div className="space-y-6 max-w-xl">
+        <div className="space-y-7">
             {successMessage && (
                 <Alert className="bg-emerald-50 border-emerald-200 text-emerald-800 animate-in fade-in duration-500">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -79,9 +79,9 @@ export default function ResetPasswordForm({ user }: ResetPasswordFormProps) {
                 </Alert>
             )}
 
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex gap-3">
-                <AlertCircle className="h-5 w-5 text-amber-600 shrink-0" />
-                <p className="text-sm text-amber-800">
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex gap-2 items-start">
+                <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-800 leading-relaxed">
                     This will immediately invalidate the user's current password. They will need to use the new password to log in.
                 </p>
             </div>
@@ -155,7 +155,6 @@ export default function ResetPasswordForm({ user }: ResetPasswordFormProps) {
 
                 <Button 
                     type="submit" 
-                    className="w-full sm:w-auto px-8"
                     disabled={processing}
                 >
                     {processing ? (

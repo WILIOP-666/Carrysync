@@ -1,3 +1,4 @@
+import { IconAssets } from '@/components/icon-assets';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -7,7 +8,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { IconAssets } from '@/components/icon-assets';
 import { useForm } from '@inertiajs/react';
 import { Briefcase, Calendar, DollarSign } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef } from 'react';
@@ -25,6 +25,7 @@ interface Partner {
 interface Product {
     id: number;
     name: string;
+    partner_id: number;
 }
 
 interface Application {
@@ -67,20 +68,42 @@ export default function EditApplicationModal({
     });
 
     const drawerRef = useRef<HTMLDivElement>(null);
+    const selectedProduct = products.find(
+        (product) => String(product.id) === data.product_id,
+    );
+    const derivedPartnerId = selectedProduct
+        ? String(selectedProduct.partner_id)
+        : '';
+    const selectedPartner = partners.find(
+        (partner) => String(partner.id) === derivedPartnerId,
+    );
 
     // Populate form when application data changes
     useEffect(() => {
         if (application) {
+            const productId = application.product_id?.toString() || '';
+            const product = products.find(
+                (item) => String(item.id) === productId,
+            );
+
             setData({
                 workflow_id: application.workflow_id?.toString() || '',
-                partner_id: application.partner_id?.toString() || '',
-                product_id: application.product_id?.toString() || '',
+                partner_id: product
+                    ? String(product.partner_id)
+                    : application.partner_id?.toString() || '',
+                product_id: productId,
                 sales_forecast: application.sales_forecast || '',
                 status: application.raw_status || 'in_progress',
                 started_date: application.raw_started_date || '',
             });
         }
-    }, [application]);
+    }, [application, products, setData]);
+
+    useEffect(() => {
+        if (data.partner_id !== derivedPartnerId) {
+            setData('partner_id', derivedPartnerId);
+        }
+    }, [data.partner_id, derivedPartnerId, setData]);
 
     // Close on Escape
     useEffect(() => {
@@ -108,12 +131,16 @@ export default function EditApplicationModal({
         onOpenChange(false);
     };
 
+    //console.log(application)
+
     return (
         <>
             {/* ---------- Backdrop ---------- */}
             <div
                 className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${
-                    open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+                    open
+                        ? 'pointer-events-auto opacity-100'
+                        : 'pointer-events-none opacity-0'
                 }`}
                 onClick={handleClose}
             />
@@ -150,17 +177,21 @@ export default function EditApplicationModal({
                         className="flex flex-1 flex-col overflow-hidden"
                     >
                         <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5">
-
                             {/* Product Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Application Name <span className="text-crm-danger-400">*</span>
+                                    Application Name{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.product_id}
-                                    onValueChange={(value) => setData('product_id', value)}
+                                    onValueChange={(value) =>
+                                        setData('product_id', value)
+                                    }
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select product" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -184,26 +215,22 @@ export default function EditApplicationModal({
                             {/* Partner Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Partner <span className="text-crm-danger-400">*</span>
+                                    Partner{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
-                                <Select
-                                    value={data.partner_id}
-                                    onValueChange={(value) => setData('partner_id', value)}
-                                >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
-                                        <SelectValue placeholder="Select partner" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {partners.map((partner) => (
-                                            <SelectItem
-                                                key={partner.id}
-                                                value={String(partner.id)}
-                                            >
-                                                {partner.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Input
+                                    value={selectedPartner?.name ?? ''}
+                                    readOnly
+                                    disabled
+                                    placeholder={
+                                        data.product_id
+                                            ? 'Partner unavailable'
+                                            : 'Select product first'
+                                    }
+                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 disabled:cursor-not-allowed disabled:opacity-100"
+                                />
                                 {errors.partner_id && (
                                     <p className="text-sm text-crm-danger-400">
                                         {errors.partner_id}
@@ -214,13 +241,18 @@ export default function EditApplicationModal({
                             {/* Workflow Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Workflow <span className="text-crm-danger-400">*</span>
+                                    Workflow{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.workflow_id}
-                                    onValueChange={(value) => setData('workflow_id', value)}
+                                    onValueChange={(value) =>
+                                        setData('workflow_id', value)
+                                    }
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select workflow" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -254,7 +286,10 @@ export default function EditApplicationModal({
                                         min="0"
                                         value={data.sales_forecast}
                                         onChange={(e) =>
-                                            setData('sales_forecast', e.target.value)
+                                            setData(
+                                                'sales_forecast',
+                                                e.target.value,
+                                            )
                                         }
                                         placeholder="Enter amount"
                                         className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
@@ -270,13 +305,18 @@ export default function EditApplicationModal({
                             {/* Status Selection */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Status <span className="text-crm-danger-400">*</span>
+                                    Status{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
                                 </label>
                                 <Select
                                     value={data.status}
-                                    onValueChange={(value) => setData('status', value)}
+                                    onValueChange={(value) =>
+                                        setData('status', value)
+                                    }
                                 >
-                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20 placeholder:text-crm-grey-h5">
+                                    <SelectTrigger className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20">
                                         <SelectValue placeholder="Select status" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -325,7 +365,10 @@ export default function EditApplicationModal({
                                         type="date"
                                         value={data.started_date}
                                         onChange={(e) =>
-                                            setData('started_date', e.target.value)
+                                            setData(
+                                                'started_date',
+                                                e.target.value,
+                                            )
                                         }
                                         className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
                                     />
@@ -354,7 +397,9 @@ export default function EditApplicationModal({
                                 variant="default"
                                 disabled={processing}
                             >
-                                {processing ? 'Updating…' : 'Update Application'}
+                                {processing
+                                    ? 'Updating…'
+                                    : 'Update Application'}
                             </Button>
                         </div>
                     </form>

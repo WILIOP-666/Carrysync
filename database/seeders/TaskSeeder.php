@@ -33,29 +33,17 @@ class TaskSeeder extends Seeder
         }
 
         // ── 1. Ensure Workflow Stages exist for the workflows ───────────────────
-        // We'll create some default stages if none exist for our workflows
+        // Stage definitions must come from StagesDocumentSeeder so stage
+        // navigation order stays consistent.
         $workflowIds = $applications->pluck('workflow_id')->unique();
         
         foreach ($workflowIds as $wfId) {
             $existingStages = WorkflowStages::where('workflow_id', $wfId)->count();
             if ($existingStages === 0) {
-                $stages = [
-                    ['name' => 'Consultation', 'order' => 1],
-                    ['name' => 'Documentation', 'order' => 2],
-                    ['name' => 'Submission', 'order' => 3],
-                    ['name' => 'Review', 'order' => 4],
-                    ['name' => 'Finalized', 'order' => 5],
-                ];
-
-                foreach ($stages as $s) {
-                    WorkflowStages::updateOrCreate([
-                        'workflow_id' => $wfId,
-                        'stages_name' => $s['name'],
-                    ], [
-                        'stage_order' => $s['order'],
-                        'is_active'   => true,
-                    ]);
-                }
+                $this->command->error(
+                    "❌ Workflow {$wfId} has no stages. Run StagesDocumentSeeder before TaskSeeder."
+                );
+                return;
             }
         }
 

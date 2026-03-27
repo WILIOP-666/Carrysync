@@ -32,10 +32,11 @@ import workflows from '@/routes/workflows';
 import tags from '@/routes/tags';
 import serviceSettings from '@/routes/serviceSettings';
 import type { NavGroup, NavItem } from '@/types/index';
+// Trigger HMR fix
 
 type ModuleMenus = Record<string, (NavItem | NavGroup)[]>;
 
-const SIDEBAR_MODULES: ModuleMenus = {
+const getSidebarModules = (): ModuleMenus => ({
     CRM: [
         {
             title: 'Dashboard',
@@ -43,18 +44,6 @@ const SIDEBAR_MODULES: ModuleMenus = {
             icon: () => <IconAssets name="dashboard-outline" />,
             activeIcon: () => <IconAssets name="dashboard-square-add" />,
         },
-        // {
-        //     title: 'Office Check-In',
-        //     href: '#',
-        //     icon: () => <IconAssets name="Office Check in" />,
-        //     activeIcon: () => <IconAssets name="Office Check in" />,
-        // },
-        // {
-        //     title: 'Enquiries',
-        //     href: '#',
-        //     icon: () => <IconAssets name="Enquiries" />,
-        //     activeIcon: () => <IconAssets name="Enquiries" />,
-        // },
         {
             title: 'Clients',
             href: clients.index().url,
@@ -85,12 +74,6 @@ const SIDEBAR_MODULES: ModuleMenus = {
             icon: () => <IconAssets name="application-outline" />,
             activeIcon: () => <IconAssets name="application-bold" />,
         },
-        // {
-        //     title: 'Quotation',
-        //     href: "#",
-        //     icon: () => <IconAssets name="Quotation" />,
-        //     activeIcon: () => <IconAssets name="Quotation" />,
-        // },
         {
             title: 'Accounts',
             icon: () => <IconAssets name="Accounts" />,
@@ -107,12 +90,6 @@ const SIDEBAR_MODULES: ModuleMenus = {
                 { title: 'Permissions', href: role.index().url },
             ],
         },
-        // {
-        //     title: 'Agents',
-        //     href: "#",
-        //     icon: () => <IconAssets name="Agents" />,
-        //     activeIcon: () => <IconAssets name="Agents" />,
-        // },
         {
             title: 'Tasks',
             href: tasks.index().url,
@@ -210,10 +187,11 @@ const SIDEBAR_MODULES: ModuleMenus = {
             activeIcon: () => <IconAssets name="api" />,
         },
     ],
-};
+});
 
 export function AppSidebar() {
     const page = usePage();
+    const SIDEBAR_MODULES = getSidebarModules();
     const [module, setModule] = useState<keyof ModuleMenus>('CRM');
 
     useEffect(() => {

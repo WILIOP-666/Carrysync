@@ -130,6 +130,11 @@
     --color-crm-grey-muted-text: var(--crm-grey-muted-text);
     --color-crm-grey-input: var(--crm-grey-input);
     --color-crm-grey-muted-buttons: var(--crm-grey-muted-buttons);
+    --color-crm-delete-button-bg: var(--crm-delete-button-bg);
+    --color-crm-delete-button-border: var(--crm-delete-button-border);
+    --color-crm-delete-button-text: var(--crm-delete-button-text);
+    --color-crm-delete-button-icon: var(--crm-delete-button-icon);
+    --color-crm-delete-button-hover: var(--crm-delete-button-hover);
 
     --color-crm-danger-hover: var(--crm-danger-hover);
     --color-crm-danger-25: var(--crm-danger-25);
@@ -178,6 +183,9 @@
     --color-crm-secondary-green: var(--crm-secondary-green);
     --color-crm-primary-yellow: var(--crm-primary-yellow);
     --color-crm-primary-purple: var(--crm-primary-purple);
+    --color-crm-purple-25: var(--crm-purple-25);
+    --color-crm-purple-100: var(--crm-purple-100);
+    --color-crm-purple-600: var(--crm-purple-600);
     --color-crm-highlight-shade: var(--crm-highlight-shade);
     --color-crm-selected-table: var(--crm-selected-table);
     --color-crm-placeholder-fill: var(--crm-placeholder-fill);
@@ -246,6 +254,11 @@
     --crm-grey-muted-text: #979797;
     --crm-grey-input: #FBFBFB;
     --crm-grey-muted-buttons: #EAEAEA;
+    --crm-delete-button-bg: #F7F7F8;
+    --crm-delete-button-border: #D9DEE6;
+    --crm-delete-button-text: #7A7F8A;
+    --crm-delete-button-icon: #8B919E;
+    --crm-delete-button-hover: #ECEFF3;
 
     --crm-danger-hover: #DE321A;
     --crm-danger-25: #FFDAD5;
@@ -294,6 +307,9 @@
     --crm-secondary-green: #4AC86E;
     --crm-primary-yellow: #E6DA3D;
     --crm-primary-purple: #D875DA;
+    --crm-purple-25: #F9F5FF;
+    --crm-purple-100: #F4EBFF;
+    --crm-purple-600: #7F56D9;
     --crm-highlight-shade: #E6FFE6;
     --crm-selected-table: #F9FAFB;
     --crm-placeholder-fill: #FBFBFB;

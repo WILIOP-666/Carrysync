@@ -14,15 +14,30 @@ use App\Models\MasterOtherTest;
 use App\Models\EnglishTestScore;
 use App\Models\OtherTestScore;
 use Illuminate\Support\Facades\DB;
+use App\Services\ClientFilterService;
+use App\Models\SavedFilter;
 
 class ClientController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $clients = Client::with([
+        // Extract filters query parameter from request
+        $filtersJson = $request->query('filters');
+        
+        // Start building the query
+        $query = Client::query();
+        
+        // Apply filters if present
+        if ($filtersJson) {
+            $filterService = new ClientFilterService();
+            $query = $filterService->applyFilters($query, $filtersJson);
+        }
+        
+        // Load relationships and get clients
+        $clients = $query->with([
             'applications.workflow',
             'applications.partner',
             'applications.product',
@@ -31,6 +46,8 @@ class ClientController extends Controller
             'branch'
         ])->get();
 
+        // Fetch saved filters for current user
+        $savedFilters = SavedFilter::forUser(auth()->id())->get();
 
         return Inertia::render('clients/index', [
             'clients' => $clients->map(function ($client) {
@@ -87,7 +104,9 @@ class ClientController extends Controller
                         'id' => $branch->office_branch_id,
                         'name' => $branch->office_name,
                     ];
-                })
+                }),
+            'savedFilters' => $savedFilters,
+            'filterColumns' => $this->getFilterColumns(),
         ]);
     }
 
@@ -244,57 +263,6 @@ class ClientController extends Controller
     }
 
     /**
-     * Store a newly created education background in storage.
-     */
-    public function storeEducation(Request $request, $id)
-    {
-        $validated = $request->validate([
-            'degree_title' => 'required|string|max:255',
-            'degree_level_id' => 'required|exists:degree_levels,id', // Relasi ke tabel degree_levels
-            'institution_id' => 'required|exists:institutions,id',   // Relasi ke tabel institutions
-            'subject_area_id' => 'required|exists:subject_areas,id', // Relasi ke tabel subject_areas
-            'course_start' => 'required|date',
-            'course_end' => 'required|date',
-            'academic_score' => 'required|numeric',
-        ]);
-
-        // 2. Hubungkan dengan ID Client
-        $validated['client_id'] = $id;
-
-
-        \App\Models\EducationBackground::create($validated);
-
-        // 4. Redirect Back (Inertia akan otomatis memperbarui props 'educations' di frontend)
-        return redirect()->back()->with('message', 'Education Background berhasil ditambahkan!');
-    }
-
-    public function updateEducation(Request $request, $id)
-    {
-        $validated = $request->validate([
-            'degree_title' => 'required|string|max:255',
-            'degree_level_id' => 'required|exists:degree_levels,id',
-            'institution_id' => 'required|exists:institutions,id',
-            'subject_area_id' => 'required|exists:subject_areas,id',
-            'course_start' => 'required|date',
-            'course_end' => 'required|date',
-            'academic_score' => 'required|numeric',
-        ]);
-
-        $education = \App\Models\EducationBackground::findOrFail($id);
-        $education->update($validated);
-
-        return redirect()->back()->with('message', 'Data berhasil diperbarui!');
-    }
-
-    public function destroyEducation($id)
-    {
-        $education = \App\Models\EducationBackground::findOrFail($id);
-        $education->delete();
-
-        return redirect()->back()->with('message', 'Data berhasil dihapus!');
-    }
-
-    /**
      * Display the specified resource.
      */
 
@@ -308,8 +276,9 @@ class ClientController extends Controller
             'assignee',
             'branch',
             'educations.degreeLevel',
-            'educations.institution',
             'educations.subjectArea',
+            'educations.subject',
+            'educations.scoreType',
             'englishScores.masterTest',
             'otherScores.masterTest',
             'interestedServices.workflow',
@@ -329,9 +298,9 @@ class ClientController extends Controller
             ],
             // Data tabel Education yang baru
             'educations' => $client->educations()
-                ->with(['degreeLevel', 'institution', 'subjectArea'])
+                ->with(['degreeLevel', 'subjectArea', 'subject', 'scoreType'])
                 ->latest()
-                ->paginate(5),
+                ->paginate((int) request()->input('per_page', 5)),
 
             // Data tabel Scores
             'english_scores' => $client->englishScores,
@@ -352,10 +321,15 @@ class ClientController extends Controller
             'products' => \App\Models\Product::all()->map(fn($p) => [
                 'id' => $p->product_id,
                 'name' => $p->name,
+                'partner_id' => $p->partner_id,
             ]),
             'master_degree_levels' => \App\Models\DegreeLevel::all(['id', 'name']),
-            'master_institutions' => \App\Models\Institution::all(['id', 'name']),
-            'master_subject_areas' => \App\Models\SubjectArea::all(['id', 'name']),
+            'master_subject_areas' => \App\Models\SubjectArea::whereIn(
+                'id',
+                \App\Models\Subject::select('subject_area_id')
+            )->orderBy('id')->get(['id', 'name']),
+            'master_subjects' => \App\Models\Subject::orderBy('id')->get(['id', 'name', 'subject_area_id']),
+            'master_score_types' => \App\Models\ScoreType::all(['id', 'name']),
             'interestedServices' => $client->interestedServices->map(fn($s) => [
                 'id' => $s->service_id,
                 'workflow_id' => $s->workflow_id,
@@ -380,78 +354,8 @@ class ClientController extends Controller
                 'name' => $b->office_name,
             ]),
         ]);
-
     }
 
-    public function updateEnglishScore(Request $request)
-    {
-        $request->validate([
-            'client_id' => 'required|exists:clients,client_id',
-            'scores' => 'required|array',
-        ]);
-
-        foreach ($request->scores as $score) {
-            // Ambil hanya kolom nilai
-            $scoreValues = collect($score)->only([
-                'listening',
-                'reading',
-                'writing',
-                'speaking',
-                'overall_score'
-
-            ]);
-
-            // Cek apakah ada minimal satu kolom yang diisi user
-            $hasAnyValue = $scoreValues->filter(fn($val) => $val !== '' && !is_null($val))->isNotEmpty();
-
-            if ($hasAnyValue) {
-                \App\Models\EnglishTestScore::updateOrCreate(
-                    [
-                        'client_id' => $request->client_id,
-                        'english_test_id' => $score['english_test_id'],
-                    ],
-                    [
-                        // Jika kosong, simpan sebagai null (agar muncul "-" di tabel nantinya)
-                        'listening' => $score['listening'] ?: null,
-                        'reading' => $score['reading'] ?: null,
-                        'writing' => $score['writing'] ?: null,
-                        'speaking' => $score['speaking'] ?: null,
-                        'overall_score' => $score['overall_score'] ?: null,
-                    ]
-                );
-            }
-        }
-        return back();
-    }
-
-    public function updateOtherScore(Request $request)
-    {
-        $request->validate([
-            'client_id' => 'required|exists:clients,client_id',
-            'scores' => 'required|array',
-        ]);
-
-        foreach ($request->scores as $score) {
-            // LOGIKA UTAMA: Jika score dikosongkan ('' atau null), hapus dari database
-            if ($score['score'] === '' || $score['score'] === null) {
-                \App\Models\OtherTestScore::where('client_id', $request->client_id)
-                    ->where('other_test_id', $score['other_test_id'])
-                    ->delete();
-            } else {
-                // Jika ada isinya, update atau buat baru
-                \App\Models\OtherTestScore::updateOrCreate(
-                    [
-                        'client_id' => $request->client_id,
-                        'other_test_id' => $score['other_test_id'],
-                    ],
-                    [
-                        'score' => $score['score']
-                    ]
-                );
-            }
-        }
-        return back();
-    }
     /**
      * Format status from database enum to display format
      */
@@ -588,5 +492,267 @@ class ClientController extends Controller
         }
     }
 
+    /**
+     * Get suggestions for text-based filter columns
+     */
+    public function getFilterSuggestions(Request $request)
+    {
+        $column = $request->query('column');
+        $keyword = $request->query('keyword');
 
+        if (!$column || !$keyword) {
+            return response()->json([]);
+        }
+
+        $allowedColumns = ['name', 'email', 'phone', 'added_from'];
+        if (!in_array($column, $allowedColumns)) {
+            return response()->json([]);
+        }
+
+        $suggestions = Client::where($column, 'LIKE', "%{$keyword}%")
+            ->whereNotNull($column)
+            ->where($column, '!=', '')
+            ->distinct()
+            ->limit(10)
+            ->pluck($column);
+
+        return response()->json($suggestions->map(function ($val) {
+            return [
+                'value' => $val,
+                'label' => $val,
+            ];
+        }));
+    }
+
+    /**
+     * Search clients with rich data for autocomplete particular
+     */
+    public function searchParticular(Request $request)
+    {
+        $keyword = $request->query('keyword');
+
+        if (!$keyword) {
+            return response()->json([]);
+        }
+
+        $clients = Client::with(['branch'])
+            ->where(function($q) use ($keyword) {
+                $q->where('name', 'LIKE', "%{$keyword}%")
+                  ->orWhere('email', 'LIKE', "%{$keyword}%")
+                  ->orWhere('phone', 'LIKE', "%{$keyword}%")
+                  ->orWhere('internal_id', 'LIKE', "%{$keyword}%")
+                  ->orWhere('client_id', 'LIKE', "%{$keyword}%");
+            })
+            ->limit(5)
+            ->get();
+
+        return response()->json($clients->map(function ($client) {
+            return [
+                'id' => (string) $client->client_id,
+                'name' => $client->name,
+                'email' => $client->email,
+                'phone' => $client->phone,
+                'internal_id' => $client->internal_id,
+                'avatar' => $client->avatar,
+                'branch_name' => $client->branch->office_name ?? '',
+            ];
+        }));
+    }
+
+    /**
+     * Get filter columns configuration for the client filter panel
+     * 
+     * @return array
+     */
+    private function getFilterColumns(): array
+    {
+        // Fetch dynamic options from database
+        $assignees = User::select('id', 'name', 'avatar')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'value' => (string) $user->id,
+                    'label' => $user->name,
+                    'avatar' => $user->avatar ? asset('storage/' . $user->avatar) : null,
+                ];
+            })
+            ->toArray();
+
+        $branches = OfficeBranch::select('office_branch_id', 'office_name')
+            ->where('is_active', true)
+            ->orderBy('office_name')
+            ->get()
+            ->map(function ($branch) {
+                return [
+                    'value' => (string) $branch->office_branch_id,
+                    'label' => $branch->office_name,
+                ];
+            })
+            ->toArray();
+
+        // Get unique tags from all clients
+        $tags = Client::whereNotNull('tags')
+            ->where('tags', '!=', '')
+            ->pluck('tags')
+            ->flatMap(function ($tagString) {
+                $decoded = json_decode($tagString, true);
+                return is_array($decoded) ? $decoded : [];
+            })
+            ->unique()
+            ->sort()
+            ->values()
+            ->map(function ($tag) {
+                return [
+                    'value' => $tag,
+                    'label' => $tag,
+                ];
+            })
+            ->toArray();
+
+        // Get unique statuses from all clients
+        $statuses = Client::whereNotNull('status')
+            ->where('status', '!=', '')
+            ->distinct()
+            ->pluck('status')
+            ->map(function ($status) {
+                return [
+                    'value' => $status,
+                    'label' => ucfirst(str_replace('_', ' ', $status)),
+                ];
+            })
+            ->toArray();
+
+        return [
+            [
+                'key' => 'name',
+                'label' => 'Name',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'added_from',
+                'label' => 'Added From',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'tags',
+                'label' => 'Tags',
+                'type' => 'multi-tag',
+                'options' => $tags,
+            ],
+            [
+                'key' => 'internal_id',
+                'label' => 'Internal Id',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'client_id',
+                'label' => 'Client Id',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'phone',
+                'label' => 'Phone',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'client_portal',
+                'label' => 'Client Portal',
+                'type' => 'select',
+                'options' => [
+                    ['value' => 'active', 'label' => 'Active'],
+                    ['value' => 'deactivated', 'label' => 'Deactivated'],
+                ],
+            ],
+            [
+                'key' => 'followers',
+                'label' => 'Followers',
+                'type' => 'number',
+            ],
+            [
+                'key' => 'status',
+                'label' => 'Status',
+                'type' => 'select',
+                'options' => $statuses,
+            ],
+            [
+                'key' => 'application',
+                'label' => 'Application',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'last_updated',
+                'label' => 'Last Updated',
+                'type' => 'date',
+            ],
+            [
+                'key' => 'added_on',
+                'label' => 'Added on',
+                'type' => 'date',
+            ],
+            [
+                'key' => 'current_city',
+                'label' => 'Current City',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'enquiry_email',
+                'label' => 'Enquiry Email',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'in_queue',
+                'label' => 'In Queue',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'preferred_intake',
+                'label' => 'Preferred Intake',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'preferred_office',
+                'label' => 'Preferred Office',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'rating',
+                'label' => 'Rating',
+                'type' => 'number',
+            ],
+            [
+                'key' => 'visa_expiry_date',
+                'label' => 'Visa Expiry date',
+                'type' => 'date',
+            ],
+            // Additional existing database fields
+            [
+                'key' => 'email',
+                'label' => 'Email',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'priority',
+                'label' => 'Priority',
+                'type' => 'number',
+            ],
+            [
+                'key' => 'created_date',
+                'label' => 'Created Date',
+                'type' => 'date',
+            ],
+            [
+                'key' => 'assignee',
+                'label' => 'Assignee',
+                'type' => 'select',
+                'options' => $assignees,
+            ],
+            [
+                'key' => 'branch',
+                'label' => 'Branch',
+                'type' => 'select',
+                'options' => $branches,
+            ],
+        ];
+    }
 }

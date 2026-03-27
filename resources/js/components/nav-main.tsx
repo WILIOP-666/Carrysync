@@ -38,10 +38,9 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                 // ----------------------------
                 if (isGroup(item)) {
                     return (
-                        <Collapsible
-                            key={item.title}
-                            className="group/collapsible">
-                            <SidebarMenuItem>
+                        <SidebarMenuItem key={item.title} className="w-full">
+                            <Collapsible
+                                className="group/collapsible w-full">
                                 <CollapsibleTrigger asChild>
                                     <SidebarMenuButton
                                         className={cn(
@@ -95,8 +94,8 @@ export function NavMain({ items }: { items: (NavItem | NavGroup)[] }) {
                                         ))}
                                     </SidebarMenuSub>
                                 </CollapsibleContent>
-                            </SidebarMenuItem>
-                        </Collapsible>
+                            </Collapsible>
+                        </SidebarMenuItem>
                     );
                 }
 

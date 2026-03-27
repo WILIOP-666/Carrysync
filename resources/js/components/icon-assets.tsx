@@ -10,6 +10,7 @@ export function IconAssets({ name, className }: IconAssetsProps) {
         <img
             src={`/Assets/${name}.svg`}
             alt={name}
+            aria-hidden="true"
             className={cn("w-5 h-5 object-contain", className)}
         />
     );

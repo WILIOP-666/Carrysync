@@ -197,7 +197,7 @@ function PermissionsContent({ roles, allPermissions, branches = [] }: PageProps)
             if (i < totalPages && i > 1) range.push(i);
         }
         range.push(totalPages);
-        for (let i of range) {
+        for (const i of range) {
             if (l) {
                 if (i - l === 2) rangeWithDots.push(l + 1);
                 else if (i - l !== 1) rangeWithDots.push('...');

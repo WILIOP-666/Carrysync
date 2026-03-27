@@ -13,11 +13,15 @@ class EducationBackground extends Model
         return $this->belongsTo(DegreeLevel::class, 'degree_level_id');
     }
 
-    public function institution(): BelongsTo {
-        return $this->belongsTo(Institution::class, 'institution_id');
-    }
-
     public function subjectArea(): BelongsTo {
         return $this->belongsTo(SubjectArea::class, 'subject_area_id');
+    }
+
+    public function subject(): BelongsTo {
+        return $this->belongsTo(Subject::class, 'subject_id');
+    }
+
+    public function scoreType(): BelongsTo {
+        return $this->belongsTo(ScoreType::class, 'score_type_id');
     }
 }

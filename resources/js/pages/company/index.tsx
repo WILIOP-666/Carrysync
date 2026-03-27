@@ -34,6 +34,7 @@ interface Props {
 export default function Company({ branches, myBranch, headOfficeBranch }: Props) {
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [addDialogOpen, setAddDialogOpen] = useState(false);
+    const [addDialogVersion, setAddDialogVersion] = useState(0);
     const [selectedBranch, setSelectedBranch] = useState<Branch | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -118,6 +119,7 @@ export default function Company({ branches, myBranch, headOfficeBranch }: Props)
 
     const handleAddBranch = () => {
         setSelectedBranch(null);
+        setAddDialogVersion((current) => current + 1);
         setAddDialogOpen(true);
     };
 
@@ -259,6 +261,7 @@ export default function Company({ branches, myBranch, headOfficeBranch }: Props)
             />
 
             <AddBranchDialog
+                key={`add-branch-dialog-${addDialogVersion}`}
                 open={addDialogOpen}
                 onOpenChange={setAddDialogOpen}
                 onSave={handleSaveNewBranch}

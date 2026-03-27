@@ -13,13 +13,13 @@ import { Loader2, Save } from 'lucide-react';
 
 // ── Badge colour map (mirrors EditUserModal / UserTeamController) ──────────────
 const badgeStyles: Record<string, string> = {
-    green:  'bg-emerald-50  text-emerald-700  border border-emerald-200',
-    red:    'bg-red-50      text-red-700      border border-red-200',
-    yellow: 'bg-amber-50   text-amber-700    border border-amber-200',
-    orange: 'bg-orange-50  text-orange-700   border border-orange-200',
-    blue:   'bg-blue-50    text-blue-700     border border-blue-200',
-    purple: 'bg-purple-50  text-purple-700   border border-purple-200',
-    gray:   'bg-gray-100   text-gray-600     border border-gray-200',
+    green:  'bg-crm-success-25 text-crm-success-600 border border-crm-success-100',
+    red:    'bg-crm-danger-25 text-crm-danger-600 border border-crm-danger-100',
+    yellow: 'bg-crm-warning-25 text-crm-warning-600 border border-crm-warning-100',
+    orange: 'bg-orange-50 text-orange-700 border border-orange-200',
+    blue:   'bg-crm-hover-table-selection text-crm-primary-normal border border-crm-stroke-hard',
+    purple: 'bg-purple-50 text-purple-700 border border-purple-200',
+    gray:   'bg-crm-grey-input text-crm-grey-h2 border border-crm-stroke-light',
 };
 
 const roleColour = (roleName: string): string => {
@@ -32,6 +32,18 @@ const roleColour = (roleName: string): string => {
         case 'staff': return 'blue';
         case 'editor': return 'purple';
         case 'viewer': return 'yellow';
+        default: return 'gray';
+    }
+};
+
+const branchColour = (branchName: string): string => {
+    switch (branchName.toLowerCase()) {
+        case 'head office': return 'gray';
+        case 'kathmandu': return 'blue';
+        case 'pokhara': return 'gray';
+        case 'nepalgunj': return 'green';
+        case 'home branch': return 'orange';
+        case 'birgunj': return 'orange';
         default: return 'gray';
     }
 };
@@ -68,24 +80,32 @@ interface ProfileEditFormProps {
 
 // ── Component ─────────────────────────────────────────────────────────────────
 export default function ProfileEditForm({ user, roles, branches }: ProfileEditFormProps) {
-    const { data, setData, put, processing, errors, isDirty, reset } = useForm({
+    const { data, setData, put, processing, errors, isDirty, setDefaults } = useForm({
         name:             user.name,
         email:            user.email,
         title:            user.title,
-        role_id:          String(user.role_id ?? ''),
-        office_branch_id: String(user.branch_id ?? ''),
+        role:             roles.find((r) => r.role_id === user.role_id)?.role_name || '',
+        branch:           branches.find((b) => b.office_branch_id === user.branch_id)?.office_name || '',
         status:           user.status,
     });
+
+    React.useEffect(() => {
+        setDefaults({
+            name:             user.name,
+            email:            user.email,
+            title:            user.title,
+            role:             roles.find((r) => r.role_id === user.role_id)?.role_name || '',
+            branch:           branches.find((b) => b.office_branch_id === user.branch_id)?.office_name || '',
+            status:           user.status,
+        });
+    }, [user, roles, branches, setDefaults]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         put(`/users/${user.id}`, {
-            onSuccess: () => reset(),
+            preserveScroll: true,
         });
     };
-
-    // Derive selected role name for the trigger badge
-    const selectedRole = roles.find((r) => String(r.role_id) === data.role_id);
 
     return (
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -109,17 +129,16 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                 {/* Email */}
                 <div className="flex flex-col gap-1.5">
                     <Label htmlFor="profile_email" className="text-xs text-gray-500">
-                        Email Address <span className="text-red-500">*</span>
+                        Email Address
                     </Label>
                     <Input
                         id="profile_email"
                         type="email"
                         value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
-                        className={errors.email ? 'border-red-500' : ''}
                         placeholder="user@example.com"
+                        disabled
+                        className="disabled:opacity-100"
                     />
-                    {errors.email && <p className="text-xs text-red-500">{errors.email}</p>}
                 </div>
 
                 {/* Title / Position */}
@@ -141,13 +160,13 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                     <Label className="text-xs text-gray-500">
                         Role <span className="text-red-500">*</span>
                     </Label>
-                    <Select value={data.role_id} onValueChange={(v) => setData('role_id', v)}>
-                        <SelectTrigger className={errors.role_id ? 'border-red-500' : ''}>
+                    <Select value={data.role} onValueChange={(v) => setData('role', v)}>
+                        <SelectTrigger className={errors.role ? 'border-red-500' : ''}>
                             <div className="flex items-center gap-1">
-                                {selectedRole ? (
+                                {data.role ? (
                                     <Badge
-                                        label={selectedRole.role_name}
-                                        colour={roleColour(selectedRole.role_name)}
+                                        label={data.role}
+                                        colour={roleColour(data.role)}
                                     />
                                 ) : (
                                     <span className="text-gray-400 text-sm">Select role</span>
@@ -156,36 +175,38 @@ export default function ProfileEditForm({ user, roles, branches }: ProfileEditFo
                         </SelectTrigger>
                         <SelectContent>
                             {roles.map((role) => (
-                                <SelectItem key={role.role_id} value={String(role.role_id)}>
+                                <SelectItem key={role.role_id} value={role.role_name}>
                                     <Badge label={role.role_name} colour={roleColour(role.role_name)} />
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    {errors.role_id && <p className="text-xs text-red-500">{errors.role_id}</p>}
+                    {errors.role && <p className="text-xs text-red-500">{errors.role}</p>}
                 </div>
 
                 {/* Branch */}
                 <div className="flex flex-col gap-1.5">
                     <Label className="text-xs text-gray-500">Branch</Label>
-                    <Select value={data.office_branch_id} onValueChange={(v) => setData('office_branch_id', v)}>
+                    <Select value={data.branch} onValueChange={(v) => setData('branch', v)}>
                         <SelectTrigger>
                             <div className="flex items-center gap-1">
-                                {branches.find((b) => String(b.office_branch_id) === data.office_branch_id)?.office_name
-                                    ? <span className="text-sm text-gray-700">{branches.find((b) => String(b.office_branch_id) === data.office_branch_id)?.office_name}</span>
-                                    : <span className="text-gray-400 text-sm">Select branch</span>
+                                {data.branch ?
+                                    <Badge
+                                    label={data.branch}
+                                    colour={branchColour(data.branch)}
+                                    /> : <span className="text-gray-400 text-sm">Select branch</span>
                                 }
                             </div>
                         </SelectTrigger>
                         <SelectContent>
                             {branches.map((b) => (
-                                <SelectItem key={b.office_branch_id} value={String(b.office_branch_id)}>
-                                    {b.office_name}
+                                <SelectItem key={b.office_branch_id} value={b.office_name}>
+                                    <Badge label={b.office_name} colour={branchColour(b.office_name)} />
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    {errors.office_branch_id && <p className="text-xs text-red-500">{errors.office_branch_id}</p>}
+                    {errors.branch && <p className="text-xs text-red-500">{errors.branch}</p>}
                 </div>
 
                 {/* Status — badge pills in trigger + options */}

@@ -13,68 +13,67 @@ class RolePermissionSeeder extends Seeder
      */
     public function run(): void
     {
-        // 1. Super Admin: All Permissions (Unrestricted)
+        // 1. Definisikan slug resource berdasarkan gambar
+        // Halaman yang bisa diakses oleh "ALL"
+        $allRolesResources = [
+            'client', 'service', 'partner', 'product', 'application', 'task', 'report', // CRM
+            'company' // Settings
+        ];
+
+        // Halaman yang bisa diakses oleh "SUPER ADMIN, ADMIN, MANAGER"
+        $managerResources = array_merge($allRolesResources, [
+            'account', // CRM
+            'users'    // Settings
+        ]);
+
+        // Halaman yang bisa diakses oleh "SUPER ADMIN, ADMIN"
+        $adminResources = array_merge($managerResources, [
+            'team_user', 'team_permission', // CRM
+            'manage_tags', 'services', 'workflows', 'templates', 'accounts', 'email', 'subscription', 'import_files', 'custom_field', 'advance_automation', 'api_integration' // Settings
+        ]);
+
+        // 2. Ambil semua Role dari database
         $superAdmin = Role::where('role_name', 'Super Admin')->first();
+        $admin      = Role::where('role_name', 'Admin')->first();
+        $manager    = Role::where('role_name', 'Manager')->first();
+        
+        // Asumsi "ALL" mencakup role operasional lainnya di database Anda
+        $otherRoles = Role::whereNotIn('role_name', ['Super Admin', 'Admin', 'Manager'])->get();
+
+        // 3. Helper untuk mendapatkan ID Permission (CRUD penuh) berdasarkan daftar resource
+        $getPermissionIds = function (array $resources) {
+            $actions = ['read', 'create', 'update', 'delete'];
+            $permissionNames = [];
+            
+            foreach ($resources as $resource) {
+                foreach ($actions as $action) {
+                    $permissionNames[] = "{$resource}.{$action}";
+                }
+            }
+            
+            return Permission::whereIn('permission_name', $permissionNames)->pluck('id');
+        };
+
+        // 4. Assign Permissions ke masing-masing Role
         if ($superAdmin) {
-            $allPermissions = Permission::all();
-            $superAdmin->permissions()->sync($allPermissions);
-            $this->command->info('Super Admin permissions granted (ALL).');
+            $superAdmin->permissions()->sync($getPermissionIds($adminResources));
+            $this->command->info('Super Admin permissions granted.');
         }
 
-        // 2. Admin: All Permissions EXCEPT Permission Management (System Safety)
-        $admin = Role::where('role_name', 'Admin')->first();
         if ($admin) {
-            $adminPermissions = Permission::where('resource', '!=', 'permission')->get();
-            $admin->permissions()->sync($adminPermissions);
-            $this->command->info('Admin permissions granted (All except Permission Management).');
+            $admin->permissions()->sync($getPermissionIds($adminResources));
+            $this->command->info('Admin permissions granted.');
         }
 
-        // 3. Manager: Read, Create, Update (No Delete)
-        $manager = Role::where('role_name', 'Manager')->first();
         if ($manager) {
-            $managerPermissions = Permission::whereIn('action', ['read', 'create', 'update'])
-                ->where('resource', '!=', 'permission') // Cannot manage permissions
-                ->get();
-            $manager->permissions()->sync($managerPermissions);
-            $this->command->info('Manager permissions granted (Read/Create/Update, No Delete).');
+            $manager->permissions()->sync($getPermissionIds($managerResources));
+            $this->command->info('Manager permissions granted.');
         }
 
-        // 4. Agent: Read & Update (Day-to-day operations)
-        $agent = Role::where('role_name', 'Agent')->first();
-        if ($agent) {
-            $agentPermissions = Permission::whereIn('action', ['read', 'update'])
-                ->whereNotIn('resource', ['permission', 'user', 'application', 'master_category']) // Operational only
-                ->get();
-            $agent->permissions()->sync($agentPermissions);
-            $this->command->info('Agent permissions granted (Read/Update operational).');
-        }
-
-        // 5. Editor: Read, Create, Update, Delete (Content Management)
-        $editor = Role::where('role_name', 'Editor')->first();
-        if ($editor) {
-            $editorPermissions = Permission::whereIn('action', ['read', 'create', 'update', 'delete'])
-                ->whereNotIn('resource', ['permission', 'user', 'application', 'master_category', 'finance']) // Content only
-                ->get();
-            $editor->permissions()->sync($editorPermissions);
-            $this->command->info('Editor permissions granted (CRUD on Content).');
-        }
-
-        // 6. Staff: Read & Create (Basic Input)
-        $staff = Role::where('role_name', 'Staff')->first();
-        if ($staff) {
-            $staffPermissions = Permission::whereIn('action', ['read', 'create'])
-                ->whereNotIn('resource', ['permission', 'user', 'application', 'master_category'])
-                ->get();
-            $staff->permissions()->sync($staffPermissions);
-            $this->command->info('Staff permissions granted (Read/Create).');
-        }
-
-        // 7. Viewer: Read Only
-        $viewer = Role::where('role_name', 'Viewer')->first();
-        if ($viewer) {
-            $readPermissions = Permission::where('action', 'read')->get();
-            $viewer->permissions()->sync($readPermissions);
-            $this->command->info('Viewer permissions granted (Read Only).');
+        // Assign untuk "ALL" (Role lainnya seperti Agent, Editor, Staff, Viewer)
+        foreach ($otherRoles as $role) {
+            $role->permissions()->sync($getPermissionIds($allRolesResources));
+            $this->command->info("{$role->role_name} permissions granted (ALL Resources).");
         }
     }
 }

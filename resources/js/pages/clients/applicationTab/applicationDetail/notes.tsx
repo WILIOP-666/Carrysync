@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Plus, Search, Star, Edit2, Trash2, Pin } from 'lucide-react';
 import { Skeleton } from '@mui/material';
+import { Button } from '@/components/ui/button';
 import { useConfirmation } from '@/contexts/ConfirmationContext';
 import { useNotification } from '@/contexts/NotificationContext';
 import CreateNoteModal from '../../../../components/client/applicationComponent/applicationDetailComponent/notesComponent/createNotesModal';
@@ -39,6 +40,16 @@ export default function Notes({ applicationId }: NotesProps) {
 
     useEffect(() => {
         fetchNotes();
+
+        const handleActivityUpdate = () => {
+            fetchNotes();
+        };
+
+        window.addEventListener('activityCreated', handleActivityUpdate);
+
+        return () => {
+            window.removeEventListener('activityCreated', handleActivityUpdate);
+        };
     }, [applicationId]);
 
     const fetchNotes = async () => {
@@ -56,11 +67,26 @@ export default function Notes({ applicationId }: NotesProps) {
     };
 
     const handleTogglePin = async (noteId: string) => {
+        // Optimistic UI update
+        setNotes(currentNotes =>
+            currentNotes.map(n =>
+                n.id === noteId ? { ...n, isPinned: !n.isPinned } : n
+            )
+        );
         try {
             await axios.post(`/client-applications/${applicationId}/notes/${noteId}/toggle-pin`);
-            fetchNotes();
-            showNotification('success', 'Note pin status updated');
+            // Refresh notes data silently in the background
+            const response = await axios.get(`/client-applications/${applicationId}/notes`);
+            setNotes(response.data.notes);
+            setCategories(['all', ...response.data.categories]);
+            setStats(response.data.stats);
         } catch (error) {
+            // Revert on failure
+            setNotes(currentNotes =>
+                currentNotes.map(n =>
+                    n.id === noteId ? { ...n, isPinned: !n.isPinned } : n
+                )
+            );
             console.error('Error toggling pin:', error);
             showNotification('error', 'Failed to update pin status');
         }
@@ -146,13 +172,13 @@ export default function Notes({ applicationId }: NotesProps) {
                         Keep track of important information and updates
                     </p>
                 </div>
-                <button
+                <Button
                     onClick={() => setShowNewNoteModal(true)}
-                    className="flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-700"
+                    className="flex items-center gap-2 bg-crm-primary-normal text-white hover:bg-crm-primary-normal/90"
                 >
                     <Plus size={16} />
                     New Note
-                </button>
+                </Button>
             </div>
 
             {/* Search and Filter */}
@@ -281,7 +307,16 @@ export default function Notes({ applicationId }: NotesProps) {
                         fetchNotes();
                         showNotification('success', 'Note created successfully');
                     }}
-                    categories={categories.filter(c => c !== 'all')}
+                    categories={Array.from(new Set([
+                        'General',
+                        'Meeting Notes',
+                        'Document Review',
+                        'Finance',
+                        'Application',
+                        'Requirements',
+                        'Communication',
+                        ...categories.filter(c => c !== 'all')
+                    ]))}
                 />
             )}
 
@@ -295,7 +330,16 @@ export default function Notes({ applicationId }: NotesProps) {
                         fetchNotes();
                         showNotification('success', 'Note updated successfully');
                     }}
-                    categories={categories.filter(c => c !== 'all')}
+                    categories={Array.from(new Set([
+                        'General',
+                        'Meeting Notes',
+                        'Document Review',
+                        'Finance',
+                        'Application',
+                        'Requirements',
+                        'Communication',
+                        ...categories.filter(c => c !== 'all')
+                    ]))}
                 />
             )}
         </div>
@@ -314,6 +358,40 @@ interface NoteCardProps {
 }
 
 function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAvatarColor }: NoteCardProps) {
+    const [showFull, setShowFull] = useState(false);
+    const [canExpand, setCanExpand] = useState(false);
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (contentRef.current && !showFull) {
+            const isOverflowing = contentRef.current.scrollHeight > contentRef.current.clientHeight;
+            setCanExpand(isOverflowing);
+        }
+    }, [note.content, showFull]);
+
+    const renderContent = () => (
+        <div className="mb-3">
+            <div
+                ref={contentRef}
+                onClick={() => {
+                    if (!showFull && canExpand) setShowFull(true);
+                }}
+                title={!showFull && canExpand ? "Click to expand" : undefined}
+                className={`text-sm text-gray-700 note-content transition-all duration-300 ${!showFull ? `line-clamp-1 cursor-pointer ${isPinned ? 'w-full' : 'w-[50%]'} **:text-left!` : ''}`}
+                style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
+                dangerouslySetInnerHTML={{ __html: note.content }}
+            />
+            {(canExpand || showFull) && (
+                <button 
+                    onClick={(e) => { e.stopPropagation(); setShowFull(!showFull); }} 
+                    className="mt-1 text-xs font-semibold text-crm-blue-normal hover:underline transition-all"
+                >
+                    {showFull ? 'See less' : 'See more'}
+                </button>
+            )}
+        </div>
+    );
+
     if (isPinned) {
         return (
             <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 transition-shadow hover:shadow-md">
@@ -331,10 +409,7 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
                         <Star size={16} fill="currentColor" />
                     </button>
                 </div>
-                <div
-                    className="mb-3 line-clamp-3 text-sm text-gray-700 note-content"
-                    dangerouslySetInnerHTML={{ __html: note.content }}
-                />
+                {renderContent()}
                 <div className="mb-3 flex flex-wrap gap-1.5">
                     {note.tags.map((tag) => (
                         <span key={tag} className="rounded-full border border-yellow-300 bg-white px-2 py-0.5 text-xs text-gray-600">
@@ -411,10 +486,7 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
                             </button>
                         </div>
                     </div>
-                    <div
-                        className="mb-3 text-sm text-gray-700 note-content"
-                        dangerouslySetInnerHTML={{ __html: note.content }}
-                    />
+                    {renderContent()}
                     <div className="flex items-center gap-2">
                         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
                             {note.category}

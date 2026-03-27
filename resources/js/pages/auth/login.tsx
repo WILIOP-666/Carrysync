@@ -11,6 +11,8 @@ import auth from '@/routes/auth';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import { Form, Head } from '@inertiajs/react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
 
 interface LoginProps {
     status?: string;
@@ -23,6 +25,9 @@ export default function Login({
     canResetPassword,
     canRegister,
 }: LoginProps) {
+    // State untuk mengatur visibility password
+    const [showPassword, setShowPassword] = useState(false);
+
     return (
         <AuthLayout
             title="Welcome to CRM Interlace Studies!"
@@ -56,6 +61,7 @@ export default function Login({
                                     focus-visible:ring-white/20
                                     w-full
                                 "
+                                aria-invalid={!!errors.email}
                             />
                             <InputError message={errors.email} />
                         </div>
@@ -75,15 +81,31 @@ export default function Login({
                                 )}
                             </div>
 
-                            <Input
-                                id="password"
-                                type="password"
-                                name="password"
-                                required
-                                autoComplete="current-password"
-                                placeholder="Password"
-                                className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-white/20"
-                            />
+                            {/* Wrapper relative untuk posisi icon mata */}
+                            <div className="relative">
+                                <Input
+                                    id="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    name="password"
+                                    required
+                                    autoComplete="current-password"
+                                    placeholder="Password"
+                                    className="bg-neutral-900 border-neutral-800 text-white placeholder:text-gray-500 focus-visible:ring-2 focus-visible:ring-white/20 w-full pr-10"
+                                    aria-invalid={!!errors.password}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white focus:outline-none"
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                >
+                                    {showPassword ? (
+                                        <Eye className="h-4 w-4" />
+                                    ) : (
+                                        <EyeOff className="h-4 w-4" />
+                                    )}
+                                </button>
+                            </div>
                             <InputError message={errors.password} />
                         </div>
 
@@ -96,7 +118,7 @@ export default function Login({
                             />
                             <Label
                                 htmlFor="remember"
-                                className="text-sm text-gray-300"
+                                className="text-sm text-gray-300 cursor-pointer"
                             >
                                 Remember me
                             </Label>
@@ -155,7 +177,7 @@ export default function Login({
                             type="button"
                             className="w-full bg-transparent border-neutral-800 hover:border-neutral-700 hover:bg-neutral-900 hover:text-white text-white flex gap-3 items-center justify-center py-6"
                             onClick={() => window.location.href = auth.microsoft.redirect().url}>
-                            <svg className="h-5 w-5" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg">
+                            <svg className="h-5 w-5" viewBox="0 0 23 23" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                 <path fill="#f3f3f3" d="M0 0h11v11H0z"/>
                                 <path fill="#f3f3f3" d="M12 0h11v11H12z"/>
                                 <path fill="#f3f3f3" d="M0 12h11v11H0z"/>

@@ -86,6 +86,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
     yellow: "bg-crm-warning-25 text-crm-warning-600 border border-crm-warning-100",
     blue: "bg-crm-hover-table-selection text-crm-primary-normal border border-crm-stroke-hard",
     gray: "bg-crm-grey-input text-crm-grey-h2 border border-crm-stroke-light",
+    purple: "bg-crm-purple-25 text-crm-purple-600 border border-crm-purple-100",
   };
 
   const statusColorMap: Record<string, string> = {
@@ -381,7 +382,7 @@ export default function Users({ users, roles: initialRoles, branches: initialBra
 
   // Helper to prevent TypeScript error on route() if Ziggy is used
   // declare function route(name: string, params?: any): string;
-  
+
   const handleViewUser = (user: any) => {
     if (!user || !user.id) return;
     // Using named route is more robust
