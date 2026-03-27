@@ -99,27 +99,20 @@ export default function AddApplicationModal({
     }, [open]);
 
     useEffect(() => {
-    const product = products.find(
-        (p) => String(p.id) === data.product_id
-    );
+        const product = products.find((p) => String(p.id) === data.product_id);
 
-    if (product) {
-        const partner = partners.find(
-            (p) => p.id === product.partner_id
-        );
+        if (product) {
+            const partner = partners.find((p) => p.id === product.partner_id);
 
-        if (partner) {
-            setData(
-                'application_name',
-                `${product.name}`
-            );
+            if (partner) {
+                setData('application_name', `${product.name}`);
+            }
         }
-    }
-}, [data.product_id]);
+    }, [data.product_id]);
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
-        //console.log('DATA DIKIRIM:', data);
+
         post('/client-applications', {
             onSuccess: () => {
                 reset();
@@ -134,6 +127,8 @@ export default function AddApplicationModal({
         setData('started_date', today());
         onOpenChange(false);
     };
+
+    const dateInputRef = useRef<HTMLInputElement>(null);
 
     return (
         <>
@@ -397,11 +392,17 @@ export default function AddApplicationModal({
                                     Started Date
                                 </label>
                                 <div className="flex flex-col gap-2">
-                                    <div className="relative flex flex-col">
-                                        <Calendar className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-crm-grey-h4" />
+                                    <div
+                                        className="relative flex cursor-pointer flex-col"
+                                        onClick={() => {
+                                            dateInputRef.current?.showPicker(); // buka date picker dari mana aja diklik
+                                        }}
+                                    >
+                                        <Calendar className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-crm-grey-h4" />
                                         <Input
+                                            ref={dateInputRef}
                                             id="started_date"
-                                            type="date"
+                                            type="date" 
                                             value={data.started_date}
                                             onChange={(e) =>
                                                 setData(
@@ -409,12 +410,12 @@ export default function AddApplicationModal({
                                                     e.target.value,
                                                 )
                                             }
-                                            className="border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1 placeholder:text-crm-grey-h5 focus-visible:border-crm-primary-normal focus-visible:ring-crm-primary-normal/20"
+                                            className="cursor-pointer border-crm-stroke-hard bg-crm-grey-light-input pl-10 text-crm-grey-h1"
                                         />
                                     </div>
 
                                     <h1 className="text-sm text-crm-grey-h5">
-                                        DD/MM/YYYY
+                                        MM/DD/YYYY
                                     </h1>
                                 </div>
                                 {errors.started_date && (
