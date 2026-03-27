@@ -17,12 +17,13 @@ import { Calendar, Clock, HelpCircle, X } from 'lucide-react';
 
 interface AddTaskModalProps {
     applicationId: string;
-    stageId: number;
-    stageTitle: string;
+    stageId?: number;
+    stageTitle?: string;
     users: any[];
     open: boolean;
     onClose: () => void;
     onSuccess: () => void;
+    routePrefix?: string;
 }
 
 // ── Field wrapper ─────────────────────────────────────────────────────────────
@@ -66,6 +67,7 @@ export default function AddTaskModal({
     open,
     onClose,
     onSuccess,
+    routePrefix,
 }: AddTaskModalProps) {
     const { showNotification } = useNotification();
     const [loading, setLoading]                     = useState(false);
@@ -113,7 +115,7 @@ export default function AddTaskModal({
             const formData = new FormData();
             formData.append('title', title);
             formData.append('category', category);
-            formData.append('stage_id', stageId.toString());
+            if (stageId) formData.append('stage_id', stageId.toString());
             if (assigneeId && assigneeId !== 'unassigned') formData.append('assignee_id', assigneeId);
             if (priority) formData.append('priority', priority);
             if (dueDate) formData.append('duedate', dueDate);
@@ -122,7 +124,11 @@ export default function AddTaskModal({
             selectedFollowers.forEach((f, i) => formData.append(`followers[${i}]`, f.id));
             files.forEach((file, i) => formData.append(`attachments[${i}]`, file));
 
-            await axios.post(`/client-applications/${applicationId}/tasks`, formData, {
+            const endpoint = routePrefix
+                ? `/${routePrefix}/${applicationId}/tasks`
+                : `/client-applications/${applicationId}/tasks`;
+
+            await axios.post(endpoint, formData, {
                 headers: { 'Content-Type': 'multipart/form-data' },
             });
 

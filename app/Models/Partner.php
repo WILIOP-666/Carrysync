@@ -83,5 +83,10 @@ class Partner extends Model
     public function contacts()
     {
         return $this->hasMany(PartnerContact::class, 'partner_id', 'partner_id');
-    }   
+    }  
+
+    public function tasks()
+    {
+        return $this->hasMany(Task::class, 'partner_id', 'partner_id');
+    }
 }

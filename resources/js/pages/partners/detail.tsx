@@ -117,6 +117,7 @@ interface PageProps {
   invoices?: Invoice[];
   conversations?: Conversation[];
   tasks?: Task[];
+  assigneeOptions: Array<{ value: string; label: string; avatar?: string }>;
   otherInformation?: OtherInfo[];
   promotions?: Promotion[];
   [key: string]: unknown;
@@ -217,6 +218,7 @@ function TabContent({
   conversations,
   tasks,
   otherInformation,
+  assigneeOptions,
   promotions,
 }: {
   activeTab: string;
@@ -240,6 +242,7 @@ function TabContent({
   invoices: Invoice[];
   conversations: Conversation[];
   tasks: Task[];
+  assigneeOptions: Array<{ value: string; label: string; avatar?: string }>;
   otherInformation?: OtherInfo[];
   promotions?: Promotion[];
 }) {
@@ -311,7 +314,7 @@ function TabContent({
     return <ConversationsTab conversations={conversations} partnerId={partnerId} />;
   }
   if (activeTab === "Tasks") {
-    return <TasksTab tasks={tasks} partnerId={partnerId} />;
+    return <TasksTab tasks={tasks} partnerId={partnerId} assigneeOptions={assigneeOptions} />;
   }
   if (activeTab === "Other Information") {
     return <OtherInformationTab items={otherInformation} partnerId={partnerId} />;
@@ -339,6 +342,7 @@ export default function show() {
   const invoices: Invoice[] = (props.invoices as Invoice[]) ?? [];
   const conversations: Conversation[] = (props.conversations as Conversation[]) ?? [];
   const tasks: Task[] = (props.tasks as Task[]) ?? [];
+  const assigneeOptions = (props.assigneeOptions as Array<{ value: string; label: string; avatar?: string }>) ?? [];
   const otherInformation: OtherInfo[] = (props.otherInformation as OtherInfo[]) ?? [];
   const promosion: Promotion[] = (props.promosion as Promotion[]) ?? [];
   const [activeTab, setActiveTab] = useState("Applications");
@@ -390,6 +394,7 @@ export default function show() {
             invoices={invoices}
             conversations={conversations}
             tasks={tasks}
+            assigneeOptions={assigneeOptions}
             otherInformation={otherInformation}
           />
         </div>

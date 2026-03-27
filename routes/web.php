@@ -114,6 +114,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{partner}/appointments/{appointment}', 'updateAppointment')->name('appointments.update');
         Route::post('/{partner}/appointments/{appointment}/follow-up', 'storeFollowUp')->name('appointments.follow-up');
         Route::delete('/{partner}/appointments/{appointment}', 'destroyAppointment')->name('appointments.destroy');
+        Route::post('/{partner}/tasks', 'storeTask')->name('tasks.store');
+        Route::put('/{partner}/tasks/{task}', 'updateTask')->name('tasks.update');
+        Route::delete('/{partner}/tasks/{task}', 'destroyTask')->name('tasks.destroy');
     });
 
     Route::prefix('products')->controller(ProductController::class)->name('products.')->group(function () {
