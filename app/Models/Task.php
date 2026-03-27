@@ -21,6 +21,7 @@ class Task extends Model
     protected $fillable = [
         'application_id',
         'stage_id',
+        'partner_id',
         'title',
         'category',
         'assignee_id',

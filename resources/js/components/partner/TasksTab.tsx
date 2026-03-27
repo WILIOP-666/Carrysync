@@ -1,6 +1,7 @@
 // components/partner/TasksTab.tsx
 import { useState, useMemo } from "react";
 import { Plus, ChevronDown, FileText } from "lucide-react";
+import { router } from '@inertiajs/react';
 import Pagination from "@/components/ui/pagination";
 import AddTaskModal from "@/components/partner/AddTaskModal";
 import {
@@ -187,8 +188,9 @@ function TaskModal({
             onClose={onClose}
             onSuccess={onSuccess}
             applicationId={String(partnerId)}
-            stageId={0}
+            stageId={undefined}
             stageTitle=""
+            routePrefix="partners"
             users={assigneeOptions.map((o) => ({ id: o.value, name: o.label, avatar: o.avatar }))}
         />
     );
@@ -212,7 +214,7 @@ export function TasksTab({
 
     const openModal = () => setShowAddModal(true);
     const closeModal = () => setShowAddModal(false);
-    const handleSuccess = () => { closeModal(); onAddTask?.(); };
+    const handleSuccess = () => { closeModal(); router.reload({ only: ['tasks'] }); };
 
     function handleSort(key: SortKey) {
         if (sortKey !== key) { setSortKey(key); setSortDir("asc"); }

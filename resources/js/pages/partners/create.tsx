@@ -221,7 +221,7 @@ export default function AddPartnerModal({
     masterCategories = [],
     partnerTypes = [],
 }: AddPartnerModalProps) {
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset, setError, clearErrors } = useForm({
         files: [] as File[],
         phone: '',
         currency: 'AUD',
@@ -257,6 +257,40 @@ export default function AddPartnerModal({
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
+        
+        clearErrors();
+        let hasFrontendError = false;
+
+        const primaryStateOptions = data.country ? State.getStatesOfCountry(data.country) : [];
+        if (primaryStateOptions.length > 0 && !data.state) {
+            setError('state', 'State is required for this country.');
+            hasFrontendError = true;
+        }
+
+        const primaryCityOptions = (data.country && data.state) ? City.getCitiesOfState(data.country, data.state) : [];
+        if (primaryCityOptions.length > 0 && !data.city) {
+            setError('city', 'City is required for this state.');
+            hasFrontendError = true;
+        }
+
+        data.branches.forEach((branch, index) => {
+            const bStateOptions = branch.country ? State.getStatesOfCountry(branch.country) : [];
+            if (bStateOptions.length > 0 && !branch.state) {
+                setError(`branches.${index}.state`, 'State is required.');
+                hasFrontendError = true;
+            }
+
+            const bCityOptions = (branch.country && branch.state) ? City.getCitiesOfState(branch.country, branch.state) : [];
+            if (bCityOptions.length > 0 && !branch.city) {
+                setError(`branches.${index}.city`, 'City is required.');
+                hasFrontendError = true;
+            }
+        });
+
+        if (hasFrontendError) {
+            return; 
+        }
+
         post('/partners', {
             onSuccess: () => { reset(); onOpenChange(false); },
             onError: (errs) => console.error('Form errors:', errs),
@@ -482,27 +516,27 @@ export default function AddPartnerModal({
                                     />
                                 </Field>
 
-                                {/* State */}
-                                <Field label="State" required error={errors.state}>
+                                {/* State - asterisk depends on options length */}
+                                <Field label="State" required={stateOptions.length > 0} error={errors.state}>
                                     <SearchableSelect
                                         value={data.state}
                                         options={stateOptions}
                                         onChange={(val) => setData({ ...data, state: val, city: '' })}
                                         onClear={() => setData({ ...data, state: '', city: '' })}
-                                        disabled={!data.country}
-                                        placeholder={data.country ? 'Select state' : 'Select country first'}
+                                        disabled={!data.country || stateOptions.length === 0}
+                                        placeholder={!data.country ? 'Select country first' : (stateOptions.length === 0 ? 'No states available' : 'Select state')}
                                     />
                                 </Field>
 
-                                {/* City */}
-                                <Field label="City" required error={errors.city}>
+                                {/* City - asterisk depends on options length */}
+                                <Field label="City" required={cityOptions.length > 0} error={errors.city}>
                                     <SearchableSelect
                                         value={data.city}
                                         options={cityOptions}
                                         onChange={(val) => setData('city', val)}
                                         onClear={() => setData('city', '')}
-                                        disabled={!data.state}
-                                        placeholder={data.state ? 'Select city' : 'Select state first'}
+                                        disabled={!data.state || cityOptions.length === 0}
+                                        placeholder={!data.state ? 'Select state first' : (cityOptions.length === 0 ? 'No cities available' : 'Select city')}
                                     />
                                 </Field>
                             </div>
@@ -537,8 +571,8 @@ export default function AddPartnerModal({
                                             searchPlaceholder="Search country..."
                                             inputStyle={{
                                                 width: '100%',
-                                                height: '40px',
-                                                fontSize: '14px',
+                                                height: '31px',
+                                                fontSize: '13px',
                                                 fontFamily: 'inherit',
                                                 color: 'var(--crm-grey-h1, #111827)',
                                                 backgroundColor: 'var(--crm-grey-light-input, #f9fafb)',
@@ -553,7 +587,7 @@ export default function AddPartnerModal({
                                                 border: '1px solid var(--crm-stroke-hard, #d1d5db)',
                                                 borderRight: 'none',
                                                 borderRadius: '6px 0 0 6px',
-                                                padding: '0 8px',
+                                                padding: '0 3px',
                                             }}
                                             dropdownStyle={{
                                                 fontFamily: 'inherit',
@@ -569,7 +603,7 @@ export default function AddPartnerModal({
                                                 borderRadius: '4px',
                                                 padding: '6px 8px',
                                                 width: 'calc(100% - 16px)',
-                                                margin: '4px 8px',
+                                                margin: '4px 4px',
                                             }}
                                         />
                                         <style>{`
@@ -685,7 +719,9 @@ export default function AddPartnerModal({
 
                                         <div className="grid grid-cols-3 gap-3">
                                             <div>
-                                                <Label>Country {index === 0 && <span className="text-red-500">*</span>}</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    Country <span className="text-red-500">*</span>
+                                                </Label>
                                                 <SearchableSelect
                                                     value={branch.country}
                                                     options={countryOptions}
@@ -700,14 +736,16 @@ export default function AddPartnerModal({
                                                 )}
                                             </div>
                                             <div>
-                                                <Label>State {index === 0 && <span className="text-red-500">*</span>}</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    State {branchStateOptions.length > 0 && <span className="text-red-500">*</span>}
+                                                </Label>
                                                 <SearchableSelect
                                                     value={branch.state}
                                                     options={branchStateOptions}
                                                     onChange={(val) => updateBranch(index, 'state', val)}
                                                     onClear={() => updateBranch(index, 'state', '')}
-                                                    disabled={!branch.country}
-                                                    placeholder={branch.country ? 'Select state' : 'Country first'}
+                                                    disabled={!branch.country || branchStateOptions.length === 0}
+                                                    placeholder={!branch.country ? 'Country first' : (branchStateOptions.length === 0 ? 'No states' : 'Select state')}
                                                 />
                                                 {errors[`branches.${index}.state`] && (
                                                     <p className="mt-1 text-sm text-crm-danger-400">
@@ -716,14 +754,16 @@ export default function AddPartnerModal({
                                                 )}
                                             </div>
                                             <div>
-                                                <Label>City {index === 0 && <span className="text-red-500">*</span>}</Label>
+                                                <Label className="flex items-center gap-1">
+                                                    City {branchCityOptions.length > 0 && <span className="text-red-500">*</span>}
+                                                </Label>
                                                 <SearchableSelect
                                                     value={branch.city}
                                                     options={branchCityOptions}
                                                     onChange={(val) => updateBranch(index, 'city', val)}
                                                     onClear={() => updateBranch(index, 'city', '')}
-                                                    disabled={!branch.state}
-                                                    placeholder={branch.state ? 'Select city' : 'State first'}
+                                                    disabled={!branch.state || branchCityOptions.length === 0}
+                                                    placeholder={!branch.state ? 'State first' : (branchCityOptions.length === 0 ? 'No cities' : 'Select city')}
                                                 />
                                                 {errors[`branches.${index}.city`] && (
                                                     <p className="mt-1 text-sm text-crm-danger-400">

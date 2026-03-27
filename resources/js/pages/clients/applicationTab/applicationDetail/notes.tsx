@@ -67,11 +67,26 @@ export default function Notes({ applicationId }: NotesProps) {
     };
 
     const handleTogglePin = async (noteId: string) => {
+        // Optimistic UI update
+        setNotes(currentNotes =>
+            currentNotes.map(n =>
+                n.id === noteId ? { ...n, isPinned: !n.isPinned } : n
+            )
+        );
         try {
             await axios.post(`/client-applications/${applicationId}/notes/${noteId}/toggle-pin`);
-            fetchNotes();
-            showNotification('success', 'Note pin status updated');
+            // Refresh notes data silently in the background
+            const response = await axios.get(`/client-applications/${applicationId}/notes`);
+            setNotes(response.data.notes);
+            setCategories(['all', ...response.data.categories]);
+            setStats(response.data.stats);
         } catch (error) {
+            // Revert on failure
+            setNotes(currentNotes =>
+                currentNotes.map(n =>
+                    n.id === noteId ? { ...n, isPinned: !n.isPinned } : n
+                )
+            );
             console.error('Error toggling pin:', error);
             showNotification('error', 'Failed to update pin status');
         }
@@ -292,7 +307,16 @@ export default function Notes({ applicationId }: NotesProps) {
                         fetchNotes();
                         showNotification('success', 'Note created successfully');
                     }}
-                    categories={categories.filter(c => c !== 'all')}
+                    categories={Array.from(new Set([
+                        'General',
+                        'Meeting Notes',
+                        'Document Review',
+                        'Finance',
+                        'Application',
+                        'Requirements',
+                        'Communication',
+                        ...categories.filter(c => c !== 'all')
+                    ]))}
                 />
             )}
 
@@ -306,7 +330,16 @@ export default function Notes({ applicationId }: NotesProps) {
                         fetchNotes();
                         showNotification('success', 'Note updated successfully');
                     }}
-                    categories={categories.filter(c => c !== 'all')}
+                    categories={Array.from(new Set([
+                        'General',
+                        'Meeting Notes',
+                        'Document Review',
+                        'Finance',
+                        'Application',
+                        'Requirements',
+                        'Communication',
+                        ...categories.filter(c => c !== 'all')
+                    ]))}
                 />
             )}
         </div>
@@ -344,7 +377,7 @@ function NoteCard({ note, index, isPinned, onTogglePin, onEdit, onDelete, getAva
                     if (!showFull && canExpand) setShowFull(true);
                 }}
                 title={!showFull && canExpand ? "Click to expand" : undefined}
-                className={`text-sm text-gray-700 note-content transition-all duration-300 ${!showFull ? 'line-clamp-1 cursor-pointer w-[50%]' : ''}`}
+                className={`text-sm text-gray-700 note-content transition-all duration-300 ${!showFull ? `line-clamp-1 cursor-pointer ${isPinned ? 'w-full' : 'w-[50%]'} **:text-left!` : ''}`}
                 style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}
                 dangerouslySetInnerHTML={{ __html: note.content }}
             />
