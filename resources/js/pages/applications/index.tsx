@@ -531,7 +531,6 @@ export default function ApplicationsIndexPage() {
                         <TableBody>
                             {pagedRows.map((application: Application) => 
 
-                            //console.log('Rendering application:', application); // Debug log
                             (
 
                                 <TableRow
