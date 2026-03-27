@@ -17,7 +17,7 @@ interface AddBranchDialogProps {
     onSave: (formData: BranchFormData) => void;
 }
 
-const initialFormData: BranchFormData = {
+const createInitialFormData = (): BranchFormData => ({
     files: [],
     office_name: '',
     website: '',
@@ -35,7 +35,7 @@ const initialFormData: BranchFormData = {
     zipcode: '',
     phones: [{ contact_type: '', phone_code: '', phone_number: '', is_prefered: true }],
     emails: [{ email_type: '', email_address: '', is_prefered: true }],
-};
+});
 
 export function AddBranchDialog({
     open,
