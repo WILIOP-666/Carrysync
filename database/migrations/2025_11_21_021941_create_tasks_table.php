@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('title');
             $table->string('category');
             $table->unsignedBigInteger('assignee_id')->nullable();
+            $table->unsignedBigInteger('partner_id')->nullable();
             $table->enum('priority', ['low','medium','high','urgent']);
             $table->enum('status', ['to_do', 'in_progress', 'in_review', 'completed'])->default('to_do');
             $table->dateTime('duedate')->nullable();
@@ -27,6 +28,7 @@ return new class extends Migration
             $table->foreignId('application_id')->nullable()->constrained('applications', 'application_id')->nullOnDelete();
             $table->foreignId('stage_id')->nullable()->constrained('workflow_stages', 'workflow_stage_id')->nullOnDelete();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreign('partner_id')->references('partner_id')->on('partners')->nullOnDelete();
             $table->softDeletes();
         });
     }
