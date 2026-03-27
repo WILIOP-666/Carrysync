@@ -123,6 +123,14 @@ class ApplicationController extends Controller
             },
             'startedDate'     => $app->started_date,
             'lastUpdatedDate' => $app->updated_at,
+            // Add ID fields for edit modal
+            'workflow_id'     => $app->workflow_id,
+            'product_id'      => $app->product_id,
+            'partner_id'      => $app->partner_id,
+            'client_id'       => $app->client_id,
+            'raw_status'      => $app->status,
+            'raw_started_date' => $app->started_date,
+            'sales_forecast'  => $app->sales_forecast,
         ]);
 
         return Inertia::render('applications/index', [

@@ -131,6 +131,8 @@ export default function EditApplicationModal({
         onOpenChange(false);
     };
 
+    //console.log(application)
+
     return (
         <>
             {/* ---------- Backdrop ---------- */}
