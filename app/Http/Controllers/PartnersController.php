@@ -444,10 +444,12 @@ class PartnersController extends Controller
                 'task_id'         => $t->task_id,
                 'task_name'       => $t->title,
                 'category'        => $t->category,
+                'assignee_id'     => (string) ($t->assignee_id ?? ''), 
                 'assignee_name'   => $t->assignee?->name ?? 'Unassigned',
                 'assignee_avatar' => $t->assignee?->avatar ?? null,
                 'priority'        => $t->priority,
                 'status'          => $t->status,
+                'description'     => $t->description ?? '',
                 'due_date'        => $t->duedate?->format('d M Y') ?? '—',
                 'attachments'     => $t->attachments->map(fn($a) => [
                     'name' => $a->file_name,

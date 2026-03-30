@@ -1,6 +1,7 @@
 // components/partner/TasksTab.tsx
 import { useState, useMemo } from "react";
 import { Plus, ChevronDown, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { router } from '@inertiajs/react';
 import Pagination from "@/components/ui/pagination";
 import AddTaskModal from "@/components/partner/AddTaskModal";
@@ -28,9 +29,11 @@ export interface Task {
     task_name: string;
     category: string;
     assignee_name: string;
+    assignee_id?: string;
     assignee_avatar?: string | null;
     priority: "low" | "medium" | "high" | "urgent";
     due_date: string;
+    description?: string;
     attachments?: TaskAttachment[];
     status: "in_review" | "in_progress" | "to_do" | "completed";
 }
@@ -135,7 +138,7 @@ function AddTaskRow({ onAdd }: { onAdd: (name: string) => void }) {
     if (editing) {
         return (
             <TableRow>
-                <TableCell colSpan={7}>
+                <TableCell colSpan={8}>
                     <input
                         autoFocus
                         type="text"
@@ -175,12 +178,14 @@ function TaskModal({
     onSuccess,
     partnerId,
     assigneeOptions,
+    editingTask,
 }: {
     open: boolean;
     onClose: () => void;
     onSuccess: () => void;
     partnerId: number;
     assigneeOptions: Array<{ value: string; label: string; avatar?: string }>;
+    editingTask?: Task | null;
 }) {
     return (
         <AddTaskModal
@@ -192,6 +197,7 @@ function TaskModal({
             stageTitle=""
             routePrefix="partners"
             users={assigneeOptions.map((o) => ({ id: o.value, name: o.label, avatar: o.avatar }))}
+            editingTask={editingTask}
         />
     );
 }
@@ -211,6 +217,7 @@ export function TasksTab({
     const [expandedRow, setExpandedRow] = useState<string | number | null>(null);
     const [showAddModal, setShowAddModal] = useState(false);
     const [pageSize, setPageSize] = useState(10);
+    const [editingTask, setEditingTask] = useState<Task | null>(null);
 
     const openModal = () => setShowAddModal(true);
     const closeModal = () => setShowAddModal(false);
@@ -252,31 +259,26 @@ export function TasksTab({
         return (
             <>
                 <div className="space-y-4">
-                    <button
-                        type="button"
-                        onClick={openModal}
-                        className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-600 transition-colors shadow-sm"
-                    >
-                        <Plus className="h-4 w-4" /> Add Task
-                    </button>
+                    <Button variant="default" size="sm" className="gap-1.5 text-xs" onClick={openModal}>
+                        <Plus className="h-3.5 w-3.5" /> Add Task
+                    </Button>
 
                     <div className="rounded-xl border border-gray-200 bg-white min-h-[420px] flex items-center justify-center">
                         <button
                             onClick={openModal}
-                            className="rounded-lg border-2 border-dashed border-gray-200 px-16 py-10 flex flex-col items-center gap-3 hover:border-indigo-300 hover:bg-indigo-50/30 transition-colors"
+                            className="rounded-lg border-2 border-dashed border-gray-200 px-16 py-10 flex flex-col items-center gap-3 hover:border-indigo-500 hover:bg-indigo-50/30 transition-colors"
                         >
                             <div className="h-12 w-12 rounded-full bg-gray-100 flex items-center justify-center">
                                 <FileText className="h-6 w-6 text-gray-400" />
                             </div>
                             <p className="text-sm text-gray-400">No Tasks Found</p>
-                            <p className="text-xs font-medium text-indigo-500 underline underline-offset-2">
+                            <p className="text-xs font-medium text-indigo-700 underline underline-offset-2">
                                 Click to add a new Task
                             </p>
                         </button>
                     </div>
                 </div>
 
-                {/* ✅ Modal rendered here so it can open even when tasks list is empty */}
                 <TaskModal
                     open={showAddModal}
                     onClose={closeModal}
@@ -292,13 +294,9 @@ export function TasksTab({
     return (
         <>
             <div className="space-y-4">
-                <button
-                    type="button"
-                    onClick={openModal}
-                    className="inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-600 transition-colors shadow-sm"
-                >
-                    <Plus className="h-4 w-4" /> Add Task
-                </button>
+                <Button variant="default" size="sm" className="gap-1.5 text-xs" onClick={openModal}>
+                    <Plus className="h-3.5 w-3.5" /> Add Task
+                </Button>
 
                 <div className="rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm">
                     <Table>
@@ -311,6 +309,7 @@ export function TasksTab({
                                 <TableHead sortable sortDirection={dirFor("due_date")} onSort={() => handleSort("due_date")}>Due Date</TableHead>
                                 <TableHead>Attachments</TableHead>
                                 <TableHead sortable sortDirection={dirFor("status")} onSort={() => handleSort("status")}>Status</TableHead>
+                                <TableHead>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
 
@@ -359,6 +358,37 @@ export function TasksTab({
                                         </TableCell>
                                         <TableCell>
                                             <StatusBadge status={task.status} />
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex items-center gap-1">
+                                                {/* Edit */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditingTask(task)}
+                                                    className="flex h-7 w-7 items-center justify-center rounded border border-gray-200 text-gray-400 hover:bg-gray-100 hover:text-indigo-900"
+                                                    title="Edit"
+                                                >
+                                                    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="1.5">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M11 2l3 3-8 8H3v-3l8-8z" />
+                                                    </svg>
+                                                </button>
+                                                {/* Delete */}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (!confirm("Delete this task?")) return;
+                                                        router.delete(`/partners/${partnerId}/tasks/${task.task_id}`, {
+                                                            preserveScroll: true,
+                                                        });
+                                                    }}
+                                                    className="flex h-7 w-7 items-center justify-center rounded border border-gray-200 text-gray-400 hover:bg-red-50 hover:text-red-500"
+                                                    title="Delete"
+                                                >
+                                                    <svg viewBox="0 0 16 16" fill="none" className="h-3.5 w-3.5" stroke="currentColor" strokeWidth="1.5">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M2 4h12M5 4V2h6v2M6 7v5M10 7v5M3 4l1 9h8l1-9" />
+                                                    </svg>
+                                                </button>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
 
@@ -409,8 +439,6 @@ export function TasksTab({
                                     )}
                                 </>
                             ))}
-
-                            <AddTaskRow onAdd={handleAddInline} />
                         </TableBody>
                     </Table>
 
@@ -431,6 +459,21 @@ export function TasksTab({
                 partnerId={partnerId}
                 assigneeOptions={assigneeOptions}
             />
+
+            {/* Edit Modal */}
+            {editingTask && (
+                <TaskModal
+                    open={!!editingTask}
+                    onClose={() => setEditingTask(null)}
+                    onSuccess={() => {
+                        setEditingTask(null);
+                        router.reload({ only: ["tasks"] });
+                    }}
+                    partnerId={partnerId}
+                    assigneeOptions={assigneeOptions}
+                    editingTask={editingTask}
+                />
+            )}
         </>
     );
 }
