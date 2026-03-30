@@ -232,6 +232,7 @@ class ApplicationController extends Controller
     /**
      * Remove the specified application from storage.
      */
+    
     public function destroy(string $id)
     {
         try {
@@ -260,6 +261,7 @@ class ApplicationController extends Controller
     /**
      * Remove multiple applications from storage (Bulk Delete).
      */
+
     public function bulkDestroy(Request $request)
     {
         $validated = $request->validate([
