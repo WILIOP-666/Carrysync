@@ -1,6 +1,5 @@
 import AddPartnerModal from './create';
 import EditPartnerModal from './edit';
-import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import PartnerFilter from '@/components/partner/PartnerFilter';
 import type { ActiveFilter } from '@/components/partner/PartnerFilter';
 import { Button } from '@/components/ui/button';
@@ -26,9 +25,11 @@ import {
     MoreHorizontal,
     Plus,
     Trash2,
+    AlertCircle,
+    X
 } from 'lucide-react';
 import type { CheckedState } from '@radix-ui/react-checkbox';
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState, useCallback, useEffect } from 'react';
 import Pagination from '@/components/ui/pagination';
 
 interface Workflow {
@@ -74,6 +75,14 @@ interface PageProps {
     partnerTypes: PartnerType[];
     branches: Branch[];
     filters: Filters;
+    auth: {
+        user: {
+            role_id?: number;
+            role?: string;
+            [key: string]: any;
+        };
+    };
+    errors: Record<string, string>;
     [key: string]: unknown;
 }
 
@@ -88,7 +97,22 @@ function PartnersContent() {
         partnerTypes = [],
         branches = [],
         filters = { branch: null, date: null, date_from: null, date_to: null },
+        auth,
+        errors,
     } = usePage<PageProps>().props;
+
+    const isSuperAdmin = auth?.user?.role_id === 1 || auth?.user?.role === 'Super Admin';
+
+    // ── Server Error Notification State ──────────────────────────────────────────
+    const [serverError, setServerError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (errors?.action) {
+            setServerError(errors.action);
+            const timer = setTimeout(() => setServerError(null), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [errors]);
 
     // ── Server-side filter state ──────────────────────────────────────────────
     const [selectedBranch, setSelectedBranch] = useState<string>(filters.branch ?? 'all');
@@ -146,8 +170,8 @@ function PartnersContent() {
     // ── Modal state ───────────────────────────────────────────────────────────
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
-    const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
     const [selectedPartnerIds, setSelectedPartnerIds] = useState<number[]>([]);
+    
     const notifyWarning = (message: string) => window.alert(message);
 
     // ── Table filter / sort / pagination state ────────────────────────────────
@@ -225,6 +249,7 @@ function PartnersContent() {
     const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
     const safePage = Math.min(currentPage, totalPages);
     const pagedPartners = filteredAndSorted.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
+    
     const filteredPartnerIds = useMemo(
         () => filteredAndSorted.map((partner) => partner.partner_id),
         [filteredAndSorted]
@@ -237,6 +262,7 @@ function PartnersContent() {
         () => new Set(filteredPartnerIds),
         [filteredPartnerIds]
     );
+    
     const normalizeSelectedPartnerIds = useCallback(
         (ids: number[]) => ids.filter((id) => partnerIdSet.has(id)),
         [partnerIdSet]
@@ -275,22 +301,11 @@ function PartnersContent() {
     const togglePartnerSelection = (partnerId: number, checked: CheckedState) => {
         setSelectedPartnerIds((prev) => {
             const normalizedPrev = normalizeSelectedPartnerIds(prev);
-
             if (checked === true) {
                 return normalizedPrev.includes(partnerId) ? normalizedPrev : [...normalizedPrev, partnerId];
             }
-
             return normalizedPrev.filter((id) => id !== partnerId);
         });
-    };
-
-    const handleBulkDelete = () => {
-        if (normalizedSelectedPartnerIds.length === 0) {
-            notifyWarning('Please select at least one partner.');
-            return;
-        }
-
-        setIsBulkDeleteDialogOpen(true);
     };
 
     const handleBulkEmail = () => {
@@ -331,20 +346,6 @@ function PartnersContent() {
         window.location.href = `sms:${selectedPartnerPhones.join(',')}`;
     };
 
-    const handleConfirmBulkDelete = () => {
-        router.post('/partners/bulk-delete', {
-            ids: normalizedSelectedPartnerIds,
-        }, {
-            preserveScroll: true,
-            onSuccess: () => {
-                setSelectedPartnerIds([]);
-            },
-            onError: () => {
-                notifyWarning('Failed to delete selected partners.');
-            },
-        });
-    };
-
     return (
         <>
             <Head title="Partners" />
@@ -361,58 +362,65 @@ function PartnersContent() {
                 onDateRangeChange={handleDateRangeChange}
             />
 
-            <ConfirmationDialog
-                open={isBulkDeleteDialogOpen}
-                onOpenChange={setIsBulkDeleteDialogOpen}
-                title="Delete Selected Partners"
-                description="Are you sure you want to delete the selected partners?"
-                onConfirm={handleConfirmBulkDelete}
-                confirmText="Delete"
-            />
+            {serverError && (
+                <div className="bg-red-50 border-l-4 border-red-500 p-4 mx-6 mt-4 rounded-r-md flex items-start justify-between shadow-sm">
+                    <div className="flex items-start">
+                        <AlertCircle className="h-5 w-5 text-red-500 mt-0.5 mr-3 flex-shrink-0" />
+                        <div>
+                            <h3 className="text-sm font-medium text-red-800">Action Failed</h3>
+                            <p className="text-sm text-red-700 mt-1">{serverError}</p>
+                        </div>
+                    </div>
+                    <button 
+                        onClick={() => setServerError(null)}
+                        className="text-red-500 hover:text-red-700 focus:outline-none"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+                </div>
+            )}
 
-            <div className="px-4 border-b border-gray-200 bg-white">
-                <PartnerFilter
-                    searchQuery={globalFilter}
-                    setSearchQuery={handleSearchQueryChange}
-                    onFiltersChange={handlePartnerFiltersChange}
-                />
+            <div className="px-6 py-3 border-b border-gray-200 bg-white flex flex-wrap items-center justify-between gap-4 mt-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="w-[300px] contents">
+                        <PartnerFilter
+                            searchQuery={globalFilter}
+                            setSearchQuery={handleSearchQueryChange}
+                            onFiltersChange={handlePartnerFiltersChange}
+                        />
+                    </div>
+                    
+                    <Button
+                        variant="outline"
+                        className="gap-1.5 px-3 text-sm font-medium h-9 border border-gray-300"
+                        onClick={handleBulkEmail}
+                    >
+                        <Mail className="h-4 w-4" />
+                        Email{normalizedSelectedPartnerIds.length > 0 ? ` (${normalizedSelectedPartnerIds.length})` : ''}
+                    </Button>
+                    
+                    <Button
+                        variant="outline"
+                        className="gap-1.5 px-3 text-sm font-medium h-9 border border-gray-300"
+                        onClick={handleBulkSms}
+                    >
+                        <MessageSquare className="h-4 w-4" />
+                        SMS{normalizedSelectedPartnerIds.length > 0 ? ` (${normalizedSelectedPartnerIds.length})` : ''}
+                    </Button>
+                </div>
+                
+                <div>
+                    <Button
+                        className="gap-1.5 bg-primary text-sm text-white hover:bg-primary/90"
+                        onClick={() => setIsModalOpen(true)}
+                    >
+                        <Plus className="h-4 w-4" />
+                        New Partner
+                    </Button>
+                </div>
             </div>
 
             <div className="flex flex-col h-full px-6 py-4">
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                    <Button
-                        className="h-8 gap-1.5 bg-primary text-xs text-white hover:bg-primary/90"
-                        onClick={() => setIsModalOpen(true)}
-                    >
-                        <Plus className="h-3.5 w-3.5" />
-                        New Partner
-                    </Button>
-                    <Button
-                        variant="softDestructive"
-                        className="h-8 gap-1.5 px-3 text-xs font-semibold"
-                        onClick={handleBulkDelete}
-                    >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Bulk Delete{normalizedSelectedPartnerIds.length > 0 ? ` (${normalizedSelectedPartnerIds.length})` : ''}
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="h-8 gap-1.5 px-3 text-xs font-semibold"
-                        onClick={handleBulkEmail}
-                    >
-                        <Mail className="h-3.5 w-3.5" />
-                        Email
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="h-8 gap-1.5 px-3 text-xs font-semibold"
-                        onClick={handleBulkSms}
-                    >
-                        <MessageSquare className="h-3.5 w-3.5" />
-                        SMS
-                    </Button>
-                </div>
-
                 <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
                     <Table>
                         <TableHeader>
@@ -483,20 +491,27 @@ function PartnersContent() {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" className="w-48">
-                                                    <DropdownMenuItem onClick={() => setEditingPartner(partner)}>
+                                                    <DropdownMenuItem onSelect={() => setEditingPartner(partner)}>
                                                         <Edit className="h-4 w-4 mr-2" /> Edit
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        onClick={() => handleDeletePartner(partner)}
-                                                        className="text-red-600 focus:bg-red-50 focus:text-red-600"
-                                                    >
-                                                        <Trash2 className="h-4 w-4 mr-2" /> Delete
-                                                    </DropdownMenuItem>
+                                                    
+                                                    {isSuperAdmin && (
+                                                        <DropdownMenuItem
+                                                            onSelect={(e) => {
+                                                                e.preventDefault();
+                                                                handleDeletePartner(partner);
+                                                            }}
+                                                            className="text-red-600 focus:bg-red-50 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="h-4 w-4 mr-2" /> Delete
+                                                        </DropdownMenuItem>
+                                                    )}
+
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onClick={() => console.log('Send email to:', partner.email)}>
+                                                    <DropdownMenuItem onSelect={() => console.log('Send email to:', partner.email)}>
                                                         <Mail className="mr-2 h-4 w-4" /> Send Email
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => console.log('Send SMS to partner:', partner.partner_id)}>
+                                                    <DropdownMenuItem onSelect={() => console.log('Send SMS to partner:', partner.partner_id)}>
                                                         <MessageSquare className="mr-2 h-4 w-4" /> Send SMS
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>

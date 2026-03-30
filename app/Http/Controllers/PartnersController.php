@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 // TODO: refactor code to apply DRY on the code
 
@@ -704,42 +705,54 @@ class PartnersController extends Controller
      */
     public function destroy($id)
     {
-        try {
-            DB::transaction(function () use ($id) {
-                $partner = Partner::findOrFail($id);
-                $this->deletePartner($partner);
-            });
 
-            return redirect()->route('partners.index')
-                ->with('success', 'Partner deleted successfully.');
+        $isSuperAdmin = DB::table('user_teams')
+            ->where('user_id', Auth::id())
+            ->where('role_id', 1)
+            ->exists();
 
-        } catch (\Exception $e) {
-            return redirect()->route('partners.index')
-                ->with('error', 'Failed to delete partner: ' . $e->getMessage());
+        if (!$isSuperAdmin) {
+            return back()->withErrors(['action' => 'Unauthorized. Only Super Admin can delete partners.']);
         }
-    }
-
-    public function bulkDestroy(Request $request)
-    {
-        $validated = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['required', 'integer', 'distinct', 'exists:partners,partner_id'],
-        ]);
 
         try {
-            DB::transaction(function () use ($validated) {
-                $partners = Partner::whereIn('partner_id', $validated['ids'])->get();
+            $partner = Partner::findOrFail($id);
 
-                foreach ($partners as $partner) {
-                    $this->deletePartner($partner);
+            $appCount = Application::where('partner_id', $id)->count();
+            $productCount = Product::where('partner_id', $id)->count();
+
+            if ($appCount > 0 || $productCount > 0) {
+                return back()->withErrors(['action' => "Cannot delete {$partner->partner_name}. It is currently linked to {$appCount} application(s) and {$productCount} product(s)."]);
+            }
+
+            DB::transaction(function () use ($partner, $id) {
+                if ($partner->url && Storage::disk('public')->exists($partner->url)) {
+                    Storage::disk('public')->delete($partner->url);
                 }
+
+                $partner->workflows()->detach();
+                $partner->partnerBranches()->delete();
+                PartnerContact::where('partner_id', $id)->delete();
+                Notes::where('partner_id', $id)->delete();
+                Appointment::where('partner_id', $id)->delete();
+                PartnerAgreement::where('partner_id', $id)->delete();
+                
+                // Hapus file attachments fisik dan datanya
+                $attachments = Attachment::where('partner_id', $id)->get();
+                foreach($attachments as $file) {
+                    if ($file->url && Storage::disk('public')->exists($file->url)) {
+                        Storage::disk('public')->delete($file->url);
+                    }
+                    $file->delete();
+                }
+
+                $partner->delete();
             });
 
-            return redirect()->route('partners.index')
-                ->with('success', 'Partners successfully deleted.');
+            return redirect()->route('partners.index')->with('success', 'Partner deleted successfully.');
+                
         } catch (\Exception $e) {
-            return redirect()->route('partners.index')
-                ->with('error', 'Failed to delete selected partners: ' . $e->getMessage());
+            return back()->withErrors(['action' => 'Failed to delete partner: ' . $e->getMessage()]);
         }
     }
 
