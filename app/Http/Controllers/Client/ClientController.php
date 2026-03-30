@@ -624,21 +624,26 @@ class ClientController extends Controller
             ->toArray();
 
         return [
+            // Text filters
             [
                 'key' => 'name',
                 'label' => 'Name',
                 'type' => 'text',
             ],
             [
-                'key' => 'added_from',
-                'label' => 'Added From',
+                'key' => 'email',
+                'label' => 'Email',
                 'type' => 'text',
             ],
             [
-                'key' => 'tags',
-                'label' => 'Tags',
-                'type' => 'multi-tag',
-                'options' => $tags,
+                'key' => 'phone',
+                'label' => 'Phone',
+                'type' => 'text',
+            ],
+            [
+                'key' => 'added_from',
+                'label' => 'Added From',
+                'type' => 'text',
             ],
             [
                 'key' => 'internal_id',
@@ -650,11 +655,8 @@ class ClientController extends Controller
                 'label' => 'Client Id',
                 'type' => 'text',
             ],
-            [
-                'key' => 'phone',
-                'label' => 'Phone',
-                'type' => 'text',
-            ],
+            
+            // Select filters
             [
                 'key' => 'client_portal',
                 'label' => 'Client Portal',
@@ -665,81 +667,10 @@ class ClientController extends Controller
                 ],
             ],
             [
-                'key' => 'followers',
-                'label' => 'Followers',
-                'type' => 'number',
-            ],
-            [
                 'key' => 'status',
                 'label' => 'Status',
                 'type' => 'select',
                 'options' => $statuses,
-            ],
-            [
-                'key' => 'application',
-                'label' => 'Application',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'last_updated',
-                'label' => 'Last Updated',
-                'type' => 'date',
-            ],
-            [
-                'key' => 'added_on',
-                'label' => 'Added on',
-                'type' => 'date',
-            ],
-            [
-                'key' => 'current_city',
-                'label' => 'Current City',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'enquiry_email',
-                'label' => 'Enquiry Email',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'in_queue',
-                'label' => 'In Queue',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'preferred_intake',
-                'label' => 'Preferred Intake',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'preferred_office',
-                'label' => 'Preferred Office',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'rating',
-                'label' => 'Rating',
-                'type' => 'number',
-            ],
-            [
-                'key' => 'visa_expiry_date',
-                'label' => 'Visa Expiry date',
-                'type' => 'date',
-            ],
-            // Additional existing database fields
-            [
-                'key' => 'email',
-                'label' => 'Email',
-                'type' => 'text',
-            ],
-            [
-                'key' => 'priority',
-                'label' => 'Priority',
-                'type' => 'number',
-            ],
-            [
-                'key' => 'created_date',
-                'label' => 'Created Date',
-                'type' => 'date',
             ],
             [
                 'key' => 'assignee',
@@ -752,6 +683,43 @@ class ClientController extends Controller
                 'label' => 'Branch',
                 'type' => 'select',
                 'options' => $branches,
+            ],
+            
+            // Multi-tag filter
+            [
+                'key' => 'tags',
+                'label' => 'Tags',
+                'type' => 'multi-tag',
+                'options' => $tags,
+            ],
+            
+            // Number filters
+            [
+                'key' => 'rating',
+                'label' => 'Rating',
+                'type' => 'number',
+            ],
+            [
+                'key' => 'priority',
+                'label' => 'Priority',
+                'type' => 'number',
+            ],
+            
+            // Date filters
+            [
+                'key' => 'created_date',
+                'label' => 'Created Date',
+                'type' => 'date',
+            ],
+            [
+                'key' => 'last_updated',
+                'label' => 'Last Updated',
+                'type' => 'date',
+            ],
+            [
+                'key' => 'dob',
+                'label' => 'Date of Birth',
+                'type' => 'date',
             ],
         ];
     }

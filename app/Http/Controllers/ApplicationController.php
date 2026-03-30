@@ -12,6 +12,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Inertia\Inertia;
+use App\Models\Attachment;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ApplicationController extends Controller
 {
@@ -229,18 +232,36 @@ class ApplicationController extends Controller
     /**
      * Remove the specified application from storage.
      */
+    
     public function destroy(string $id)
     {
-        $application = Application::findOrFail($id);
-        $application->delete();
+        try {
+            DB::transaction(function () use ($id) {
+                $application = Application::findOrFail($id);
 
-        return redirect()->route('applications.index')
-            ->with('success', 'Application deleted successfully.');
+                $attachments = Attachment::where('application_id', $id)->get();
+                foreach($attachments as $file) {
+                    if ($file->url && Storage::disk('public')->exists($file->url)) {
+                        Storage::disk('public')->delete($file->url);
+                    }
+                    $file->delete();
+                }
+
+                $application->delete();
+            });
+
+            return redirect()->route('applications.index')
+                ->with('success', 'Application and its attachments deleted successfully.');
+                
+        } catch (\Exception $e) {
+            return back()->withErrors(['action' => 'Failed to delete application: ' . $e->getMessage()]);
+        }
     }
 
     /**
      * Remove multiple applications from storage (Bulk Delete).
      */
+
     public function bulkDestroy(Request $request)
     {
         $validated = $request->validate([
@@ -248,9 +269,30 @@ class ApplicationController extends Controller
             'ids.*' => 'required|string',
         ]);
 
-        Application::whereIn('application_id', $validated['ids'])->delete();
+        try {
+            DB::transaction(function () use ($validated) {
+                $applications = Application::whereIn('application_id', $validated['ids'])->get();
 
-        return back()->with('success', 'Selected applications deleted successfully.');
+                foreach ($applications as $app) {
+                    $id = $app->application_id;
+
+                    $attachments = Attachment::where('application_id', $id)->get();
+                    foreach($attachments as $file) {
+                        if ($file->url && Storage::disk('public')->exists($file->url)) {
+                            Storage::disk('public')->delete($file->url);
+                        }
+                        $file->delete();
+                    }
+
+                    $app->delete();
+                }
+            });
+
+            return back()->with('success', 'Selected applications deleted successfully.');
+            
+        } catch (\Exception $e) {
+            return back()->withErrors(['action' => 'Failed to delete selected applications: ' . $e->getMessage()]);
+        }
     }
 
     /**
