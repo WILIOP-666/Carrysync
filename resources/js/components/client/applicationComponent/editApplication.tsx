@@ -28,6 +28,11 @@ interface Product {
     partner_id: number;
 }
 
+interface Client {
+    id: number;
+    name: string;
+}
+
 interface Application {
     id: string;
     workflow_id?: number;
@@ -47,6 +52,7 @@ interface EditApplicationModalProps {
     application: Application | null;
     workflows: Workflow[];
     partners: Partner[];
+    clients: Client[];
     products: Product[];
 }
 
@@ -56,12 +62,14 @@ export default function EditApplicationModal({
     application,
     workflows,
     partners,
+    clients,
     products,
 }: EditApplicationModalProps) {
     const { data, setData, put, processing, errors, reset } = useForm({
         workflow_id: '',
         partner_id: '',
         product_id: '',
+        client_id: '',
         sales_forecast: '',
         status: 'in_progress',
         started_date: '',
@@ -92,6 +100,7 @@ export default function EditApplicationModal({
                     ? String(product.partner_id)
                     : application.partner_id?.toString() || '',
                 product_id: productId,
+                client_id: application.client_id?.toString() || '',
                 sales_forecast: application.sales_forecast || '',
                 status: application.raw_status || 'in_progress',
                 started_date: application.raw_started_date || '',
@@ -132,6 +141,7 @@ export default function EditApplicationModal({
     };
 
     //console.log(application)
+    console.log(clients)
 
     return (
         <>
@@ -177,10 +187,37 @@ export default function EditApplicationModal({
                         className="flex flex-1 flex-col overflow-hidden"
                     >
                         <div className="custom-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5">
-                            {/* Product Selection */}
+{/* client name */}
                             <div className="space-y-1.5">
                                 <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
-                                    Application Name{' '}
+                                    Client Name{' '}
+                                    <span className="text-crm-danger-400">
+                                        *
+                                    </span>
+                                </label>
+                                <Input
+                                    type="text"
+                                    value={
+                                        clients.find(
+                                            (client) =>
+                                                String(client.id) ===
+                                                data.client_id,
+                                        )?.name || ''
+                                    }
+                                    disabled
+                                    className="border-crm-stroke-hard bg-crm-grey-light-input text-crm-grey-h1 placeholder:text-crm-grey-h5 focus:border-crm-primary-normal focus:ring-crm-primary-normal/20"
+                                />
+                                {errors.client_id && (
+                                    <p className="text-sm text-crm-danger-400">
+                                        {errors.client_id}
+                                    </p>
+                                )}
+                            </div>
+
+{/* Product Selection */}
+                            <div className="space-y-1.5">
+                                <label className="flex items-center gap-1 text-sm font-medium text-crm-grey-h2">
+                                    Product{' '}
                                     <span className="text-crm-danger-400">
                                         *
                                     </span>
