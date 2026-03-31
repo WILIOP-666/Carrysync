@@ -59,7 +59,7 @@ function StatusDots({ statuses }: { statuses: string[] }) {
     <div className="flex gap-1 flex-wrap">
       {statuses.map((status, i) => (
         <div
-          key={i}
+          key={`${status}-${i}`}
           title={STATUS_LABELS[status] ?? status.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase())}
           className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-semibold border-2 border-white shadow-sm flex-shrink-0 cursor-default"
           style={{ backgroundColor: STATUS_COLORS[status] ?? "#9CA3AF" }}
@@ -221,9 +221,9 @@ export function ClientTable({ applications }: ClientTableProps) {
 
                   <TableCell>
                     <div className="flex gap-1 flex-wrap max-w-[200px]">
-                      {row.workflow.slice(0, 2).map((w, i) => (
+                      {row.workflow.slice(0, 2).map((w) => (
                         <span
-                          key={i}
+                          key={w}
                           className="inline-flex items-center px-2 py-0.5 rounded border border-crm-stroke-light bg-white text-xs text-crm-grey-h2 whitespace-nowrap"
                         >
                           {w}

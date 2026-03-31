@@ -28,10 +28,10 @@ export function OrgHeader({
             style={
               avatarUrl
                 ? {
-                    backgroundImage: `url(${avatarUrl})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                  }
+                  backgroundImage: `url(${avatarUrl})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }
                 : undefined
             }
           />

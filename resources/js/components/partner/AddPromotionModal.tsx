@@ -1,7 +1,7 @@
 // components/partner/AddPromotionModal.tsx
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useForm } from '@inertiajs/react';
+import { useForm, router } from '@inertiajs/react';
 import { Calendar, ChevronDown, Info, Maximize2, Minimize2, Paperclip, X } from 'lucide-react';
 import { FormEventHandler, useEffect, useRef, useState } from 'react';
 
@@ -83,32 +83,24 @@ function ProductMultiSelect({
 
     return (
         <div className="relative" ref={ref}>
-            <button
-                type="button"
+            <div
                 onClick={() => setOpen(v => !v)}
-                className="flex min-h-[40px] w-full flex-wrap items-center gap-1.5 rounded-md border border-crm-stroke-hard bg-crm-grey-light-input px-3 py-2 text-sm text-left focus:outline-none focus:border-crm-primary-normal focus:ring-2 focus:ring-crm-primary-normal/20"
+                className="flex min-h-[40px] w-full cursor-pointer flex-wrap items-center gap-1.5 rounded-md border border-crm-stroke-hard bg-crm-grey-light-input px-3 py-2 text-sm text-left focus:outline-none focus:border-crm-primary-normal focus:ring-2 focus:ring-crm-primary-normal/20"
             >
                 {selectedLabels.length === 0 ? (
                     <span className="text-crm-grey-h5">Select Products</span>
                 ) : (
                     selectedLabels.map(o => (
-                        <span
-                            key={o.value}
-                            className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700"
-                        >
+                        <span key={o.value} className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-700">
                             {o.label}
-                            <button
-                                type="button"
-                                onClick={e => { e.stopPropagation(); toggle(o.value); }}
-                                className="hover:text-indigo-900"
-                            >
+                            <button type="button" onClick={e => { e.stopPropagation(); toggle(o.value); }} className="hover:text-indigo-900">
                                 <X className="h-3 w-3" />
                             </button>
                         </span>
                     ))
                 )}
                 <ChevronDown className={`ml-auto h-4 w-4 text-crm-grey-h4 transition-transform ${open ? 'rotate-180' : ''}`} />
-            </button>
+            </div>
 
             {open && (
                 <div className="absolute left-0 top-full z-50 mt-1 w-full rounded-lg border border-crm-stroke-light bg-white shadow-lg overflow-hidden">
@@ -195,13 +187,16 @@ export default function AddPromotionModal({
 
     const handleSubmit: FormEventHandler = (e) => {
         e.preventDefault();
-        const url = editing
-            ? `/partners/${partnerId}/promotions/${editing.id}`
-            : `/partners/${partnerId}/promotions`;
-        post(url, {
-            onSuccess: () => { reset(); onOpenChange(false); },
-            onError: (errs) => console.error('Promotion form errors:', errs),
-        });
+        if (editing) {
+            // Use put for updates
+            router.put(`/partners/${partnerId}/promotions/${editing.id}`, data, {
+                onSuccess: () => { reset(); onOpenChange(false); },
+            });
+        } else {
+            post(`/partners/${partnerId}/promotions`, {
+                onSuccess: () => { reset(); onOpenChange(false); },
+            });
+        }
     };
 
     return (
@@ -340,8 +335,8 @@ export default function AddPromotionModal({
                                         type="button"
                                         onClick={() => setData('related_to', 'all')}
                                         className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${data.related_to === 'all'
-                                                ? 'bg-crm-primary-normal text-white'
-                                                : 'bg-crm-grey-light-input text-crm-grey-h3 hover:bg-crm-stroke-light'
+                                            ? 'bg-crm-primary-normal text-white'
+                                            : 'bg-crm-grey-light-input text-crm-grey-h3 hover:bg-crm-stroke-light'
                                             }`}
                                     >
                                         All Products
@@ -350,8 +345,8 @@ export default function AddPromotionModal({
                                         type="button"
                                         onClick={() => setData('related_to', 'selected')}
                                         className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${data.related_to === 'selected'
-                                                ? 'bg-crm-primary-normal text-white'
-                                                : 'bg-crm-grey-light-input text-crm-grey-h3 hover:bg-crm-stroke-light'
+                                            ? 'bg-crm-primary-normal text-white'
+                                            : 'bg-crm-grey-light-input text-crm-grey-h3 hover:bg-crm-stroke-light'
                                             }`}
                                     >
                                         Select Products
