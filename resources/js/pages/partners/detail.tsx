@@ -24,7 +24,7 @@ import type { Conversation } from "@/components/partner/ConversationsTab";
 import { TasksTab } from "@/components/partner/TasksTab";
 import type { Task } from "@/components/partner/TasksTab";
 import { OtherInformationTab, type OtherInfo } from "@/components/partner/OtherInformationTab";
-import { PromotionsTab, type Promotion } from "@/components/partner/PromotionsTab";   
+import { PromotionsTab, type Promotion } from "@/components/partner/PromotionsTab";
 import AppLayout from "@/layouts/app-layout";
 import { type BreadcrumbItem } from "@/types";
 import { Head, Link, usePage } from "@inertiajs/react";
@@ -120,6 +120,7 @@ interface PageProps {
   assigneeOptions: Array<{ value: string; label: string; avatar?: string }>;
   otherInformation?: OtherInfo[];
   promotions?: Promotion[];
+  productOptions?: Array<{ value: string; label: string }>;
   [key: string]: unknown;
 }
 
@@ -220,6 +221,7 @@ function TabContent({
   otherInformation,
   assigneeOptions,
   promotions,
+  productOptions,
 }: {
   activeTab: string;
   applications: ApplicationRow[];
@@ -245,6 +247,7 @@ function TabContent({
   assigneeOptions: Array<{ value: string; label: string; avatar?: string }>;
   otherInformation?: OtherInfo[];
   promotions?: Promotion[];
+  productOptions: Array<{ value: string; label: string }>;
 }) {
   if (activeTab === "Applications") {
     return <ApplicationsTab applications={applications} stats={stats} chartData={chartData} />;
@@ -320,7 +323,7 @@ function TabContent({
     return <OtherInformationTab items={otherInformation} partnerId={partnerId} />;
   }
   if (activeTab === "Promotions") {
-    return <PromotionsTab promotions={promotions} partnerId={partnerId} />;
+    return <PromotionsTab promotions={promotions} partnerId={partnerId} productOptions={productOptions} />;
   }
   return <ComingSoon tabName={activeTab} />;
 }
@@ -344,7 +347,9 @@ export default function show() {
   const tasks: Task[] = (props.tasks as Task[]) ?? [];
   const assigneeOptions = (props.assigneeOptions as Array<{ value: string; label: string; avatar?: string }>) ?? [];
   const otherInformation: OtherInfo[] = (props.otherInformation as OtherInfo[]) ?? [];
-  const promosion: Promotion[] = (props.promosion as Promotion[]) ?? [];
+  const promotions: Promotion[] = (props.promotions as Promotion[]) ?? [];
+  const productOptions: Array<{ value: string; label: string }> =
+    (props.productOptions as Array<{ value: string; label: string }>) ?? [];
   const [activeTab, setActiveTab] = useState("Applications");
   return (
     <AppLayout breadcrumbs={breadcrumbs}>
@@ -396,6 +401,8 @@ export default function show() {
             tasks={tasks}
             assigneeOptions={assigneeOptions}
             otherInformation={otherInformation}
+            promotions={promotions}
+            productOptions={productOptions}
           />
         </div>
       </div>

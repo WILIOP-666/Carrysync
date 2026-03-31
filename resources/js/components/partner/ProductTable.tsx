@@ -190,9 +190,9 @@ export function ProductTable({ products }: ProductTableProps) {
                                     <TableCell>
                                         <div className="flex gap-1 flex-wrap max-w-[220px]">
                                             {row.branches.length === 0 && <span className="text-crm-grey-h3">—</span>}
-                                            {row.branches.slice(0, 2).map((b, i) => (
+                                            {row.branches.slice(0, 2).map((b) => (
                                                 <span
-                                                    key={i}
+                                                    key={b}
                                                     className="inline-flex items-center px-2 py-0.5 rounded border border-crm-stroke-light bg-white text-xs text-crm-grey-h2 whitespace-nowrap"
                                                 >
                                                     {b}

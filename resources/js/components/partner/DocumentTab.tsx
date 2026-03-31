@@ -1,6 +1,7 @@
 // components/partner/DocumentsTab.tsx
 import { useEffect, useRef, useState } from "react";
 import { Plus, Download, Cloud, Monitor } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import UploadDocumentModal from "@/components/partner/UploadDocumentModal";
 import NPSCloudPickerModal, { type CloudDocument } from "@/components/partner/CloudPickerModal";
 
@@ -16,7 +17,7 @@ export interface PartnerDocument {
 
 interface DocumentsTabProps {
     documents: PartnerDocument[];
-    cloudDocuments?: CloudDocument[];  // all docs from DB for Cloud picker
+    cloudDocuments?: CloudDocument[];
     partnerId: number;
 }
 
@@ -57,7 +58,7 @@ function EmptyDocuments({ onAdd }: { onAdd: () => void }) {
         <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-gray-200 bg-white">
             <button
                 onClick={onAdd}
-                className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-12 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40"
+                className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-12 py-8 text-center transition hover:border-indigo-500 hover:bg-indigo-50/40"
             >
                 <svg width="34" height="36" viewBox="0 0 34 36" fill="none" className="mb-1">
                     <rect x="4" y="4" width="22" height="28" rx="2" fill="#CBD5E1" />
@@ -68,7 +69,7 @@ function EmptyDocuments({ onAdd }: { onAdd: () => void }) {
                     <rect x="15" y="0" width="4" height="7" rx="1" fill="#475569" />
                 </svg>
                 <p className="text-sm font-medium text-gray-600">No Document Found</p>
-                <p className="text-xs font-medium text-indigo-600 underline underline-offset-2">
+                <p className="text-xs font-medium text-indigo-700 underline underline-offset-2">
                     Click to add a new Document
                 </p>
             </button>
@@ -91,7 +92,7 @@ function DocumentCard({ doc }: { doc: PartnerDocument }) {
             <a
                 href={doc.url}
                 download
-                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-indigo-600"
+                className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-indigo-900"
                 title="Download"
             >
                 <Download className="h-3.5 w-3.5" />
@@ -122,13 +123,15 @@ function AddDocumentButton({
 
     return (
         <div ref={ref} className="relative">
-            <button
+            <Button
+                variant="default"
+                size="sm"
+                className="gap-1.5 text-xs"
                 onClick={() => setOpen((p) => !p)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700 focus:outline-none"
             >
                 <Plus className="h-3.5 w-3.5" />
                 Add Document
-            </button>
+            </Button>
 
             {open && (
                 <div className="absolute left-0 top-full z-20 mt-1 w-44 rounded-lg border border-gray-200 bg-white shadow-lg">
@@ -173,7 +176,7 @@ export function DocumentsTab({ documents, cloudDocuments = [], partnerId }: Docu
                 {documents.length > 0 && (
                     <button
                         onClick={handleDownloadAll}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-700 hover:text-indigo-900"
                     >
                         <Download className="h-3.5 w-3.5" />
                         download all

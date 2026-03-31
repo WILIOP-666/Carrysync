@@ -104,8 +104,8 @@ function PromotionCard({
                 <div className="space-y-1.5">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Related Products</p>
                     <div className="flex flex-wrap gap-1">
-                        {visibleProducts.map((label, i) => (
-                            <span key={i} className="rounded px-2 py-0.5 text-[10px] font-medium border border-gray-200 bg-white text-gray-600">
+                        {visibleProducts.map((label) => (
+                            <span key={label} className="rounded px-2 py-0.5 text-[10px] font-medium border border-gray-200 bg-white text-gray-600">
                                 {label}
                             </span>
                         ))}

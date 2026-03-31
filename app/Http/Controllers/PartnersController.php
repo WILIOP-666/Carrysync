@@ -16,6 +16,7 @@ use App\Models\Appointment;
 use App\Models\Notes;
 use App\Models\User;
 use App\Models\Task;
+use App\Models\Promotion;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
@@ -232,24 +233,6 @@ class PartnersController extends Controller
         $partner = Partner::with(['workflows', 'partnerBranches', 'partnerType', 'masterCategory','agreement', ])
             ->findOrFail($id);
 
-        // -------------------------------------------------------------------
-        // Applications / clients linked to this partner
-        // Adjust the query below to match your actual DB schema.
-        //
-        // Assumptions:
-        //   - There is an `applications` table with at least:
-        //       client_id / client name (via a clients relationship)
-        //       assignee_id / assignee name (via a user/staff relationship)
-        //       product_name (string or via product relationship)
-        //       current_stage (string)
-        //       status_in_progress, status_completed, status_discontinued (int counts)
-        //       partner_id (foreign key back to this partner)
-        //       created_at, updated_at
-        //   - Applications belong to a `client` and optionally have `workflows`
-        //
-        // Replace/extend the eager-loads and field mappings as needed.
-        // -------------------------------------------------------------------
-
         // Group by client — each row is a client, status dots = one per application they have with this partner
         $applications = Application::with([
                 'client',
@@ -303,20 +286,6 @@ class PartnersController extends Controller
                 ];
             })
             ->values();
-
-
-        // ── DEBUG: uncomment this block if fields still show N/A, then remove after ──
-        // $sample = $applications->first();
-        // dd([
-        //     'name'          => $sample['name'],
-        //     'product'       => $sample['product'],
-        //     'currentStage'  => $sample['currentStage'],
-        //     'status'        => $sample['status'],
-        //     'raw_currentStage'      => Application::with(['currentStage.stage'])->where('partner_id', $id)->first()?->currentStage,
-        //     'raw_applicationStages' => Application::with(['applicationStages'])->where('partner_id', $id)->first()?->applicationStages,
-        // ]);
-        // ─────────────────────────────────────────────────────────────────────────────
-
 
         // Stats — count by Application.status directly (status field is on Application, not ApplicationStage)
         $statsCounts = Application::where('partner_id', $id)
@@ -449,10 +418,12 @@ class PartnersController extends Controller
                 'task_id'         => $t->task_id,
                 'task_name'       => $t->title,
                 'category'        => $t->category,
+                'assignee_id'     => (string) ($t->assignee_id ?? ''), 
                 'assignee_name'   => $t->assignee?->name ?? 'Unassigned',
                 'assignee_avatar' => $t->assignee?->avatar ?? null,
                 'priority'        => $t->priority,
                 'status'          => $t->status,
+                'description'     => $t->description ?? '',
                 'due_date'        => $t->duedate?->format('d M Y') ?? '—',
                 'attachments'     => $t->attachments->map(fn($a) => [
                     'name' => $a->file_name,
@@ -472,6 +443,25 @@ class PartnersController extends Controller
                     'label'  => $u->name,
                     'avatar' => $u->avatar ?? null,
                 ])
+                ->toArray(),
+
+            'promotions' => $partner->promotions()->get()->map(fn($p) => [
+                'id'          => $p->promotion_id,
+                'title'       => $p->title,
+                'description' => $p->description,
+                'start_date'  => $p->start_date->format('Y-m-d'),
+                'expiry_date' => $p->expiry_date->format('Y-m-d'),
+                'related_to'  => $p->related_to,
+                'products'    => $p->products ?? [],
+            ]),
+
+            'productOptions' => \App\Models\Product::where('partner_id', $id)
+                ->get()
+                ->map(fn($p) => [
+                    'value' => (string) $p->product_id,
+                    'label' => $p->name,
+                ])
+                ->values()
                 ->toArray(),
             
         ]);
@@ -1153,5 +1143,57 @@ class PartnersController extends Controller
 
             return back()->with('success', 'Task deleted.');
         });
+    }
+
+    public function storePromotion(Request $request, string $partnerId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'description' => 'required|string',
+            'start_date'  => 'required|date_format:Y-m-d',
+            'expiry_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'related_to'  => 'required|in:all,selected',
+            'products'    => 'nullable|array',
+            'products.*'  => 'string',
+        ]);
+
+        Promotion::create([
+            ...$validated,
+            'partner_id' => $partnerId,
+            'products'   => $validated['products'] ?? [],
+        ]);
+
+        return back()->with('success', 'Promotion created.');
+    }
+
+    public function updatePromotion(Request $request, string $partnerId, string $promotionId)
+    {
+        $validated = $request->validate([
+            'title'       => 'required|string|max:255',
+            'description' => 'required|string',
+            'start_date'  => 'required|date_format:Y-m-d',
+            'expiry_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'related_to'  => 'required|in:all,selected',
+            'products'    => 'nullable|array',
+            'products.*'  => 'string',
+        ]);
+
+        Promotion::where('partner_id', $partnerId)
+            ->where('promotion_id', $promotionId)
+            ->update([
+                ...$validated,
+                'products' => $validated['products'] ?? [],
+            ]);
+
+        return back()->with('success', 'Promotion updated.');
+    }
+
+    public function destroyPromotion(string $partnerId, string $promotionId)
+    {
+        Promotion::where('partner_id', $partnerId)
+            ->where('promotion_id', $promotionId)
+            ->delete();
+
+        return back()->with('success', 'Promotion deleted.');
     }
 }

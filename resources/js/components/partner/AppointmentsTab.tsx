@@ -51,7 +51,7 @@ function AvatarStack({ avatars, extra }: { avatars: string[]; extra?: number }) 
         <div className="flex items-center">
             {avatars.slice(0, 3).map((av, i) => (
                 <div
-                    key={i}
+                    key={`avatar-${i}`}
                     className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[10px] font-semibold text-white"
                     style={{ backgroundColor: AVATAR_COLORS[i % AVATAR_COLORS.length], marginLeft: i > 0 ? "-8px" : 0, zIndex: 3 - i }}
                 >

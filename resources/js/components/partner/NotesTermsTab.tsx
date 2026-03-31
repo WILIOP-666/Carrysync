@@ -28,7 +28,7 @@ function EmptyNotes({ onAdd }: { onAdd: () => void }) {
         <div className="flex min-h-[280px] items-center justify-center rounded-lg border border-gray-200 bg-white">
             <button
                 onClick={onAdd}
-                className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-12 py-8 text-center transition hover:border-indigo-400 hover:bg-indigo-50/40"
+                className="flex flex-col items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-12 py-8 text-center transition hover:border-indigo-500 hover:bg-indigo-50/40"
             >
                 <svg width="32" height="32" viewBox="0 0 32 32" fill="none" className="mb-1 text-gray-400">
                     <rect x="6" y="4" width="20" height="24" rx="2" stroke="currentColor" strokeWidth="1.5" fill="none" />
@@ -37,7 +37,7 @@ function EmptyNotes({ onAdd }: { onAdd: () => void }) {
                     <path d="M20 22h4M20 24h2" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
                 </svg>
                 <p className="text-sm font-medium text-gray-600">No Notes Found</p>
-                <p className="text-xs font-medium text-indigo-600 underline underline-offset-2">
+                <p className="text-xs font-medium text-indigo-700 underline underline-offset-2">
                     Click to add a new Note
                 </p>
             </button>
@@ -122,7 +122,9 @@ export function NotesTermsTab({ notes, partnerId, onDelete, onEdit }: NotesTerms
         <div className="space-y-4">
             <div>
                 <Button
-                    className="h-8 gap-1.5 bg-indigo-600 text-xs text-white hover:bg-indigo-700"
+                    variant="default"
+                    size="sm"
+                    className="gap-1.5 text-xs"
                     onClick={handleAdd}
                 >
                     <Plus className="h-3.5 w-3.5" />

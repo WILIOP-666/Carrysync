@@ -1,5 +1,6 @@
 // components/partner/AddTaskModal.tsx
 import { useRef, useState, useEffect } from 'react';
+import type { Task } from "@/components/partner/TasksTab";
 import axios from 'axios';
 import { useNotification } from '@/contexts/NotificationContext';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,7 @@ interface AddTaskModalProps {
     onClose: () => void;
     onSuccess: () => void;
     routePrefix?: string;
+    editingTask?: Task | null;
 }
 
 // ── Field wrapper ─────────────────────────────────────────────────────────────
@@ -68,20 +70,21 @@ export default function AddTaskModal({
     onClose,
     onSuccess,
     routePrefix,
+    editingTask,
 }: AddTaskModalProps) {
     const { showNotification } = useNotification();
-    const [loading, setLoading]                     = useState(false);
-    const [showMore, setShowMore]                   = useState(false);
-    const [title, setTitle]                         = useState('');
-    const [category, setCategory]                   = useState('');
-    const [assigneeId, setAssigneeId]               = useState('');
-    const [dueDate, setDueDate]                     = useState('');
-    const [time, setTime]                           = useState('');
-    const [priority, setPriority]                   = useState('');
-    const [description, setDescription]             = useState('');
+    const [loading, setLoading] = useState(false);
+    const [showMore, setShowMore] = useState(false);
+    const [title, setTitle] = useState('');
+    const [category, setCategory] = useState('');
+    const [assigneeId, setAssigneeId] = useState('');
+    const [dueDate, setDueDate] = useState('');
+    const [time, setTime] = useState('');
+    const [priority, setPriority] = useState('');
+    const [description, setDescription] = useState('');
     const [selectedFollowers, setSelectedFollowers] = useState<any[]>([]);
-    const [files, setFiles]                         = useState<File[]>([]);
-    const fileInputRef                              = useRef<HTMLInputElement>(null);
+    const [files, setFiles] = useState<File[]>([]);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Close on Escape
     useEffect(() => {
@@ -92,13 +95,34 @@ export default function AddTaskModal({
 
     // Reset on open
     useEffect(() => {
-        if (open) resetForm();
+        if (open && !editingTask) resetForm();
     }, [open]);
 
     // Reset showMore on close
     useEffect(() => {
-        if (!open) setShowMore(false);
-    }, [open]);
+        if (!open) {
+            setShowMore(false);
+        } else if (editingTask) {
+            setShowMore(true);
+        }
+    }, [open, editingTask]);
+
+    //edit
+    useEffect(() => {
+        if (editingTask) {
+            setTitle(editingTask.task_name ?? "");
+            setCategory(editingTask.category ?? "");
+            setPriority(editingTask.priority ?? "");
+            setDueDate(editingTask.due_date ?? "");
+            setAssigneeId(editingTask.assignee_id ?? "");
+            setDescription(editingTask.description ?? "");
+            setTime("");
+            setSelectedFollowers([]);
+            setFiles([]);
+        } else {
+            resetForm();
+        }
+    }, [editingTask]);
 
     const resetForm = () => {
         setTitle(''); setCategory(''); setAssigneeId(''); setDueDate('');
@@ -124,23 +148,29 @@ export default function AddTaskModal({
             selectedFollowers.forEach((f, i) => formData.append(`followers[${i}]`, f.id));
             files.forEach((file, i) => formData.append(`attachments[${i}]`, file));
 
-            const endpoint = routePrefix
-                ? `/${routePrefix}/${applicationId}/tasks`
-                : `/client-applications/${applicationId}/tasks`;
+            if (editingTask) {
+                // ← UPDATE: axios doesn't support PUT with FormData well, use POST with _method
+                formData.append('_method', 'PUT');
+                await axios.post(`/partners/${applicationId}/tasks/${editingTask.task_id}`, formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                showNotification('success', 'Task updated successfully');
+            } else {
+                // ← CREATE
+                await axios.post(`/partners/${applicationId}/tasks`, formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' },
+                });
+                showNotification('success', 'Task created successfully');
+            }
 
-            await axios.post(endpoint, formData, {
-                headers: { 'Content-Type': 'multipart/form-data' },
-            });
-
-            showNotification('success', 'Task created successfully');
             onSuccess();
             handleClose();
         } catch (error: any) {
             const validationErrors = error.response?.data?.errors;
             if (validationErrors) {
-                showNotification('error', `Failed to create task: ${Object.values(validationErrors).flat().join('\n')}`);
+                showNotification('error', `Failed: ${Object.values(validationErrors).flat().join('\n')}`);
             } else {
-                showNotification('error', error.response?.data?.message || 'Failed to create task');
+                showNotification('error', error.response?.data?.message || 'Failed to save task');
             }
         } finally {
             setLoading(false);
@@ -159,17 +189,15 @@ export default function AddTaskModal({
         <>
             {/* Backdrop */}
             <div
-                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${
-                    open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-                }`}
+                className={`fixed inset-0 z-40 bg-crm-backdrop-60/60 transition-opacity duration-300 ${open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+                    }`}
                 onClick={handleClose}
             />
 
             {/* Drawer */}
             <div
-                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-md transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-all duration-300 ease-in-out ${
-                    open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'
-                }`}
+                className={`fixed top-2 right-2 bottom-2 z-50 flex h-[calc(100vh-16px)] w-full max-w-md transform flex-col rounded-lg bg-crm-main-fill-bg p-4 shadow-2xl transition-all duration-300 ease-in-out ${open ? 'translate-x-0' : 'translate-x-[calc(100%+16px)]'
+                    }`}
             >
                 <div className="flex h-full flex-col rounded-lg bg-white">
 
@@ -183,7 +211,9 @@ export default function AddTaskModal({
                                     <path d="M5 8h6M5 5.5h6M5 10.5h4" strokeLinecap="round" />
                                 </svg>
                             </div>
-                            <h2 className="text-sm font-semibold text-crm-grey-h1">Create New Task</h2>
+                            <h2 className="text-sm font-semibold text-crm-grey-h1">
+                                {editingTask ? "Edit Task" : "Create New Task"}
+                            </h2>
                         </div>
                         <button
                             type="button"
@@ -196,7 +226,7 @@ export default function AddTaskModal({
                     </div>
 
                     {/* Body */}
-                    <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
+                    <form  key={editingTask ? `edit-${editingTask.task_id}` : 'create'} onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
                         <div className="custom-scrollbar flex-1 space-y-4 overflow-y-auto px-5 py-5">
 
                             {/* Title */}
@@ -261,10 +291,10 @@ export default function AddTaskModal({
                                     </SelectTrigger>
                                     <SelectContent>
                                         {[
-                                            { value: 'low',    dot: 'bg-slate-400',  label: 'Low' },
+                                            { value: 'low', dot: 'bg-slate-400', label: 'Low' },
                                             { value: 'medium', dot: 'bg-indigo-500', label: 'Medium' },
-                                            { value: 'high',   dot: 'bg-orange-500', label: 'High' },
-                                            { value: 'urgent', dot: 'bg-red-500',    label: 'Urgent' },
+                                            { value: 'high', dot: 'bg-orange-500', label: 'High' },
+                                            { value: 'urgent', dot: 'bg-red-500', label: 'Urgent' },
                                         ].map((p) => (
                                             <SelectItem key={p.value} value={p.value}>
                                                 <div className="flex items-center gap-2">
@@ -387,12 +417,8 @@ export default function AddTaskModal({
                             >
                                 Cancel
                             </Button>
-                            <Button
-                                type="submit"
-                                variant="default"
-                                disabled={loading || !title.trim() || !category}
-                            >
-                                {loading ? 'Creating…' : 'Create'}
+                            <Button type="submit" variant="default" disabled={loading || !title.trim() || !category}>
+                                {loading ? (editingTask ? 'Updating…' : 'Creating…') : (editingTask ? 'Update' : 'Create')}  {/* ← UPDATE */}
                             </Button>
                         </div>
                     </form>

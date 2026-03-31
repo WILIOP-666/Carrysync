@@ -89,7 +89,10 @@ class Partner extends Model
     {
         return $this->hasMany(Task::class, 'partner_id', 'partner_id');
     }
-
+    public function promotions()
+    {
+        return $this->hasMany(Promotion::class, 'partner_id', 'partner_id');
+    }
     public function interestedServices()
     {
         return $this->hasMany(InterestedService::class, 'partner_id', 'partner_id');
@@ -157,5 +160,7 @@ class Partner extends Model
     public function hasRelatedData(): bool
     {
         return !empty($this->getRelatedDataTables());
+    
+    
     }
 }
