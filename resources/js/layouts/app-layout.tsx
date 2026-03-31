@@ -30,7 +30,7 @@ function LayoutContent({ children, breadcrumbs }: AppLayoutProps) {
             {/* === MAIN CONTENT === */}
             <SidebarInset
                 className={`flex-1 min-w-0 transition-all duration-300 ${state === 'expanded' ? 'ml-[220px]' : 'ml-[55px]'} `}>
-                <div className="p-8">
+                <div className="p-6">
                     <Breadcrumbs breadcrumbs={breadcrumbs ?? []} />
                 </div>
                 {children}

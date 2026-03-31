@@ -1,48 +1,35 @@
+import ConfirmationDialog from '@/components/ui/confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import HeaderContent from '@/components/ui/header-content';
+import type { Branch, DateFilterValue, DateRange } from '@/components/ui/header-content';
+import Pagination from '@/components/ui/pagination';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import type { SortDirection } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import products from '@/routes/products';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    createColumnHelper,
-    flexRender,
-    getCoreRowModel,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
-    useReactTable,
-    type RowSelectionState,
-    type SortingState,
-    type VisibilityState,
-} from '@tanstack/react-table';
-import {
-    Calendar,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    Edit,
-    Eye,
-    Filter,
-    MoreHorizontal,
-    Plus,
-    Search,
-    Trash2,
-} from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
+import { Edit, Eye, MoreHorizontal, Plus, Search, Trash2, X } from 'lucide-react';
+import ProductFilter, { type ActiveFilter } from '@/components/product/ProductFilter';
+import { useMemo, useState, useCallback } from 'react';
+
+// ── Types ─────────────────────────────────────────────────────────────────────
 
 type ProductType = {
     product_type_id: number;
     type: string;
 };
 
-type Branch = {
+type ProductBranch = {
     partner_branch_id: number;
     branch_name: string;
 };
@@ -60,10 +47,26 @@ type Product = {
     product_type_id: number;
     product_type?: ProductType;
     partner?: Partner;
-    enrolled: number;
-    in_progress: number;
-    branches?: Branch[];
+    enrolled: number | null;
+    in_progress: number | null;
+    branches?: ProductBranch[];
 };
+
+interface Filters {
+    branch: string | null;
+    date: string | null;
+    date_from: string | null;
+    date_to: string | null;
+}
+
+interface PageProps {
+    productsData: Product[];
+    branches: Branch[];
+    filters: Filters;
+    [key: string]: unknown;
+}
+
+// ── Breadcrumbs ───────────────────────────────────────────────────────────────
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -72,482 +75,420 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Index({
-    productsData = [],
-}: {
-    productsData: Product[];
-}) {
-    const [data, setData] = useState<Product[]>(productsData);
-    const [sorting, setSorting] = useState<SortingState>([]);
-    const [globalFilter, setGlobalFilter] = useState('');
-    const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-    const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(
-        {},
+const DEFAULT_ITEMS_PER_PAGE = 10;
+
+type SortKey = 'name' | 'sync' | 'partner_name' | 'product_type' | 'enrolled' | 'in_progress';
+
+// ── Filter Bar ────────────────────────────────────────────────────────────────
+
+// ── Main Component ────────────────────────────────────────────────────────────
+
+function ProductsContent() {
+    const {
+        productsData = [],
+        branches = [],
+        filters = { branch: null, date: null, date_from: null, date_to: null },
+    } = usePage<PageProps>().props;
+
+    // ── Server-side filter state ──────────────────────────────────────────────
+    const [selectedBranch, setSelectedBranch] = useState<string>(filters.branch ?? 'all');
+    const [selectedDate, setSelectedDate] = useState<DateFilterValue | null>(
+        (filters.date as DateFilterValue) ?? null
+    );
+    const [dateRange, setDateRange] = useState<DateRange | null>(
+        filters.date_from && filters.date_to
+            ? { from: filters.date_from, to: filters.date_to }
+            : null
     );
 
-    useEffect(() => {
-        setData(productsData);
-    }, [productsData]);
-
-    const columnHelper = createColumnHelper<Product>();
-
-    const columns = useMemo(
-        () => [
-            columnHelper.display({
-                id: 'select',
-                header: ({ table }) => (
-                    <Checkbox
-                        checked={table.getIsAllPageRowsSelected()}
-                        onCheckedChange={(value) =>
-                            table.toggleAllPageRowsSelected(!!value)
-                        }
-                        aria-label="Select all"
-                    />
-                ),
-                cell: ({ row }) => (
-                    <Checkbox
-                        checked={row.getIsSelected()}
-                        onCheckedChange={(value) => row.toggleSelected(!!value)}
-                        aria-label="Select row"
-                    />
-                ),
-                enableSorting: false,
-                enableHiding: false,
-            }),
-
-            columnHelper.accessor('product_id', {
-                header: 'ID',
-                cell: (info) => (
-                    <div className="font-medium text-gray-900">
-                        {info.getValue()}
-                    </div>
-                ),
-            }),
-
-            columnHelper.accessor('name', {
-                header: 'Name',
-                cell: (info) => (
-                    <div className="font-medium text-gray-900">
-                        {info.getValue()}
-                    </div>
-                ),
-            }),
-
-            columnHelper.accessor('sync', {
-                header: 'Sync',
-                cell: (info) => (
-                    <span className="text-gray-700">{info.getValue()}</span>
-                ),
-            }),
-
-            columnHelper.accessor(
-                (row) => row.partner?.partner_name || row.partner_id,
-                {
-                    id: 'partner_name',
-                    header: 'Associate Partner',
-                    cell: (info) => (
-                        <span className="text-gray-700">{info.getValue()}</span>
-                    ),
-                },
-            ),
-
-            columnHelper.accessor((row) => row.product_type?.type, {
-                id: 'product_type',
-                header: 'Product Type',
-                cell: (info) => (
-                    <span className="text-gray-700">
-                        {info.getValue() || 'N/A'}
-                    </span>
-                ),
-            }),
-
-            columnHelper.accessor('enrolled', {
-                header: 'Enrolled',
-                cell: (info) => (
-                    <div className="text-center text-gray-700">
-                        {info.getValue()}
-                    </div>
-                ),
-            }),
-
-            columnHelper.accessor('in_progress', {
-                header: 'In Progress',
-                cell: (info) => (
-                    <div className="text-center text-gray-700">
-                        {info.getValue()}
-                    </div>
-                ),
-            }),
-
-            columnHelper.accessor('branches', {
-                header: 'Branches',
-                cell: ({ row }) => {
-                    const branches = row.original.branches || [];
-                    return (
-                        <div className="flex flex-wrap gap-1">
-                            {branches.length > 0 ? (
-                                branches.map((branch) => (
-                                    <span
-                                        key={branch.partner_branch_id}
-                                        className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-1 text-xs whitespace-nowrap"
-                                    >
-                                        {branch.branch_name}
-                                    </span>
-                                ))
-                            ) : (
-                                <span className="text-xs text-gray-400">
-                                    No branches
-                                </span>
-                            )}
-                        </div>
-                    );
-                },
-                enableSorting: false,
-            }),
-
-            columnHelper.display({
-                id: 'actions',
-                header: 'Actions',
-                cell: ({ row }) => {
-                    const [isOpen, setIsOpen] = useState(false);
-
-                    return (
-                        <div className="flex justify-center">
-                            <Popover open={isOpen} onOpenChange={setIsOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 w-8 p-0"
-                                    >
-                                        <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    className="w-48 p-2"
-                                    align="end"
-                                >
-                                    <div className="flex flex-col gap-1">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="w-full justify-start gap-2 text-sm"
-                                            onClick={() => {
-                                                console.log(
-                                                    'View product:',
-                                                    row.original.product_id,
-                                                );
-                                                setIsOpen(false);
-                                            }}
-                                        >
-                                            <Eye className="h-4 w-4" />
-                                            Detail
-                                        </Button>
-                                        <Link
-                                            href={`/products/${row.original.product_id}/edit`}
-                                        >
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className="w-full justify-start gap-2 text-sm"
-                                            >
-                                                <Edit className="h-4 w-4" />
-                                                Edit
-                                            </Button>
-                                        </Link>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="w-full justify-start gap-2 text-sm text-red-600 hover:bg-red-50 hover:text-red-700"
-                                            onClick={() => {
-                                                if (
-                                                    confirm(
-                                                        `Are you sure you want to delete product: ${row.original.name}?`,
-                                                    )
-                                                ) {
-                                                    router.delete(
-                                                        `/products/${row.original.product_id}`,
-                                                        {
-                                                            preserveScroll: true,
-                                                            onSuccess: () => {
-                                                                console.log(
-                                                                    'Product deleted successfully',
-                                                                );
-                                                            },
-                                                            onError: (
-                                                                errors,
-                                                            ) => {
-                                                                console.error(
-                                                                    'Failed to delete:',
-                                                                    errors,
-                                                                );
-                                                                alert(
-                                                                    'Failed to delete product',
-                                                                );
-                                                            },
-                                                        },
-                                                    );
-                                                    setIsOpen(false);
-                                                }
-                                            }}
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                            Delete
-                                        </Button>
-                                    </div>
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                    );
-                },
-                enableSorting: false,
-            }),
-        ],
-        [data],
+    const applyServerFilters = useCallback(
+        (overrides: Partial<{
+            branch: string;
+            date: string | null;
+            date_from: string | null;
+            date_to: string | null;
+        }>) => {
+            const params: Record<string, string | undefined> = {
+                branch: overrides.branch ?? selectedBranch,
+                date: overrides.date !== undefined ? (overrides.date ?? undefined) : (selectedDate ?? undefined),
+                date_from: overrides.date_from !== undefined ? (overrides.date_from ?? undefined) : (dateRange?.from ?? undefined),
+                date_to: overrides.date_to !== undefined ? (overrides.date_to ?? undefined) : (dateRange?.to ?? undefined),
+            };
+            if (params.branch === 'all') delete params.branch;
+            Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
+            router.get('/products', params as Record<string, string>, {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            });
+        },
+        [selectedBranch, selectedDate, dateRange]
     );
 
-    const table = useReactTable({
-        data,
-        columns,
-        getCoreRowModel: getCoreRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        onSortingChange: setSorting,
-        onRowSelectionChange: setRowSelection,
-        onColumnVisibilityChange: setColumnVisibility,
-        onGlobalFilterChange: setGlobalFilter,
-        state: {
-            sorting,
-            rowSelection,
-            columnVisibility,
-            globalFilter,
-        },
-        initialState: {
-            pagination: {
-                pageSize: 6,
-            },
-        },
-    });
+    const handleBranchChange = (branchId: string) => {
+        setSelectedBranch(branchId);
+        applyServerFilters({ branch: branchId });
+    };
 
-    const getPageNumbers = () => {
-        const totalPages = table.getPageCount();
-        const pages: (number | string)[] = [];
-
-        if (totalPages <= 5) {
-            for (let i = 1; i <= totalPages; i++) {
-                pages.push(i);
-            }
-        } else {
-            for (let i = 1; i <= Math.min(5, totalPages); i++) {
-                pages.push(i);
-            }
-            if (totalPages > 5) {
-                pages.push('...');
-                pages.push(totalPages);
-            }
+    const handleDateChange = (val: DateFilterValue) => {
+        setSelectedDate(val);
+        if (val !== 'custom') {
+            setDateRange(null);
+            applyServerFilters({ date: val, date_from: null, date_to: null });
         }
+    };
 
-        return pages;
+    const handleDateRangeChange = (range: DateRange) => {
+        setDateRange(range);
+        applyServerFilters({ date: 'custom', date_from: range.from, date_to: range.to });
+    };
+
+    // ── Confirmation dialog state ─────────────────────────────────────────────
+    const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
+    const [selectedProductIds, setSelectedProductIds] = useState<(string | number)[]>([]);
+    const notifyWarning = (message: string) => window.alert(message);
+
+    // ── Table filter / sort / pagination state ────────────────────────────────
+    const [globalFilter, setGlobalFilter] = useState('');
+    const [activeFilters, setActiveFilters] = useState<ActiveFilter[]>([]);
+    const [sortColumn, setSortColumn] = useState<SortKey | null>(null);
+    const [sortDir, setSortDir] = useState<SortDirection>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(DEFAULT_ITEMS_PER_PAGE);
+
+    const handleSearchQueryChange = (query: string) => {
+        setGlobalFilter(query);
+        setCurrentPage(1);
+    };
+
+    const handleProductFiltersChange = (filters: ActiveFilter[]) => {
+        setActiveFilters(filters);
+        setCurrentPage(1);
+    };
+
+    const handleItemsPerPageChange = (count: number) => {
+        setItemsPerPage(count);
+        setCurrentPage(1);
+    };
+
+    const handleSort = (col: SortKey) => {
+        if (sortColumn !== col) { setSortColumn(col); setSortDir('asc'); }
+        else if (sortDir === 'asc') { setSortDir('desc'); }
+        else { setSortDir(null); setSortColumn(null); }
+    };
+
+    const getSortDir = (col: SortKey): SortDirection => (sortColumn === col ? sortDir : null);
+
+    const handleDeleteProduct = (product: Product) => {
+        if (!confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+        router.delete(`/products/${product.product_id}`, {
+            preserveScroll: true,
+        });
+    };
+
+    // ── Filtered + sorted data ────────────────────────────────────────────────
+    const filteredAndSorted = useMemo(() => {
+        let result = [...productsData];
+        const q = globalFilter.trim().toLowerCase();
+        if (q) {
+            result = result.filter(p =>
+                (p.name ?? '').toLowerCase().includes(q) ||
+                (p.sync ?? '').toLowerCase().includes(q) ||
+                (p.partner?.partner_name ?? '').toLowerCase().includes(q) ||
+                (p.product_type?.type ?? '').toLowerCase().includes(q)
+            );
+        }
+        for (const filter of activeFilters) {
+            if (filter.values.length === 0) continue;
+            result = result.filter(p => {
+                switch (filter.field) {
+                    case 'product_type': return filter.values.some(v => (p.product_type?.type ?? '').toLowerCase().includes(v.toLowerCase()));
+                    case 'partner_name': return filter.values.some(v => (p.partner?.partner_name ?? '').toLowerCase().includes(v.toLowerCase()));
+                    case 'sync': return filter.values.some(v => (p.sync ?? '').toLowerCase().includes(v.toLowerCase()));
+                    case 'branch': return filter.values.some(v => p.branches?.some(b => b.branch_name.toLowerCase().includes(v.toLowerCase())));
+                    default: return true;
+                }
+            });
+        }
+        if (sortColumn && sortDir) {
+            result.sort((a, b) => {
+                let aVal = '';
+                let bVal = '';
+                switch (sortColumn) {
+                    case 'name':
+                        aVal = a.name ?? '';
+                        bVal = b.name ?? '';
+                        break;
+                    case 'sync':
+                        aVal = a.sync ?? '';
+                        bVal = b.sync ?? '';
+                        break;
+                    case 'partner_name':
+                        aVal = a.partner?.partner_name ?? '';
+                        bVal = b.partner?.partner_name ?? '';
+                        break;
+                    case 'product_type':
+                        aVal = a.product_type?.type ?? '';
+                        bVal = b.product_type?.type ?? '';
+                        break;
+                    case 'enrolled':
+                        aVal = String(a.enrolled ?? '');
+                        bVal = String(b.enrolled ?? '');
+                        break;
+                    case 'in_progress':
+                        aVal = String(a.in_progress ?? '');
+                        bVal = String(b.in_progress ?? '');
+                        break;
+                }
+                const cmp = aVal.localeCompare(bVal, undefined, { numeric: true, sensitivity: 'base' });
+                return sortDir === 'asc' ? cmp : -cmp;
+            });
+        }
+        return result;
+    }, [productsData, globalFilter, activeFilters, sortColumn, sortDir]);
+
+    const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / itemsPerPage));
+    const safePage = Math.min(currentPage, totalPages);
+    const pagedProducts = filteredAndSorted.slice((safePage - 1) * itemsPerPage, safePage * itemsPerPage);
+
+    // ── Selection helpers ─────────────────────────────────────────────────────
+    const productIdSet = useMemo(
+        () => new Set(productsData.map(p => p.product_id)),
+        [productsData]
+    );
+    const filteredProductIds = useMemo(
+        () => filteredAndSorted.map(p => p.product_id),
+        [filteredAndSorted]
+    );
+    const filteredProductIdSet = useMemo(
+        () => new Set(filteredProductIds),
+        [filteredProductIds]
+    );
+    const normalizeSelected = useCallback(
+        (ids: (string | number)[]) => ids.filter(id => productIdSet.has(id)),
+        [productIdSet]
+    );
+    const normalizedSelected = useMemo(
+        () => normalizeSelected(selectedProductIds),
+        [selectedProductIds, normalizeSelected]
+    );
+    const selectedIdSet = useMemo(() => new Set(normalizedSelected), [normalizedSelected]);
+
+    const allFilteredSelected =
+        filteredProductIds.length > 0 &&
+        filteredProductIds.every(id => selectedIdSet.has(id));
+    const someFilteredSelected =
+        !allFilteredSelected &&
+        filteredProductIds.some(id => selectedIdSet.has(id));
+
+    const toggleSelectAll = (checked: boolean | 'indeterminate') => {
+        if (checked === true) {
+            setSelectedProductIds(prev => {
+                const normalized = normalizeSelected(prev);
+                return Array.from(new Set([...normalized, ...filteredProductIds]));
+            });
+        } else {
+            setSelectedProductIds(prev => {
+                const normalized = normalizeSelected(prev);
+                return normalized.filter(id => !filteredProductIdSet.has(id));
+            });
+        }
+    };
+
+    const toggleProductSelection = (productId: string | number, checked: boolean | 'indeterminate') => {
+        setSelectedProductIds(prev => {
+            const normalized = normalizeSelected(prev);
+            if (checked === true) {
+                return normalized.includes(productId) ? normalized : [...normalized, productId];
+            }
+            return normalized.filter(id => id !== productId);
+        });
+    };
+
+    const handleBulkDelete = () => {
+        if (normalizedSelected.length === 0) {
+            notifyWarning('Please select at least one product.');
+            return;
+        }
+        setIsBulkDeleteDialogOpen(true);
+    };
+
+    const handleConfirmBulkDelete = () => {
+        router.post('/products/bulk-delete', {
+            ids: normalizedSelected,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setSelectedProductIds([]);
+            },
+            onError: () => {
+                notifyWarning('Failed to delete selected products.');
+            },
+        });
     };
 
     return (
-        <AppLayout breadcrumbs={breadcrumbs}>
+        <>
             <Head title="Products" />
 
-            {/* Header Section */}
-            <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center justify-between px-6 py-3">
-                    <div className="flex items-center gap-2">
-                        <h1 className="text-base font-medium text-gray-700">
-                            Products
-                        </h1>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 gap-2 border-gray-300 text-gray-700"
-                        >
-                            Branch: Kathmandu
-                            <ChevronDown className="h-4 w-4" />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-9 gap-2 border-gray-300 text-gray-700"
-                        >
-                            <Calendar className="h-4 w-4" />
-                            Date
-                            <ChevronDown className="h-4 w-4" />
-                        </Button>
-                        <button className="text-gray-400 hover:text-gray-600">
-                            <MoreHorizontal className="h-5 w-5" />
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <HeaderContent
+                title="Products"
+                iconName="products-bold"
+                branches={branches}
+                selectedBranch={selectedBranch}
+                onBranchChange={handleBranchChange}
+                selectedDate={selectedDate}
+                dateRange={dateRange}
+                onDateChange={handleDateChange}
+                onDateRangeChange={handleDateRangeChange}
+            />
 
-            {/* Filters Section */}
-            <div className="border-b border-gray-200 bg-white">
-                <div className="flex items-center gap-3 px-6 py-4">
-                    <div className="relative max-w-xs flex-1">
-                        <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                        <Input
-                            placeholder="Search Products"
-                            value={globalFilter ?? ''}
-                            onChange={(e) => setGlobalFilter(e.target.value)}
-                            className="h-9 border-gray-300 pl-9 text-sm"
-                        />
-                    </div>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 gap-2 border-gray-300 text-gray-700"
-                    >
-                        <Filter className="h-4 w-4" />
-                        Saved Filters
-                    </Button>
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-9 gap-2 border-gray-300 text-gray-700"
-                    >
-                        <Filter className="h-4 w-4" />
-                        Add New Filters
-                        <ChevronDown className="h-4 w-4" />
-                    </Button>
-                </div>
-            </div>
+            <ConfirmationDialog
+                open={isBulkDeleteDialogOpen}
+                onOpenChange={setIsBulkDeleteDialogOpen}
+                title="Delete Selected Products"
+                description="Are you sure you want to delete the selected products?"
+                onConfirm={handleConfirmBulkDelete}
+                confirmText="Delete"
+            />
 
-            {/* Main Content */}
-            <div className="bg-gray-50 px-6 py-6">
-                {/* New Product Button */}
-                <div className="mb-4">
+            <div className="px-6 py-4 border-b border-gray-200 bg-white">
+                <ProductFilter
+                    searchQuery={globalFilter}
+                    setSearchQuery={handleSearchQueryChange}
+                    onFiltersChange={handleProductFiltersChange}
+                >
                     <Link href="/products/create">
-                        <Button className="h-9 gap-2 bg-primary text-sm text-white hover:bg-primary/90">
+                        <Button className="h-10 gap-1.5 bg-crm-primary-normal text-white px-4 py-2 text-sm rounded-lg shadow hover:bg-crm-primary-dark-hover transition-colors">
                             <Plus className="h-4 w-4" />
-                            New Products
+                            New Product
                         </Button>
                     </Link>
-                </div>
+                </ProductFilter>
+            </div>
 
-                {/* Table */}
-                <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-                    <table className="w-full text-xs md:text-sm">
-                        <thead>
-                            {table.getHeaderGroups().map((headerGroup) => (
-                                <tr
-                                    key={headerGroup.id}
-                                    className="border-b border-gray-200 bg-white"
-                                >
-                                    {headerGroup.headers.map((header) => (
-                                        <th
-                                            key={header.id}
-                                            className="px-3 py-3 text-left font-medium whitespace-nowrap text-gray-600 md:px-6"
-                                        >
-                                            {header.isPlaceholder
-                                                ? null
-                                                : flexRender(
-                                                      header.column.columnDef
-                                                          .header,
-                                                      header.getContext(),
-                                                  )}
-                                        </th>
-                                    ))}
-                                </tr>
-                            ))}
-                        </thead>
-                        <tbody>
-                            {table.getRowModel().rows?.length ? (
-                                table.getRowModel().rows.map((row) => (
-                                    <tr
-                                        key={row.id}
-                                        className="border-b border-gray-200 hover:bg-gray-50"
-                                    >
-                                        {row.getVisibleCells().map((cell) => (
-                                            <td
-                                                key={cell.id}
-                                                className="px-3 py-3 whitespace-nowrap md:px-6"
-                                            >
-                                                {flexRender(
-                                                    cell.column.columnDef.cell,
-                                                    cell.getContext(),
+            <div className="flex flex-col h-full px-6 py-4">
+
+                <div className="rounded-xl border border-[#E4E7EC] bg-white shadow-sm overflow-hidden">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>
+                                    <Checkbox
+                                        checked={allFilteredSelected ? true : (someFilteredSelected ? 'indeterminate' : false)}
+                                        onCheckedChange={toggleSelectAll}
+                                        aria-label="Select all products"
+                                    />
+                                </TableHead>
+                                <TableHead sortable sortDirection={getSortDir('name')} onSort={() => handleSort('name')}>Name</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('sync')} onSort={() => handleSort('sync')}>Sync</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('partner_name')} onSort={() => handleSort('partner_name')}>Associate Partner</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('product_type')} onSort={() => handleSort('product_type')}>Product Type</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('enrolled')} onSort={() => handleSort('enrolled')}>Enrolled</TableHead>
+                                <TableHead sortable sortDirection={getSortDir('in_progress')} onSort={() => handleSort('in_progress')}>In Progress</TableHead>
+                                <TableHead>Branches</TableHead>
+                                <TableHead className="w-12 text-center">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {pagedProducts.length ? (
+                                pagedProducts.map((product) => (
+                                    <TableRow key={product.product_id} className="hover:bg-gray-50">
+                                        <TableCell>
+                                            <Checkbox
+                                                checked={selectedIdSet.has(product.product_id)}
+                                                onCheckedChange={(checked) => toggleProductSelection(product.product_id, checked as boolean)}
+                                                aria-label={`Select product ${product.name}`}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="font-medium">{product.name}</TableCell>
+                                        <TableCell>{product.sync}</TableCell>
+                                        <TableCell>
+                                            {product.partner?.partner_name ?? product.partner_id ?? '—'}
+                                        </TableCell>
+                                        <TableCell>
+                                            {product.product_type?.type ?? 'N/A'}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            {product.enrolled ?? '—'}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            {product.in_progress ?? '—'}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="flex gap-1 flex-wrap max-w-[220px]">
+                                                {(product.branches ?? []).length === 0 && (
+                                                    <span className="text-xs text-gray-400">No branches</span>
                                                 )}
-                                            </td>
-                                        ))}
-                                    </tr>
+                                                {(product.branches ?? []).slice(0, 2).map((branch) => (
+                                                    <span
+                                                        key={branch.partner_branch_id}
+                                                        className="inline-flex items-center px-2 py-0.5 rounded border border-gray-200 bg-white text-xs text-gray-600 whitespace-nowrap"
+                                                    >
+                                                        {branch.branch_name}
+                                                    </span>
+                                                ))}
+                                                {(product.branches ?? []).length > 2 && (
+                                                    <span className="text-xs text-gray-400 self-center">
+                                                        +{(product.branches ?? []).length - 2}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="w-48">
+                                                    <DropdownMenuItem onClick={() => console.log('View product:', product.product_id)}>
+                                                        <Eye className="h-4 w-4 mr-2" /> Detail
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/products/${product.product_id}/edit`} className="flex items-center">
+                                                            <Edit className="h-4 w-4 mr-2" /> Edit
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleDeleteProduct(product)}
+                                                        className="text-red-600 focus:bg-red-50 focus:text-red-600"
+                                                    >
+                                                        <Trash2 className="h-4 w-4 mr-2" /> Delete
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    </TableRow>
                                 ))
                             ) : (
-                                <tr>
-                                    <td
-                                        colSpan={columns.length}
-                                        className="h-24 px-3 py-3 text-center text-gray-500 md:px-6"
-                                    >
+                                <TableRow>
+                                    <TableCell colSpan={9} className="h-24 text-center text-gray-500">
                                         No products found.
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             )}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* Pagination */}
-                <div className="mt-6 flex flex-col gap-4 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => table.previousPage()}
-                        disabled={!table.getCanPreviousPage()}
-                        className="h-9 w-full gap-2 text-sm sm:w-auto"
-                    >
-                        <ChevronLeft className="h-4 w-4" />
-                        Previous
-                    </Button>
-
-                    <div className="flex flex-wrap justify-center gap-1">
-                        {getPageNumbers().map((pageNum, idx) =>
-                            pageNum === '...' ? (
-                                <span
-                                    key={`ellipsis-${idx}`}
-                                    className="flex items-center px-1 text-gray-500"
-                                >
-                                    ...
-                                </span>
-                            ) : (
-                                <button
-                                    key={pageNum}
-                                    onClick={() =>
-                                        table.setPageIndex(
-                                            (pageNum as number) - 1,
-                                        )
-                                    }
-                                    className={`h-10 w-10 rounded-lg text-sm font-medium ${
-                                        table.getState().pagination
-                                            .pageIndex ===
-                                        (pageNum as number) - 1
-                                            ? 'bg-primary text-white'
-                                            : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
-                                    }`}
-                                >
-                                    {pageNum}
-                                </button>
-                            ),
-                        )}
-                    </div>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => table.nextPage()}
-                        disabled={!table.getCanNextPage()}
-                        className="h-9 w-full gap-2 text-sm sm:w-auto"
-                    >
-                        Next
-                        <ChevronRight className="h-4 w-4" />
-                    </Button>
+                        </TableBody>
+                    </Table>
+                    <Pagination
+                        totalPages={totalPages}
+                        currentPage={safePage}
+                        onPageChange={setCurrentPage}
+                        itemsPerPage={itemsPerPage}
+                        onItemsPerPageChange={handleItemsPerPageChange}
+                    />
                 </div>
             </div>
+        </>
+    );
+}
+
+export default function Index() {
+    return (
+        <AppLayout breadcrumbs={breadcrumbs}>
+            <ProductsContent />
         </AppLayout>
     );
 }
