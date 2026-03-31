@@ -11,21 +11,36 @@ class ClientFilterService
      * Column mapping from filter keys to database columns
      */
     private const COLUMN_MAP = [
+        // Text fields
         'name' => 'name',
         'email' => 'email',
-        'tags' => 'tags',
-        'status' => 'status',
-        'priority' => 'priority',
-        'created_date' => 'created_at',
-        'assignee' => 'assignee_id',
-        'branch' => 'office_branch_id',
         'phone' => 'phone',
         'added_from' => 'added_from',
+        'internal_id' => 'internal_id',
+        'client_id' => 'client_id',
+        
+        // Relationship fields
+        'assignee' => 'assignee_id',
+        'branch' => 'office_branch_id',
+        
+        // Status and categorization
+        'status' => 'status',
+        'client_portal' => 'client_portal',
+        'tags' => 'tags',
+        
+        // Numeric fields
+        'rating' => 'rating',
+        'priority' => 'priority',
+        
+        // Date fields
+        'created_date' => 'created_at',
+        'last_updated' => 'updated_at',
+        'dob' => 'dob',
     ];
 
     /**
      * Apply filters to a query builder instance
-     * 
+     *
      * @param Builder $query
      * @param string|null $filtersJson
      * @return Builder
@@ -40,14 +55,21 @@ class ClientFilterService
 
             // Parse JSON
             $filters = $this->parseFilters($filtersJson);
-            
+
             if (empty($filters)) {
                 return $query;
             }
 
+            // Log filters for debugging
+            Log::info('Applying client filters', [
+                'filters' => $filters,
+                'user_id' => auth()->id(),
+            ]);
+
             // Apply each condition (AND logic)
             foreach ($filters as $condition) {
                 if (!$this->validateCondition($condition)) {
+                    Log::warning('Invalid filter condition', ['condition' => $condition]);
                     continue; // Skip invalid conditions
                 }
 
@@ -63,7 +85,7 @@ class ClientFilterService
                 'filters_json' => $filtersJson,
                 'user_id' => auth()->id(),
             ]);
-            
+
             // Return unfiltered query to prevent breaking the application
             return $query;
         }
@@ -111,7 +133,7 @@ class ClientFilterService
 
     /**
      * Apply a single filter condition
-     * 
+     *
      * @param Builder $query
      * @param array $condition
      * @return Builder
@@ -120,6 +142,16 @@ class ClientFilterService
     {
         try {
             $column = $this->getColumnName($condition['column']);
+            
+            // Skip if column mapping doesn't exist
+            if ($column === null) {
+                Log::warning('Skipping filter - column not mapped', [
+                    'column' => $condition['column'],
+                    'user_id' => auth()->id(),
+                ]);
+                return $query;
+            }
+            
             $operator = $condition['condition'];
             $value = $condition['value'];
 
@@ -148,9 +180,8 @@ class ClientFilterService
                 case '<=':
                 case '=':
                 case '!=':
-                    // For numeric comparisons on the priority column (which is stored as string),
-                    // cast to integer for proper numeric comparison
-                    if ($column === 'priority') {
+                    // For numeric comparisons on string columns, cast to appropriate type
+                    if (in_array($column, ['priority', 'rating'])) {
                         return $query->whereRaw("CAST({$column} AS SIGNED) {$operator} ?", [$value]);
                     }
                     return $query->where($column, $operator, $value);
@@ -200,7 +231,7 @@ class ClientFilterService
                 'condition' => $condition,
                 'user_id' => auth()->id(),
             ]);
-            
+
             // Return query unchanged to continue with other conditions
             return $query;
         }

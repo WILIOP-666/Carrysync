@@ -565,6 +565,7 @@ export default function Detail({
                 workflows={workflows}
                 partners={partners}
                 products={products}
+                clients={[client]}
             />
 
             <DeleteConfirmationDialog

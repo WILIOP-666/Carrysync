@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
-import { formatUTCDate } from '@/lib/utils/date';
+import { formatUTCDate} from '@/lib/utils/date';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Edit, Eye, MoreHorizontal, Trash2 } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -107,7 +107,8 @@ export default function ApplicationsIndexPage() {
     } = usePage<PageProps>().props;
 
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-    const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+    const [selectedApplication, setSelectedApplication] =
+        useState<Application | null>(null);
 
     // ── Server-side filter state (initialised from echoed props) ─────────────
     const [selectedBranch, setSelectedBranch] = React.useState<string>(
@@ -234,7 +235,7 @@ export default function ApplicationsIndexPage() {
     );
     const [showModal, setShowModal] = React.useState(false);
     const [editingId, setEditingId] = React.useState<string | null>(null);
-    
+
     const [newApplication, setNewApplication] = React.useState({
         applicationName: '',
         clientName: '',
@@ -363,10 +364,9 @@ export default function ApplicationsIndexPage() {
     };
 
     const handleEdit = (application: Application) => {
-        
-    setSelectedApplication(application);
-    setIsEditModalOpen(true);
-};
+        setSelectedApplication(application);
+        setIsEditModalOpen(true);
+    };
 
     const handleDelete = (id: string) => {
         if (window.confirm('Are you sure want to delete this application')) {
@@ -421,6 +421,7 @@ export default function ApplicationsIndexPage() {
         }
     };
 
+    console.log('clients', clients);
     return (
         <AppLayout breadcrumbs={[]}>
             <Head title="Applications" />
@@ -529,10 +530,7 @@ export default function ApplicationsIndexPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {pagedRows.map((application: Application) => 
-
-                            (
-
+                            {pagedRows.map((application: Application) => (
                                 <TableRow
                                     key={application.id}
                                     className="hover:bg-gray-50"
@@ -563,12 +561,13 @@ export default function ApplicationsIndexPage() {
                                             >
                                                 {application.applicationName}
                                             </span>
-                                            
-                                            <span className="truncate text-[8px] text-crm-grey-h3"
-                                            title={application.partner}>
+
+                                            <span
+                                                className="truncate text-[8px] text-crm-grey-h3"
+                                                title={application.partner}
+                                            >
                                                 {application.partner}
                                             </span>
-                                            
                                         </a>
                                     </TableCell>
                                     <TableCell className="max-w-40">
@@ -632,9 +631,7 @@ export default function ApplicationsIndexPage() {
                                     </TableCell>
                                     <TableCell>
                                         <div className="text-xs">
-                                            {formatUTCDate(
-                                                application.startedDate,
-                                            )}
+                                            {formatUTCDate(application.startedDate).replace(/\s\d{2}:\d{2}\s?(AM|PM)/, '')}
                                         </div>
                                     </TableCell>
                                     <TableCell>
@@ -667,7 +664,6 @@ export default function ApplicationsIndexPage() {
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() =>
-                                                        
                                                         handleEdit(application)
                                                     }
                                                 >
@@ -689,7 +685,7 @@ export default function ApplicationsIndexPage() {
                                         </DropdownMenu>
                                     </TableCell>
                                 </TableRow>
-                            ))} 
+                            ))}
                         </TableBody>
                     </Table>
                     <Pagination
@@ -703,13 +699,14 @@ export default function ApplicationsIndexPage() {
             </div>
 
             <EditApplicationModal
-                            open={isEditModalOpen}
-                            onOpenChange={setIsEditModalOpen}
-                            application={selectedApplication}
-                            workflows={workflows}
-                            partners={partners}
-                            products={products}
-                        />
+                open={isEditModalOpen}
+                onOpenChange={setIsEditModalOpen}
+                application={selectedApplication}
+                workflows={workflows}
+                partners={partners}
+                clients={clients}
+                products={products}
+            />
             <AddApplicationModal
                 open={showModal}
                 onOpenChange={setShowModal}

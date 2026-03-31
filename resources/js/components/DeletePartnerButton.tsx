@@ -9,7 +9,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -19,17 +19,18 @@ interface DeletePartnerButtonProps {
     onSuccess?: () => void;
 }
 
-export default function DeletePartnerButton({ 
-    partnerId, 
+export default function DeletePartnerButton({
+    partnerId,
     partnerName,
-    onSuccess 
+    onSuccess
 }: DeletePartnerButtonProps) {
     const [showDialog, setShowDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const page = usePage();
 
     const handleDelete = () => {
         setIsDeleting(true);
-        
+
         router.delete(`/partners/${partnerId}`, {
             preserveScroll: true,
             onSuccess: () => {
@@ -40,6 +41,7 @@ export default function DeletePartnerButton({
             onError: (errors) => {
                 console.error('Delete failed:', errors);
                 setIsDeleting(false);
+                // Keep dialog open to show error, user can close it
             },
             onFinish: () => {
                 setIsDeleting(false);

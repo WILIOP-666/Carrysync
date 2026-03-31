@@ -40,18 +40,23 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 
         if (!nextFlash) return;
 
-        const key = `${nextFlash.type}:${nextFlash.message}`;
-        const lastKey =
-            lastFlashRef.current ??
-            (typeof window !== 'undefined'
-                ? sessionStorage.getItem('last_flash_notification')
-                : null);
-        if (lastKey === key) return;
+        // Always show error messages (no deduplication for errors)
+        // Only deduplicate success messages
+        if (nextFlash.type === 'success') {
+            const key = `${nextFlash.type}:${nextFlash.message}`;
+            const lastKey =
+                lastFlashRef.current ??
+                (typeof window !== 'undefined'
+                    ? sessionStorage.getItem('last_flash_notification')
+                    : null);
+            if (lastKey === key) return;
 
-        lastFlashRef.current = key;
-        if (typeof window !== 'undefined') {
-            sessionStorage.setItem('last_flash_notification', key);
+            lastFlashRef.current = key;
+            if (typeof window !== 'undefined') {
+                sessionStorage.setItem('last_flash_notification', key);
+            }
         }
+
         showNotification(nextFlash.type, nextFlash.message);
     }, [flash]);
 
