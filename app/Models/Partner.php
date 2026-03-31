@@ -89,4 +89,73 @@ class Partner extends Model
     {
         return $this->hasMany(Task::class, 'partner_id', 'partner_id');
     }
+
+    public function interestedServices()
+    {
+        return $this->hasMany(InterestedService::class, 'partner_id', 'partner_id');
+    }
+
+    /**
+     * Check if the partner has any related data that would prevent deletion.
+     * Returns an array of tables that have related data.
+     */
+    public function getRelatedDataTables(): array
+    {
+        $tables = [];
+
+        // Check all related tables
+        if ($this->applications()->exists()) {
+            $tables[] = 'applications';
+        }
+
+        if ($this->workflows()->exists()) {
+            $tables[] = 'workflows (partner_workflows)';
+        }
+
+        if ($this->products()->exists()) {
+            $tables[] = 'products';
+        }
+
+        if ($this->partnerBranches()->exists()) {
+            $tables[] = 'partner_branches';
+        }
+
+        if ($this->agreement()->exists()) {
+            $tables[] = 'partner_agreements';
+        }
+
+        if ($this->notes()->exists()) {
+            $tables[] = 'notes';
+        }
+
+        if ($this->attachments()->exists()) {
+            $tables[] = 'attachments';
+        }
+
+        if ($this->appointments()->exists()) {
+            $tables[] = 'appointments';
+        }
+
+        if ($this->contacts()->exists()) {
+            $tables[] = 'partner_contacts';
+        }
+
+        if ($this->tasks()->exists()) {
+            $tables[] = 'tasks';
+        }
+
+        if ($this->interestedServices()->exists()) {
+            $tables[] = 'interested_services';
+        }
+
+        return $tables;
+    }
+
+    /**
+     * Check if the partner has any related data.
+     */
+    public function hasRelatedData(): bool
+    {
+        return !empty($this->getRelatedDataTables());
+    }
 }
