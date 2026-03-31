@@ -52,7 +52,7 @@ const FilterConditionRow = React.memo(function FilterConditionRow({
             const operators = CONDITION_OPERATORS[newColumn.type] || [];
             onChange(index, 'condition', operators[0] || '');
 
-            if (newColumn.type === 'multi-tag') {
+            if (newColumn.type === 'multi-tag' || newColumn.key === 'name' || newColumn.key === 'assignee') {
                 onChange(index, 'value', []);
             } else {
                 onChange(index, 'value', '');
