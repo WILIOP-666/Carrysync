@@ -30,6 +30,7 @@ import {
 import type { CheckedState } from '@radix-ui/react-checkbox';
 import { useMemo, useState, useCallback } from 'react';
 import Pagination from '@/components/ui/pagination';
+import { useNotification } from '@/contexts/NotificationContext';
 
 interface Workflow {
     workflow_id: number;
@@ -81,6 +82,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Partners', href: '/partners' }]
 const DEFAULT_ITEMS_PER_PAGE = 10;
 
 function PartnersContent() {
+    const { showNotification } = useNotification();
     const {
         partnersData = [],
         workflows = [],
@@ -148,7 +150,6 @@ function PartnersContent() {
     const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
     const [isBulkDeleteDialogOpen, setIsBulkDeleteDialogOpen] = useState(false);
     const [selectedPartnerIds, setSelectedPartnerIds] = useState<number[]>([]);
-    const notifyWarning = (message: string) => window.alert(message);
 
     // ── Table filter / sort / pagination state ────────────────────────────────
     const [globalFilter, setGlobalFilter] = useState('');
@@ -185,6 +186,13 @@ function PartnersContent() {
         if (!confirm(`Delete "${partner.partner_name}"? This cannot be undone.`)) return;
         router.delete(`/partners/${partner.partner_id}`, {
             preserveScroll: true,
+            onSuccess: () => {
+                showNotification('success', 'Partner deleted successfully.');
+            },
+            onError: (errors) => {
+                const errorMsg = typeof errors === 'string' ? errors : (errors.error || 'Failed to delete partner.');
+                showNotification('error', errorMsg);
+            },
         });
     };
 
@@ -286,7 +294,7 @@ function PartnersContent() {
 
     const handleBulkDelete = () => {
         if (normalizedSelectedPartnerIds.length === 0) {
-            notifyWarning('Please select at least one partner.');
+            showNotification('error', 'Please select at least one partner.');
             return;
         }
 
@@ -295,7 +303,7 @@ function PartnersContent() {
 
     const handleBulkEmail = () => {
         if (normalizedSelectedPartnerIds.length === 0) {
-            notifyWarning('Please select at least one partner.');
+            showNotification('error', 'Please select at least one partner.');
             return;
         }
 
@@ -305,7 +313,7 @@ function PartnersContent() {
             .filter((email): email is string => email.length > 0);
 
         if (selectedPartnerEmails.length === 0) {
-            notifyWarning('Selected partners do not have email addresses.');
+            showNotification('error', 'Selected partners do not have email addresses.');
             return;
         }
 
@@ -314,7 +322,7 @@ function PartnersContent() {
 
     const handleBulkSms = () => {
         if (normalizedSelectedPartnerIds.length === 0) {
-            notifyWarning('Please select at least one partner.');
+            showNotification('error', 'Please select at least one partner.');
             return;
         }
 
@@ -324,7 +332,7 @@ function PartnersContent() {
             .filter((phone): phone is string => phone.length > 0);
 
         if (selectedPartnerPhones.length === 0) {
-            notifyWarning('Selected partners do not have phone numbers.');
+            showNotification('error', 'Selected partners do not have phone numbers.');
             return;
         }
 
@@ -338,9 +346,11 @@ function PartnersContent() {
             preserveScroll: true,
             onSuccess: () => {
                 setSelectedPartnerIds([]);
+                showNotification('success', 'Partners successfully deleted.');
             },
-            onError: () => {
-                notifyWarning('Failed to delete selected partners.');
+            onError: (errors) => {
+                const errorMsg = typeof errors === 'string' ? errors : (errors.error || 'Failed to delete selected partners.');
+                showNotification('error', errorMsg);
             },
         });
     };
