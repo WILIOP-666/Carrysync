@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
-import { formatUTCDate,formatUTCDateOnly} from '@/lib/utils/date';
+import { formatUTCDate} from '@/lib/utils/date';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Edit, Eye, MoreHorizontal, Trash2 } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -421,6 +421,7 @@ export default function ApplicationsIndexPage() {
         }
     };
 
+    console.log('clients', clients);
     return (
         <AppLayout breadcrumbs={[]}>
             <Head title="Applications" />
@@ -703,6 +704,7 @@ export default function ApplicationsIndexPage() {
                 application={selectedApplication}
                 workflows={workflows}
                 partners={partners}
+                clients={clients}
                 products={products}
             />
             <AddApplicationModal
