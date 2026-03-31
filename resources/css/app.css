@@ -501,6 +501,15 @@
     padding: 0;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
 /* Use custom number indicator icon instead of native browser spinner */
 .crm-number-input::-webkit-inner-spin-button,
 .crm-number-input::-webkit-outer-spin-button {

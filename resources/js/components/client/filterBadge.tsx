@@ -94,44 +94,41 @@ export default function FilterBadge({ condition, columnLabel, onRemove, options 
         const extraCount = items.length - displayCount;
 
         return (
-            <div className="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 bg-[#F0F0FF] border border-[#D4D4F0] text-[#5555B6] rounded-full text-sm font-medium">
-                <div className="flex -space-x-1.5">
-                    {avatars.map((item, idx) => (
-                        <div key={idx} className="w-6 h-6 shrink-0 rounded-full border border-[#D4D4F0] z-10 overflow-hidden relative bg-white" style={{ zIndex: 10 - idx }} title={item.label}>
-                            {item.avatar ? (
-                                <img src={item.avatar} alt={item.label} className="w-full h-full object-cover" />
-                            ) : (
-                                <span data-slot="avatar-fallback" className="bg-[#c4c4f6] flex size-full items-center justify-center rounded-full text-[#6363AE] text-[10px] font-semibold uppercase">
-                                    {item.label.charAt(0) || '?'}
-                                </span>
-                            )}
-                        </div>
-                    ))}
-                    {extraCount > 0 && (
-                        <div className="w-6 h-6 shrink-0 rounded-full border border-[#D4D4F0] relative bg-[#F0F0FF] flex items-center justify-center" style={{ zIndex: 0 }} title={`+${extraCount} more`}>
-                            <span className="text-[10px] font-semibold text-[#5555B6]">+{extraCount}</span>
-                        </div>
-                    )}
-                </div>
-                <button
-                    type="button"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onRemove();
-                    }}
-                    className="ml-0.5 flex-shrink-0 text-gray-400 hover:text-red-500 transition-colors"
-                >
-                    <X className="h-3.5 w-3.5" />
-                </button>
+            <div className="flex items-center gap-1.5 flex-nowrap">
+                {items.map((item, idx) => (
+                    <span
+                        key={idx}
+                        className="inline-flex items-center gap-1 bg-[#F9FAFB] border border-[#EAECF0] text-[#344054] px-2 py-1 rounded-md text-xs font-medium whitespace-nowrap flex-shrink-0"
+                    >
+                        {item.avatar ? (
+                            <img src={item.avatar} alt={item.label} className="w-4 h-4 rounded-full object-cover shrink-0" />
+                        ) : (
+                            <div className="w-4 h-4 shrink-0 bg-[#c4c4f6] flex items-center justify-center rounded-full text-[#6363AE] text-[8px] font-semibold uppercase">
+                                {item.label.charAt(0) || '?'}
+                            </div>
+                        )}
+                        {item.label}
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onRemove();
+                            }}
+                            className="ml-0.5 flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+                        >
+                            <X className="h-3 w-3" />
+                        </button>
+                    </span>
+                ))}
             </div>
         );
     }
 
     return (
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F0F0FF] border border-[#D4D4F0] text-[#5555B6] rounded-full text-sm font-medium">
-            <span className="text-gray-600 truncate max-w-[100px]">{columnLabel}</span>
-            <span className="text-gray-400 shrink-0">{condition.condition}</span>
-            <span className="text-[#5555B6] font-semibold max-w-[200px] truncate flex items-center">
+        <div className="inline-flex items-center gap-1 bg-[#F9FAFB] border border-[#EAECF0] text-[#344054] px-2 py-1 rounded-md text-xs font-medium whitespace-nowrap flex-shrink-0">
+            <span className="text-[#475467]">{columnLabel}</span>
+            <span className="text-gray-400 shrink-0 mx-1">{condition.condition}</span>
+            <span className="text-[#344054] font-semibold max-w-[200px] truncate">
                 {formatValue(condition.value)}
             </span>
             <button
@@ -140,10 +137,10 @@ export default function FilterBadge({ condition, columnLabel, onRemove, options 
                     e.stopPropagation();
                     onRemove();
                 }}
-                className="ml-0.5 flex-shrink-0 text-gray-400 hover:text-red-500 transition-colors"
+                className="ml-1 flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
                 aria-label="Remove filter"
             >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-3 w-3" />
             </button>
         </div>
     );

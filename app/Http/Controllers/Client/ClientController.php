@@ -504,9 +504,38 @@ class ClientController extends Controller
             return response()->json([]);
         }
 
+        if ($column === 'assignee') {
+            $suggestions = User::where('name', 'LIKE', "%{$keyword}%")
+                ->limit(10)
+                ->get(['id', 'name', 'avatar']);
+
+            return response()->json($suggestions->map(function ($user) {
+                return [
+                    'value' => (string) $user->id,
+                    'label' => $user->name,
+                    'avatar' => $user->avatar ? asset('storage/' . $user->avatar) : null,
+                ];
+            }));
+        }
+
         $allowedColumns = ['name', 'email', 'phone', 'added_from'];
         if (!in_array($column, $allowedColumns)) {
             return response()->json([]);
+        }
+
+        if ($column === 'name') {
+            $suggestions = Client::where('name', 'LIKE', "%{$keyword}%")
+                ->distinct()
+                ->limit(10)
+                ->get(['client_id', 'name', 'avatar']);
+
+            return response()->json($suggestions->map(function ($client) {
+                return [
+                    'value' => $client->name,
+                    'label' => $client->name,
+                    'avatar' => $client->avatar ? asset('storage/' . $client->avatar) : null,
+                ];
+            }));
         }
 
         $suggestions = Client::where($column, 'LIKE', "%{$keyword}%")
@@ -627,7 +656,7 @@ class ClientController extends Controller
             [
                 'key' => 'name',
                 'label' => 'Name',
-                'type' => 'text',
+                'type' => 'select',
             ],
             [
                 'key' => 'added_from',

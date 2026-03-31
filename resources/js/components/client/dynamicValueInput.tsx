@@ -102,10 +102,50 @@ const ComboboxInput = ({ value, onChange, options, disabled, validationError, co
 const AsyncComboboxInput = ({ value, onChange, columnKey, disabled, validationError }: any) => {
     const [open, setOpen] = React.useState(false);
     const [search, setSearch] = React.useState("");
-    const [options, setOptions] = React.useState<{value: string, label: string}[]>([]);
+    const [options, setOptions] = React.useState<{value: string, label: string, avatar?: string}[]>([]);
     const [loading, setLoading] = React.useState(false);
 
-    const displayValue = value || "Search or enter value...";
+    // Track selected options with their full data (label, avatar)
+    const [selectedItems, setSelectedItems] = React.useState<{value: string, label: string, avatar?: string}[]>([]);
+
+    // Initialize selectedItems from value if it's already an array or a string
+    React.useEffect(() => {
+        if (Array.isArray(value)) {
+            // This is a bit tricky since we only have values, not labels/avatars.
+            // But if they were already selected, they might be in our current options or selectedItems.
+        } else if (typeof value === 'string' && value && selectedItems.length === 0) {
+            // setSelectedItems([{ value, label: value }]);
+        }
+    }, [value]);
+
+    const handleSelect = (item: {value: string, label: string, avatar?: string}) => {
+        const isArray = Array.isArray(value);
+        if (isArray) {
+            const exists = value.find((v: string) => v === item.value);
+            if (exists) {
+                const newValue = value.filter((v: string) => v !== item.value);
+                onChange(newValue);
+                setSelectedItems(prev => prev.filter(i => i.value !== item.value));
+            } else {
+                onChange([...value, item.value]);
+                setSelectedItems(prev => [...prev, item]);
+            }
+        } else {
+            onChange(item.value);
+            setSelectedItems([item]);
+            setOpen(false);
+        }
+    };
+
+    const removeItem = (val: string) => {
+        if (Array.isArray(value)) {
+            onChange(value.filter((v: string) => v !== val));
+            setSelectedItems(prev => prev.filter(i => i.value !== val));
+        } else {
+            onChange('');
+            setSelectedItems([]);
+        }
+    };
 
     React.useEffect(() => {
         if (!open) {
@@ -137,16 +177,40 @@ const AsyncComboboxInput = ({ value, onChange, columnKey, disabled, validationEr
         <div className="flex-1 min-w-0">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
-                    <button
-                        type="button"
-                        disabled={disabled}
-                        className={`flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${validationError ? 'border-red-500 focus:ring-red-500/20' : ''}`}
+                    <div
+                        className={`flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-1.5 py-1 text-xs shadow-sm ring-offset-background focus-within:ring-1 focus-within:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${validationError ? 'border-red-500 focus-within:ring-red-500/20' : ''}`}
+                        onClick={() => !disabled && setOpen(true)}
                     >
-                        <span className="truncate">
-                            {displayValue}
-                        </span>
+                        <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar flex-nowrap">
+                            {selectedItems.length > 0 ? (
+                                selectedItems.map((item) => (
+                                    <span
+                                        key={item.value}
+                                        className="inline-flex items-center gap-1 bg-[#F9FAFB] border border-[#EAECF0] text-[#344054] px-2 py-0.5 rounded-md text-[10px] font-medium whitespace-nowrap shrink-0"
+                                    >
+                                        {item.avatar ? (
+                                            <img src={item.avatar} alt={item.label} className="w-3.5 h-3.5 rounded-full object-cover shrink-0" />
+                                        ) : (
+                                            <div className="w-3.5 h-3.5 shrink-0 bg-[#c4c4f6] flex items-center justify-center rounded-full text-[#6363AE] text-[7px] font-semibold uppercase">
+                                                {item.label.charAt(0) || '?'}
+                                            </div>
+                                        )}
+                                        {item.label}
+                                        <X
+                                            className="h-2.5 w-2.5 ml-0.5 cursor-pointer text-gray-400 hover:text-gray-600"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                removeItem(item.value);
+                                            }}
+                                        />
+                                    </span>
+                                ))
+                            ) : (
+                                <span className="text-muted-foreground px-1.5">Search...</span>
+                            )}
+                        </div>
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </button>
+                    </div>
                 </PopoverTrigger>
                 <PopoverContent className="w-full min-w-[200px] p-0" align="start">
                     <Command shouldFilter={false}>
@@ -167,8 +231,7 @@ const AsyncComboboxInput = ({ value, onChange, columnKey, disabled, validationEr
                                     <CommandItem
                                         value={search}
                                         onSelect={() => {
-                                            onChange(search);
-                                            setOpen(false);
+                                            handleSelect({ value: search, label: search });
                                         }}
                                         className="text-xs font-semibold text-[#5555B6]"
                                     >
@@ -180,8 +243,7 @@ const AsyncComboboxInput = ({ value, onChange, columnKey, disabled, validationEr
                                         key={opt.value}
                                         value={opt.value}
                                         onSelect={() => {
-                                            onChange(opt.value);
-                                            setOpen(false);
+                                            handleSelect(opt);
                                         }}
                                         className="text-xs"
                                     >
@@ -307,6 +369,17 @@ export default function DynamicValueInput({
 
     // Render select dropdown
     if (columnType === 'select') {
+        if (columnKey === 'name' || columnKey === 'assignee') {
+            return (
+                <AsyncComboboxInput
+                    value={value}
+                    onChange={onChange}
+                    columnKey={columnKey}
+                    disabled={disabled}
+                    validationError={validationError}
+                />
+            );
+        }
         return (
             <ComboboxInput
                 value={value}

@@ -435,7 +435,7 @@ export default function FilterPanel({
     return (
         <div className="relative">
             {/* Filter Toolbar Row - matches Figma exactly */}
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-3 flex-nowrap overflow-hidden">
                 {/* Saved Filters Dropdown */}
                 <button
                     type="button"
@@ -473,18 +473,20 @@ export default function FilterPanel({
                 )}
 
                 {/* Applied Filter Badges */}
-                {hasActiveFilters && appliedConditions.map((cond, index) => {
-                    const colDef = columns.find(c => c.key === cond.column);
-                    return (
-                        <FilterBadge
-                            key={`badge-${index}-${cond.column}-${cond.condition}`}
-                            condition={cond}
-                            columnLabel={getColumnLabel(cond.column)}
-                            onRemove={() => removeBadge(index)}
-                            options={colDef?.options}
-                        />
-                    );
-                })}
+                <div className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar flex-nowrap py-0.5">
+                    {hasActiveFilters && appliedConditions.map((cond, index) => {
+                        const colDef = columns.find(c => c.key === cond.column);
+                        return (
+                            <FilterBadge
+                                key={`badge-${index}-${cond.column}-${cond.condition}`}
+                                condition={cond}
+                                columnLabel={getColumnLabel(cond.column)}
+                                onRemove={() => removeBadge(index)}
+                                options={colDef?.options}
+                            />
+                        );
+                    })}
+                </div>
 
                 {/* Add New Filters Button */}
                 <button
