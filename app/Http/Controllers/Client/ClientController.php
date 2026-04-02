@@ -24,16 +24,16 @@ class ClientController extends Controller
      */
     public function index(Request $request)
     {
-        // Extract filters query parameter from request
-        $filtersJson = $request->query('filters');
+        // Extract all query parameters
+        $queryParams = $request->query();
         
         // Start building the query
         $query = Client::query();
         
         // Apply filters if present
-        if ($filtersJson) {
+        if (!empty($queryParams)) {
             $filterService = new ClientFilterService();
-            $query = $filterService->applyFilters($query, $filtersJson);
+            $query = $filterService->applyFilters($query, $queryParams);
         }
         
         // Load relationships and get clients
@@ -509,19 +509,35 @@ class ClientController extends Controller
             return response()->json([]);
         }
 
-        $suggestions = Client::where($column, 'LIKE', "%{$keyword}%")
-            ->whereNotNull($column)
-            ->where($column, '!=', '')
-            ->distinct()
-            ->limit(10)
-            ->pluck($column);
+        if ($column === 'name') {
+            $suggestions = Client::select('name')
+                ->where('name', 'LIKE', "%{$keyword}%")
+                ->distinct()
+                ->limit(10)
+                ->get()
+                ->map(function ($client) {
+                    return [
+                        'value' => $client->name,
+                        'label' => $client->name,
+                        'avatar' => null,
+                    ];
+                });
+        } else {
+            $suggestions = Client::where($column, 'LIKE', "%{$keyword}%")
+                ->whereNotNull($column)
+                ->where($column, '!=', '')
+                ->distinct()
+                ->limit(10)
+                ->pluck($column)
+                ->map(function ($val) {
+                    return [
+                        'value' => $val,
+                        'label' => $val,
+                    ];
+                });
+        }
 
-        return response()->json($suggestions->map(function ($val) {
-            return [
-                'value' => $val,
-                'label' => $val,
-            ];
-        }));
+        return response()->json($suggestions);
     }
 
     /**
@@ -702,6 +718,16 @@ class ClientController extends Controller
             [
                 'key' => 'priority',
                 'label' => 'Priority',
+                'type' => 'number',
+            ],
+            [
+                'key' => 'followers',
+                'label' => 'Followers',
+                'type' => 'number',
+            ],
+            [
+                'key' => 'application',
+                'label' => 'Total Applications',
                 'type' => 'number',
             ],
             

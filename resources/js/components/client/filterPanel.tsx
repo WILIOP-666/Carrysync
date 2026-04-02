@@ -45,17 +45,59 @@ export default function FilterPanel({
         }
 
         const params = new URLSearchParams(window.location.search);
-        const filtersParam = params.get('filters');
-        if (filtersParam) {
-            try {
-                const decoded = JSON.parse(filtersParam);
-                if (Array.isArray(decoded) && decoded.length > 0) {
-                    return decoded as FilterCondition[];
+        const extractedConditions: FilterCondition[] = [];
+        
+        // Group parameters by base key (e.g., name__contains)
+        const grouped: Record<string, any> = {};
+        
+        for (const [key, value] of params.entries()) {
+            if (!key.includes('__')) continue;
+            
+            // Check if it's an array syntax like key[]=value or key[0]=value
+            const arrayMatch = key.match(/(.+)\[(\d*)\]$/);
+            if (arrayMatch) {
+                const baseKey = arrayMatch[1];
+                if (!grouped[baseKey]) grouped[baseKey] = [];
+                if (!Array.isArray(grouped[baseKey])) {
+                     grouped[baseKey] = [grouped[baseKey]];
                 }
-            } catch {
-                // Invalid JSON, ignore
+                grouped[baseKey].push(value);
+                continue;
+            }
+            
+            // Check if it's an object syntax like key[from]=value
+            const objMatch = key.match(/(.+)\[([a-zA-Z]+)\]$/);
+            if (objMatch) {
+                const baseKey = objMatch[1];
+                const prop = objMatch[2];
+                if (!grouped[baseKey]) grouped[baseKey] = {};
+                grouped[baseKey][prop] = value;
+                continue;
+            }
+            
+            // Standard single key=value (might duplicate to array if multiple)
+            if (grouped[key]) {
+                if (!Array.isArray(grouped[key])) {
+                    grouped[key] = [grouped[key]];
+                }
+                grouped[key].push(value);
+            } else {
+                grouped[key] = value;
             }
         }
+        
+        Object.entries(grouped).forEach(([key, value]) => {
+            const [column, rawCondition] = key.split('__');
+            if (column && rawCondition) {
+                const condition = rawCondition.replace(/_/g, ' ');
+                extractedConditions.push({ column, condition, value });
+            }
+        });
+        
+        if (extractedConditions.length > 0) {
+            return extractedConditions;
+        }
+
         return null;
     }, [initialFilters]);
 
@@ -190,14 +232,27 @@ export default function FilterPanel({
             return;
         }
 
-        const filtersJson = JSON.stringify(validConditions);
+        const params = new URLSearchParams(window.location.search);
+        const queryParams: Record<string, any> = {};
+        
+        // Preserve other non-filter params
+        for (const [k, v] of params.entries()) {
+            if (!k.includes('__') && !k.startsWith('filters')) {
+                queryParams[k] = v;
+            }
+        }
+
+        validConditions.forEach(c => {
+             const key = `${c.column}__${c.condition.replace(/ /g, '_')}`;
+             queryParams[key] = c.value;
+        });
 
         setAppliedConditions([...validConditions]);
         setShowFilterPopup(false);
 
         router.get(
             window.location.pathname,
-            { filters: filtersJson },
+            queryParams,
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -213,9 +268,19 @@ export default function FilterPanel({
         setValidationErrors({});
         setSelectedSavedFilterId('');
 
+        const params = new URLSearchParams(window.location.search);
+        const queryParams: Record<string, any> = {};
+        
+        // Preserve other non-filter params
+        for (const [k, v] of params.entries()) {
+            if (!k.includes('__') && !k.startsWith('filters')) {
+                queryParams[k] = v;
+            }
+        }
+
         router.get(
             window.location.pathname,
-            {},
+            queryParams,
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -374,11 +439,25 @@ export default function FilterPanel({
             setAppliedConditions([...filterConditions]);
             setValidationErrors({});
 
-            const filtersJson = JSON.stringify(filterConditions);
+            const params = new URLSearchParams(window.location.search);
+            const queryParams: Record<string, any> = {};
+            
+            // Preserve other non-filter params
+            for (const [k, v] of params.entries()) {
+                if (!k.includes('__') && !k.startsWith('filters')) {
+                    queryParams[k] = v;
+                }
+            }
+
+            filterConditions.forEach(c => {
+                if (!c.column || !c.condition) return;
+                const key = `${c.column}__${c.condition.replace(/ /g, '_')}`;
+                queryParams[key] = c.value;
+            });
 
             router.get(
                 window.location.pathname,
-                { filters: filtersJson },
+                queryParams,
                 {
                     preserveState: true,
                     preserveScroll: true,
@@ -404,11 +483,24 @@ export default function FilterPanel({
         setAppliedConditions(newApplied);
         setConditions(newConditions.length > 0 ? newConditions : [createEmptyCondition()]);
 
-        const filtersJson = JSON.stringify(newApplied);
+        const params = new URLSearchParams(window.location.search);
+        const queryParams: Record<string, any> = {};
+        
+        // Preserve other non-filter params
+        for (const [k, v] of params.entries()) {
+            if (!k.includes('__') && !k.startsWith('filters')) {
+                queryParams[k] = v;
+            }
+        }
+        
+        newApplied.forEach(c => {
+             const key = `${c.column}__${c.condition.replace(/ /g, '_')}`;
+             queryParams[key] = c.value;
+        });
 
         router.get(
             window.location.pathname,
-            { filters: filtersJson },
+            queryParams,
             {
                 preserveState: true,
                 preserveScroll: true,
@@ -430,6 +522,12 @@ export default function FilterPanel({
         return filter?.name || null;
     }, [selectedSavedFilterId, savedFilters]);
 
+    // Count of unselected saved filters
+    const unselectedFiltersCount = useMemo(() => {
+        if (!selectedSavedFilterId || savedFilters.length === 0) return savedFilters.length;
+        return savedFilters.filter(f => String(f.id) !== selectedSavedFilterId).length;
+    }, [selectedSavedFilterId, savedFilters]);
+
     const hasActiveFilters = appliedConditions.length > 0;
 
     return (
@@ -447,7 +545,17 @@ export default function FilterPanel({
                     id="saved-filters-button"
                 >
                     <Filter className="h-4 w-4 text-gray-500" />
-                    <span>{selectedFilterName ? `Saved Filters : ${selectedFilterName}` : 'Saved Filters'}</span>
+                    {selectedFilterName ? (
+                        <span className="flex items-center gap-1.5">
+                            <span className="text-gray-600">Saved Filters :</span>
+                            <span className="font-semibold text-[#5555B6]">{selectedFilterName}</span>
+                            {unselectedFiltersCount > 0 && (
+                                <span className="text-[10px] font-semibold text-[#5555B6]">+{unselectedFiltersCount}</span>
+                            )}
+                        </span>
+                    ) : (
+                        <span>Saved Filters</span>
+                    )}
                     <ChevronDown className="h-3.5 w-3.5 text-gray-400" />
                 </button>
 
@@ -626,6 +734,27 @@ export default function FilterPanel({
                 onOpenChange={setShowSaveModal}
                 onSave={saveFilter}
                 onUpdate={updateFilter}
+                onDelete={async (id: string) => {
+                    try {
+                        const response = await axios.delete(`/saved-filters/${id}`);
+                        const data = response.data;
+                        if (data.success) {
+                            const updatedFilters = savedFilters.filter(f => String(f.id) !== id);
+                            setSavedFilters(updatedFilters);
+                            onFiltersChange?.(updatedFilters);
+                            if (selectedSavedFilterId === id) {
+                                setSelectedSavedFilterId('');
+                            }
+                            setNotification({ type: 'success', message: 'Filter deleted successfully!' });
+                        }
+                    } catch (err: any) {
+                        let errorMsg = 'Failed to delete filter. Please try again.';
+                        if (err.response?.data?.message) {
+                            errorMsg = err.response.data.message;
+                        }
+                        setNotification({ type: 'error', message: errorMsg });
+                    }
+                }}
                 savedFilters={savedFilters}
                 selectedFilterId={selectedSavedFilterId}
                 isSaving={isSaving}

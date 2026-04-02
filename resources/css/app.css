@@ -401,6 +401,16 @@
     background: #d1d5db;
 }
 
+/* Hide scrollbar but keep scrolling functionality */
+.scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+    display: none;
+}
+
 /* ── Note content: renders HTML from the rich-text editor correctly ── */
 .note-content p {
     margin-bottom: 0.5em;

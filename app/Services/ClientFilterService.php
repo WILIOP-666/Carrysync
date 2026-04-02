@@ -21,7 +21,7 @@ class ClientFilterService
         
         // Relationship fields
         'assignee' => 'assignee_id',
-        'branch' => 'office_branch_id',
+        'branches' => 'office_branch_id',
         
         // Status and categorization
         'status' => 'status',
@@ -31,10 +31,12 @@ class ClientFilterService
         // Numeric fields
         'rating' => 'rating',
         'priority' => 'priority',
+        'followers' => 'followers_count',
+        'application' => 'applications_count',
         
         // Date fields
         'created_date' => 'created_at',
-        'last_updated' => 'updated_at',
+        'updated_date' => 'updated_at',
         'dob' => 'dob',
     ];
 
@@ -42,19 +44,25 @@ class ClientFilterService
      * Apply filters to a query builder instance
      *
      * @param Builder $query
-     * @param string|null $filtersJson
+     * @param mixed $filtersData
      * @return Builder
      */
-    public function applyFilters(Builder $query, ?string $filtersJson): Builder
+    public function applyFilters(Builder $query, $filtersData): Builder
     {
         try {
             // Handle empty/null filters
-            if (empty($filtersJson)) {
+            if (empty($filtersData)) {
                 return $query;
             }
 
-            // Parse JSON
-            $filters = $this->parseFilters($filtersJson);
+            // Parse from string or prefix array
+            if (is_string($filtersData)) {
+                $filters = $this->parseFilters($filtersData);
+            } elseif (is_array($filtersData)) {
+                $filters = $this->parseQueryPrefixes($filtersData);
+            } else {
+                return $query;
+            }
 
             if (empty($filters)) {
                 return $query;
@@ -100,6 +108,15 @@ class ClientFilterService
     private function parseFilters(string $filtersJson): array
     {
         try {
+            $trimmedFilters = trim($filtersJson);
+            // Check if it's base64 encoded (it doesn't start with '[')
+            if (!str_starts_with($trimmedFilters, '[')) {
+                $decoded = base64_decode($trimmedFilters, true);
+                if ($decoded !== false) {
+                    $filtersJson = $decoded;
+                }
+            }
+
             $filters = json_decode($filtersJson, true);
             
             // Check for JSON decode errors
@@ -129,6 +146,30 @@ class ClientFilterService
             ]);
             return [];
         }
+    }
+
+    /**
+     * Extract filter conditions by scanning array keys for double-underscore `__` 
+     * 
+     * @param array $queryParams
+     * @return array
+     */
+    private function parseQueryPrefixes(array $queryParams): array
+    {
+        $filters = [];
+        foreach ($queryParams as $key => $value) {
+            if (strpos($key, '__') !== false) {
+                $parts = explode('__', $key, 2);
+                if (count($parts) === 2) {
+                    $filters[] = [
+                        'column' => $parts[0],
+                        'condition' => str_replace('_', ' ', $parts[1]),
+                        'value' => $value
+                    ];
+                }
+            }
+        }
+        return $filters;
     }
 
     /**
@@ -163,15 +204,35 @@ class ClientFilterService
             // Map condition to SQL
             switch ($operator) {
                 case 'is':
+                    if (is_array($value)) {
+                        return $query->whereIn($column, $value);
+                    }
                     return $query->where($column, '=', $value);
 
                 case 'is not':
+                    if (is_array($value)) {
+                        return $query->whereNotIn($column, $value);
+                    }
                     return $query->where($column, '!=', $value);
 
                 case 'contains':
+                    if (is_array($value)) {
+                        return $query->where(function ($q) use ($column, $value) {
+                            foreach ($value as $val) {
+                                $q->orWhere($column, 'LIKE', "%{$val}%");
+                            }
+                        });
+                    }
                     return $query->where($column, 'LIKE', "%{$value}%");
 
                 case 'does not contain':
+                    if (is_array($value)) {
+                        return $query->where(function ($q) use ($column, $value) {
+                            foreach ($value as $val) {
+                                $q->where($column, 'NOT LIKE', "%{$val}%");
+                            }
+                        });
+                    }
                     return $query->where($column, 'NOT LIKE', "%{$value}%");
 
                 case '>':
@@ -180,6 +241,9 @@ class ClientFilterService
                 case '<=':
                 case '=':
                 case '!=':
+                    if ($column === 'applications_count') {
+                        return $query->has('applications', $operator, $value);
+                    }
                     // For numeric comparisons on string columns, cast to appropriate type
                     if (in_array($column, ['priority', 'rating'])) {
                         return $query->whereRaw("CAST({$column} AS SIGNED) {$operator} ?", [$value]);
@@ -194,6 +258,10 @@ class ClientFilterService
 
                 case 'between':
                     if (is_array($value) && isset($value['from'], $value['to'])) {
+                        if (in_array($column, ['created_at', 'updated_at'])) {
+                            return $query->whereDate($column, '>=', $value['from'])
+                                         ->whereDate($column, '<=', $value['to']);
+                        }
                         return $query->whereBetween($column, [$value['from'], $value['to']]);
                     }
                     return $query;

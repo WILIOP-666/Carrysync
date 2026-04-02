@@ -8,8 +8,8 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import DynamicValueInput from './dynamicValueInput';
-import type { FilterColumn, FilterCondition, DateRange } from '@/types/filter';
-import { CONDITION_OPERATORS } from '@/types/filter';
+import type { FilterColumn, FilterCondition, DateRange, ColumnType } from '@/types/filter';
+import { CONDITION_OPERATORS, getOperatorValue, getOperatorDisplayLabel } from '@/types/filter';
 
 interface FilterConditionRowProps {
     condition: FilterCondition;
@@ -76,6 +76,22 @@ const FilterConditionRow = React.memo(function FilterConditionRow({
         onChange(index, 'value', newValue);
     };
 
+    // Render operator label with gray symbol for number type
+    const renderOperatorLabel = (label: string) => {
+        if (selectedColumn?.type === 'number') {
+            const match = label.match(/^(.+)\(([^)]+)\)$/);
+            if (match) {
+                return (
+                    <div className="flex items-center gap-1">
+                        <span>{match[1].trim()}</span>
+                        <span className="text-crm-grey-muted-text">({match[2]})</span>
+                    </div>
+                );
+            }
+        }
+        return label;
+    };
+
     return (
         <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -119,13 +135,13 @@ const FilterConditionRow = React.memo(function FilterConditionRow({
                     onValueChange={handleConditionChange}
                     disabled={!condition.column}
                 >
-                    <SelectTrigger className="h-9 text-xs w-[120px] flex-shrink-0 border-gray-300 rounded-md">
+                    <SelectTrigger className="h-9 text-xs w-[140px] flex-shrink-0 border-gray-300 rounded-md">
                         <SelectValue placeholder="Condition" />
                     </SelectTrigger>
                     <SelectContent>
                         {availableOperators.map((op) => (
                             <SelectItem key={op} value={op}>
-                                {op}
+                                {renderOperatorLabel(op)}
                             </SelectItem>
                         ))}
                     </SelectContent>

@@ -13,7 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { CircleCheck, Circle, X } from 'lucide-react';
+import { CircleCheck, Circle, X, Trash2 } from 'lucide-react';
 import type { SavedFilter } from '@/types/filter';
 
 interface SaveFilterModalProps {
@@ -21,6 +21,7 @@ interface SaveFilterModalProps {
     onOpenChange: (open: boolean) => void;
     onSave: (name: string) => void;
     onUpdate?: (id: string, name?: string) => void;
+    onDelete?: (id: string) => void;
     savedFilters?: SavedFilter[];
     selectedFilterId?: string | null;
     isSaving?: boolean;
@@ -31,6 +32,7 @@ export default function SaveFilterModal({
     onOpenChange,
     onSave,
     onUpdate,
+    onDelete,
     savedFilters = [],
     selectedFilterId,
     isSaving = false,
@@ -82,6 +84,13 @@ export default function SaveFilterModal({
         }
     };
 
+    const handleDelete = () => {
+        if (!selectedUpdateId) return;
+        if (onDelete) {
+            onDelete(selectedUpdateId);
+        }
+    };
+
     const handleOpenChange = (isOpen: boolean) => {
         onOpenChange(isOpen);
     };
@@ -115,7 +124,7 @@ export default function SaveFilterModal({
                 {/* Content */}
                 <div className="px-6 py-4 space-y-5">
                     {/* Update Existing Option */}
-                    <div 
+                    <div
                         className={`flex items-center justify-between gap-4 cursor-pointer ${!hasFilters ? 'opacity-50 pointer-events-none' : ''}`}
                         onClick={() => hasFilters && setMode('update')}
                     >
@@ -127,34 +136,48 @@ export default function SaveFilterModal({
                             )}
                             <span className="text-sm text-gray-600 font-medium">Update Changes to the filter</span>
                         </div>
-                        <div className="w-40" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-2 w-64" onClick={(e) => e.stopPropagation()}>
                             {hasFilters ? (
-                                <Select
-                                    value={selectedUpdateId}
-                                    onValueChange={(val) => {
-                                        setSelectedUpdateId(val);
-                                        setMode('update');
-                                        setError('');
-                                    }}
-                                    disabled={!hasFilters || isSaving}
-                                >
-                                    <SelectTrigger className="h-9 text-sm border-0 shadow-none focus:ring-0 text-right justify-end gap-2 bg-transparent text-gray-700 font-medium px-0 hover:text-gray-900 transition-colors">
-                                        <SelectValue placeholder="Select filter" />
-                                    </SelectTrigger>
-                                    <SelectContent align="end">
-                                        {savedFilters.map((sf) => (
-                                            <SelectItem key={sf.id} value={String(sf.id)}>
-                                                {sf.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <>
+                                    <Select
+                                        value={selectedUpdateId}
+                                        onValueChange={(val) => {
+                                            setSelectedUpdateId(val);
+                                            setMode('update');
+                                            setError('');
+                                        }}
+                                        disabled={!hasFilters || isSaving}
+                                    >
+                                        <SelectTrigger className="h-9 text-sm border-0 shadow-none focus:ring-0 text-right justify-end gap-2 bg-transparent text-gray-700 font-medium px-0 hover:text-gray-900 transition-colors">
+                                            <SelectValue placeholder="Select filter" />
+                                        </SelectTrigger>
+                                        <SelectContent align="end">
+                                            {savedFilters.map((sf) => (
+                                                <SelectItem key={sf.id} value={String(sf.id)}>
+                                                    {sf.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDelete();
+                                        }}
+                                        disabled={isSaving}
+                                        className="flex-shrink-0 h-9 w-9 flex items-center justify-center text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-50"
+                                        title="Delete saved filter"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                </>
                             ) : null}
                         </div>
                     </div>
 
                     {/* Save New Option */}
-                    <div 
+                    <div
                         className="flex items-center justify-between gap-4 cursor-pointer"
                         onClick={() => setMode('new')}
                     >

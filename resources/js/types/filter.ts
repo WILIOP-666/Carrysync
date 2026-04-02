@@ -55,11 +55,43 @@ export interface SavedFilter {
 /**
  * Condition operators available for each column type
  * Maps ColumnType to array of valid operators
+ * For number type, uses format: "Label (symbol)" where symbol is gray
  */
 export const CONDITION_OPERATORS: Record<ColumnType, string[]> = {
     text: ['contains', 'does not contain', 'is', 'is not'],
-    number: ['=', '!=', '>', '<', '>=', '<='],
+    number: ['equal to (=)', 'less than (<)', 'greater than (>)', 'not equal to (/=)'],
     date: ['before', 'after', 'between'],
     select: ['is', 'is not'],
     'multi-tag': ['contains any', 'contains all'],
 };
+
+/**
+ * Map operator display labels to actual operator values for number type
+ */
+export const NUMBER_OPERATOR_VALUES: Record<string, string> = {
+    'equal to (=)': '=',
+    'less than (<)': '<',
+    'greater than (>)': '>',
+    'not equal to (/=)': '!=',
+};
+
+/**
+ * Get operator value from display label
+ */
+export function getOperatorValue(condition: string, columnType: ColumnType): string {
+    if (columnType === 'number' && condition in NUMBER_OPERATOR_VALUES) {
+        return NUMBER_OPERATOR_VALUES[condition];
+    }
+    return condition;
+}
+
+/**
+ * Get display label from operator value
+ */
+export function getOperatorDisplayLabel(condition: string, columnType: ColumnType): string {
+    if (columnType === 'number') {
+        const displayLabel = Object.entries(NUMBER_OPERATOR_VALUES).find(([_, value]) => value === condition)?.[0];
+        return displayLabel || condition;
+    }
+    return condition;
+}
